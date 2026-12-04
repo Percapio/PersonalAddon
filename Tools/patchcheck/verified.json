@@ -1,13 +1,13 @@
 {
- "acceptedAt": 1795378608.5238354,
- "acceptedBy": "AcceptedAfterReview",
+ "acceptedAt": 1796415087.8422232,
+ "acceptedBy": "Accepted",
  "client": {
-  "binaryModifiedAt": 1795216917.889636,
-  "build": "1.60.1.71037"
+  "binaryModifiedAt": 1795658596.3801675,
+  "build": "1.60.1.71139"
  },
- "exportDigest": "663eaeaad23d99a4ec9cec2220802fd8b25936c3d67fce25302aa9467dccaee8",
- "exportedAt": 1795371967.7784457,
- "report": "2026-11-22-1.60.1.71037.md",
+ "exportDigest": "8732fb3adf7d7402543db0d646d357e713c709e7933f7a10973d0c038d4e14aa",
+ "exportedAt": 1796185157.8908172,
+ "report": "2026-12-04-1.60.1.71139.md",
  "surfaceDefinitions": {
   "C_CVar.GetCVar": [
    "Blizzard_APIDocumentationGenerated/CVarDocumentation.lua"
@@ -183,14 +183,23 @@
   "LuaDurationClockObjectAPI:GetTime": [
    "Blizzard_APIDocumentationGenerated/LuaDurationClockAPIDocumentation.lua"
   ],
+  "SimpleAnimAPI:GetScript": [
+   "Blizzard_APIDocumentationGenerated/SimpleAnimAPIDocumentation.lua"
+  ],
   "SimpleAnimAPI:SetScript": [
    "Blizzard_APIDocumentationGenerated/SimpleAnimAPIDocumentation.lua"
+  ],
+  "SimpleAnimGroupAPI:GetScript": [
+   "Blizzard_APIDocumentationGenerated/SimpleAnimGroupAPIDocumentation.lua"
   ],
   "SimpleAnimGroupAPI:SetScript": [
    "Blizzard_APIDocumentationGenerated/SimpleAnimGroupAPIDocumentation.lua"
   ],
   "SimpleAnimScaleAPI:SetScale": [
    "Blizzard_APIDocumentationGenerated/SimpleAnimScaleAPIDocumentation.lua"
+  ],
+  "SimpleButtonAPI:RegisterForClicks": [
+   "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
   ],
   "SimpleButtonAPI:SetEnabled": [
    "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
@@ -372,6 +381,9 @@
   "SimpleScriptRegionAPI:GetHeight": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
+  "SimpleScriptRegionAPI:GetScript": [
+   "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
+  ],
   "SimpleScriptRegionAPI:GetSourceLocation": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
@@ -465,7 +477,13 @@
   "UnitExists": [
    "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua"
   ],
+  "UnitFactionGroup": [
+   "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua"
+  ],
   "UnitGUID": [
+   "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua"
+  ],
+  "UnitHasEffectivelyTankAura": [
    "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua"
   ],
   "UnitHealth": [
@@ -779,6 +797,9 @@
   ],
   "registry ContainerFrame.OpenBag": [
    "Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+  ],
+  "registry OnClick": [
+   "Blizzard_SharedXML/Shared/Frame/EventButton.lua"
   ]
  },
  "usedFlags": {
@@ -1328,6 +1349,19 @@
    "Returns.time.Nilable": "false",
    "Returns.time.Type": "\"FrameTime\""
   },
+  "SimpleAnimAPI:GetScript": {
+   "Arguments.bindingType.Default": "\"Extrinsic\"",
+   "Arguments.bindingType.Nilable": "false",
+   "Arguments.bindingType.Type": "\"ScriptBindingType\"",
+   "Arguments.scriptTypeName.Nilable": "false",
+   "Arguments.scriptTypeName.Type": "\"ScriptTypeName\"",
+   "ChecksForbiddenAspects": "{ { Argument = \"self\", Aspect = Enum.ForbiddenAspect.ScriptBindings } }",
+   "ConstSecretAccessor": "true",
+   "RequiresSupportedScript": "true",
+   "Returns.script.Nilable": "false",
+   "Returns.script.Type": "\"LuaFunctionReference\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleAnimAPI:SetScript": {
    "Arguments.script.Nilable": "true",
    "Arguments.script.Type": "\"LuaFunctionReference\"",
@@ -1335,6 +1369,19 @@
    "Arguments.scriptTypeName.Type": "\"ScriptTypeName\"",
    "ChecksForbiddenAspects": "{ { Argument = \"self\", Aspect = Enum.ForbiddenAspect.ScriptBindings } }",
    "RequiresAssignableScript": "true",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleAnimGroupAPI:GetScript": {
+   "Arguments.bindingType.Default": "\"Extrinsic\"",
+   "Arguments.bindingType.Nilable": "false",
+   "Arguments.bindingType.Type": "\"ScriptBindingType\"",
+   "Arguments.scriptTypeName.Nilable": "false",
+   "Arguments.scriptTypeName.Type": "\"ScriptTypeName\"",
+   "ChecksForbiddenAspects": "{ { Argument = \"self\", Aspect = Enum.ForbiddenAspect.ScriptBindings } }",
+   "ConstSecretAccessor": "true",
+   "RequiresSupportedScript": "true",
+   "Returns.script.Nilable": "false",
+   "Returns.script.Type": "\"LuaFunctionReference\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleAnimGroupAPI:SetScript": {
@@ -1352,6 +1399,13 @@
    "Arguments.scaleY.Nilable": "false",
    "Arguments.scaleY.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleButtonAPI:RegisterForClicks": {
+   "Arguments.buttons.Nilable": "false",
+   "Arguments.buttons.StrideIndex": "1",
+   "Arguments.buttons.Type": "\"ClickButton\"",
+   "IsProtectedFunction": "true",
+   "SecretArguments": "\"NotAllowed\""
   },
   "SimpleButtonAPI:SetEnabled": {
    "Arguments.enabled.Default": "false",
@@ -1815,6 +1869,19 @@
    "SecretArguments": "\"AllowedWhenUntainted\"",
    "SecretWhenAnchoringSecret": "true"
   },
+  "SimpleScriptRegionAPI:GetScript": {
+   "Arguments.bindingType.Default": "\"Extrinsic\"",
+   "Arguments.bindingType.Nilable": "false",
+   "Arguments.bindingType.Type": "\"ScriptBindingType\"",
+   "Arguments.scriptTypeName.Nilable": "false",
+   "Arguments.scriptTypeName.Type": "\"ScriptTypeName\"",
+   "ChecksForbiddenAspects": "{ { Argument = \"self\", Aspect = Enum.ForbiddenAspect.ScriptBindings } }",
+   "ConstSecretAccessor": "true",
+   "RequiresSupportedScript": "true",
+   "Returns.script.Nilable": "false",
+   "Returns.script.Type": "\"LuaFunctionReference\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleScriptRegionAPI:GetSourceLocation": {
    "Returns.location.Nilable": "false",
    "Returns.location.Type": "\"string\"",
@@ -2095,11 +2162,31 @@
    "Returns.result.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "UnitFactionGroup": {
+   "Arguments.checkDisplayRace.Default": "false",
+   "Arguments.checkDisplayRace.Nilable": "false",
+   "Arguments.checkDisplayRace.Type": "\"bool\"",
+   "Arguments.unitName.Nilable": "false",
+   "Arguments.unitName.Type": "\"cstring\"",
+   "Returns.factionGroupTag.Nilable": "false",
+   "Returns.factionGroupTag.Type": "\"cstring\"",
+   "Returns.localized.Nilable": "false",
+   "Returns.localized.Type": "\"cstring\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "UnitGUID": {
    "Arguments.unit.Nilable": "false",
    "Arguments.unit.Type": "\"UnitTokenPvPRestrictedForAddOns\"",
    "Returns.result.Nilable": "true",
    "Returns.result.Type": "\"WOWGUID\"",
+   "SecretArguments": "\"AllowedWhenUntainted\"",
+   "SecretWhenUnitIdentityRestricted": "true"
+  },
+  "UnitHasEffectivelyTankAura": {
+   "Arguments.unit.Nilable": "true",
+   "Arguments.unit.Type": "\"UnitToken\"",
+   "Returns.result.Nilable": "false",
+   "Returns.result.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\"",
    "SecretWhenUnitIdentityRestricted": "true"
   },
