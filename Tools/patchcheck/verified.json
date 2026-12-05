@@ -1,13 +1,13 @@
 {
- "acceptedAt": 1796415087.8422232,
+ "acceptedAt": 1796489776.277631,
  "acceptedBy": "Accepted",
  "client": {
-  "binaryModifiedAt": 1795658596.3801675,
-  "build": "1.60.1.71139"
+  "binaryModifiedAt": 1796432349.5663064,
+  "build": "1.60.1.71309"
  },
- "exportDigest": "8732fb3adf7d7402543db0d646d357e713c709e7933f7a10973d0c038d4e14aa",
- "exportedAt": 1796185157.8908172,
- "report": "2026-12-04-1.60.1.71139.md",
+ "exportDigest": "245d975a7706fb592701367466afd224f4ef408e0ce60fa3c8d6450ff0d80067",
+ "exportedAt": 1796489416.1317685,
+ "report": "2026-12-05-1.60.1.71309.md",
  "surfaceDefinitions": {
   "C_CVar.GetCVar": [
    "Blizzard_APIDocumentationGenerated/CVarDocumentation.lua"
