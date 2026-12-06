@@ -2,7 +2,7 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.15.0
+## Version: 1.16.0
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
 ## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their
@@ -14,7 +14,7 @@
 # every character's professions and recipes (Architecture/20261205-Phase23.md sections
 # 7.3 and 5.3); /pa prices clear and /pa recipes clear empty them.
 ## X-License: Artistic License 2.0
-## X-Phase: 25
+## X-Phase: 26
 
 # Interface number follows Blizzard's major*10000 + minor*100 + patch
 # convention for the stated client version 1.60.1. If the client reports a
@@ -49,6 +49,8 @@ Core\PriceStore.lua
 Core\KaydeeBridge.lua
 Core\CraftCost.lua
 Core\ReagentZones.lua
+Core\RecipeColourData.lua
+Core\RecipeColours.lua
 Core\RecipeStore.lua
 Core\BlockWatch.lua
 Core\QuestieDBBridge.lua
@@ -72,5 +74,6 @@ Features\RecipeIndex.lua
 Features\AuctionScan.lua
 Features\ItemAdvice.lua
 Features\CraftPanel.lua
+Features\GoldWindow.lua
 Features\SettingsWindow.lua
 

@@ -34,7 +34,7 @@ local PLAIN = ClientRead.PLAIN
 local WorkQueue = ns.WorkQueue
 local STEP = WorkQueue.STEP
 local RecipeStore, PriceStore = ns.RecipeStore, ns.PriceStore
-local KaydeeBridge, CraftCost = ns.KaydeeBridge, ns.CraftCost
+local KaydeeBridge, CraftCost, RecipeColours = ns.KaydeeBridge, ns.CraftCost, ns.RecipeColours
 local SOURCE, SALE = CraftCost.SOURCE, CraftCost.SALE
 
 local PANEL_PADDING = 6
@@ -47,6 +47,8 @@ local DEFAULT_ALPHA = 0.8
 local COLOUR = {
     TEXT = { 1.00, 1.00, 1.00 },
     QUIET = { 0.70, 0.70, 0.70 },
+    -- The skill line while the recipe gives skill-ups: #9DD9F3, the user's choice (Patch 05 D9).
+    SKILL = { 157 / 255, 217 / 255, 243 / 255 },
     GAIN = { 0.40, 0.85, 0.40 },
     LOSS = { 1.00, 0.35, 0.35 },
 }
@@ -292,16 +294,27 @@ local function coins(amount)
     return ns.Money.CoinText(floor(amount + 0.5))
 end
 
+local function skillUps(count)
+    return format("%d skill-up%s", count, count == 1 and "" or "s")
+end
+
+-- The skill line and its colour, or nil (Patch 05 section 4). A recipe still orange or yellow
+-- gives both counts, when its green point is known.
 local function skillText(recipe, characterKey)
-    local skill = RecipeStore.Skill(characterKey, recipe.professionId)
-    if not skill or not recipe.maxTrivialLevel then
+    local skill, grey = RecipeStore.Skill(characterKey, recipe.professionId), recipe.maxTrivialLevel
+    if not skill or not grey then
         return nil
     end
-    local left = recipe.maxTrivialLevel - skill.skillLevel
-    if left <= 0 then
-        return "Grey: no skill-ups"
+    local level = skill.skillLevel
+    if level >= grey then
+        return "Grey: no skill-ups", COLOUR.QUIET
     end
-    return format("%d skill-up%s left, grey at %d", left, left == 1 and "" or "s", recipe.maxTrivialLevel)
+    local kind, _, green = RecipeColours.Points(recipe.recipeId, grey)
+    if kind == RecipeColours.KNOWN and level < green and green < grey then
+        return format("%s to green at %d, %d to grey at %d", skillUps(green - level), green, grey - level, grey),
+            COLOUR.SKILL
+    end
+    return format("%s left, grey at %d", skillUps(grey - level), grey), COLOUR.SKILL
 end
 
 local function reagentTexts(line, name)
@@ -348,9 +361,9 @@ local function linesFor(view, costing, names)
         lines[#lines + 1] = { left = left, right = right or "", colour = colour or COLOUR.TEXT }
     end
 
-    local skill = skillText(recipe, view.characterKey)
+    local skill, skillColour = skillText(recipe, view.characterKey)
     if skill then
-        add(skill, nil, COLOUR.QUIET)
+        add(skill, nil, skillColour)
     end
     local drawn = min(#costing.reagents, ns.CRAFT_PANEL_MAX_REAGENTS)
     for index = 1, drawn do

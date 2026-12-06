@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.15.0-phase25"
+ns.VERSION = "1.16.0-phase26"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -659,3 +659,15 @@ ns.KAYDEE_COUNT_MAXIMUM = 1000
 
 -- The zone line on a reagent's tooltip (section 6.3), as red, green and blue.
 ns.ZONE_LINE_COLOUR = { 0.6, 0.8, 1.0 }
+
+-- Phase 26: the gold window (Architecture/20261206-Phase26.md section 5.1) -------------------
+
+ns.GOLD_ROWS = 10
+-- MEDIUM, as the craft panel's: the profession window, opened beside the auction house on a
+-- wide screen, is drawn over it.
+ns.GOLD_WINDOW_WIDTH = 440
+ns.GOLD_WINDOW_STRATA = "MEDIUM"
+-- How often the window looks for the auction house, and a shown one for a change to rank on.
+ns.GOLD_POLL_SECONDS = 1
+-- Recipes a ranking costs in one frame.
+ns.GOLD_RANK_PER_STEP = 100

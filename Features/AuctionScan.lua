@@ -966,6 +966,10 @@ ns.AuctionScan = {
         return status(now)
     end,
 
+    -- Whether the auction house is open, as a ClientRead reading, whatever this feature's
+    -- state: the gold window's read too (Phase 26 D11).
+    HouseOpen = readAuctionHouseOpen,
+
     Inspect = function()
         local box = state.box
         return {

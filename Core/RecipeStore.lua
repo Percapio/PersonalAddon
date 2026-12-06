@@ -386,6 +386,47 @@ function RecipeStore.Skill(characterKey, professionId)
     return { skillLevel = profession.skillLevel, maxSkillLevel = profession.maxSkillLevel }
 end
 
+-- Every craft and who knows it, for the gold window (Phase 26 section 3.3) --------------------
+
+-- post: the ids of the well-formed recipes that make an item, in no order
+function RecipeStore.CraftableIds()
+    local ids = {}
+    for recipeId, record in pairs(ensureStore().recipes) do
+        if not isWhole(recipeId, 1) or not validRecipe(record) then
+            bump("recordsMalformed")
+        elseif isWhole(record.outputItemId, 1) then
+            ids[#ids + 1] = recipeId
+        end
+    end
+    return ids
+end
+
+-- One pass over the characters. Only well-formed records count.
+-- post: { learners = { [recipeId] = the keys of the characters who learned it }, names =
+--       { [key] = the character's name alone, where it was ever read } }
+function RecipeStore.Holders()
+    local learners, names = {}, {}
+    for key, character in pairs(ensureStore().characters) do
+        if validCharacter(character) then
+            names[key] = character.name
+            for _, profession in pairs(character.professions) do
+                if validProfession(profession) then
+                    for recipeId, learned in pairs(profession.learned) do
+                        local keys = learners[recipeId] or {}
+                        -- A character's professions are walked together, so a recipe it has
+                        -- under two of them would come twice in a row.
+                        if learned == true and keys[#keys] ~= key then
+                            keys[#keys + 1] = key
+                            learners[recipeId] = keys
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return { learners = learners, names = names }
+end
+
 -- The reagent index -------------------------------------------------------------------------
 
 -- A fresh build over the store as it stands. The (character, profession) pairs are taken

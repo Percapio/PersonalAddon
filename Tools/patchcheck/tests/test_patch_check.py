@@ -450,8 +450,9 @@ class RealExportTests(unittest.TestCase):
         # Patch 04 retired seven settings-page premises with the pages and added two,
         # 139-140: 134 - 7 + 2 (Patch 04 section 7). Its revision 2 added four, 141-144, so
         # that each check verifies its whole statement (Patch 04 section 7, audit finding 2).
-        # Phase 25 added eleven, premises 145-155 (Phase 25 section 9).
-        self.assertEqual(len(register), 144)
+        # Phase 25 added eleven, premises 145-155 (Phase 25 section 9). Phase 26 added two,
+        # premises 156 and 157 (Phase 26 section 7).
+        self.assertEqual(len(register), 146)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -697,6 +698,19 @@ class RealExportTests(unittest.TestCase):
                 self.assertIn(check["file"], current.load_set.files)
                 text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
                 self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t35_the_phase26_premises_hold_on_the_current_export(self):
+        # Architecture/20261206-Phase26.md section 7. As T34, for the gold window's two.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        for premise_id in ("AUCTION-HOUSE-FRAME-GLOBAL", "UNIT-NAME-SURNAME"):
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            self.assertIn(check["file"], current.load_set.files)
+            text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+            self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
 
     def test_t15_every_file_in_running_stacks_is_in_the_load_set(self):
         loaded = {name.lower() for name in load_set.resolve_load_set(paths.EXPORT).files}

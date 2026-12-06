@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-06 (2).
+Revised 2026-12-06 (3).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -27,6 +27,7 @@ World of Warcraft addon for WoW Forever, controller-first (Gamepad UI), written 
 | Client build, export date, accepted build | `python Tools/patchcheck/patch_check.py status` |
 | TOC interface | `## Interface` in `PersonalAddon.toc` |
 | QuestieDB version and contract | `## Version`, `## X-Contract-Version` in `QuestieDB/QuestieDB_Forever.toc` |
+| The client's data tables, such as `SkillLineAbility` | <https://wago.tools/db2>, by build. It is a copy: check it against the client before relying on it (Patch 05, Appendix A) |
 | Offline Lua: lupa (Lua 5.1) on Python 3.12 or later | `Tools/requirements.txt`; setup in `Tools/README.md` |
 
 This file records no build, export date or version number: each patch changes them, and a stale one here
@@ -119,6 +120,8 @@ README rules 1–11 give the detail.
   requesting item data (`C_Item.RequestLoadItemDataByID`) runs Blizzard's listeners inside the caller. Read
   the item cache with a bound instead (Phase 25 D16; premises `ITEM-DATA-LOAD-SYNCHRONOUS` and
   `ITEM-INFO-RECEIVED-SYNCHRONOUS`).
+- A character has a first name and a surname, and two characters can share the first. `UnitName` returns both,
+  the surname where other clients return the realm (premise `UNIT-NAME-SURNAME`; Phase 26 D18).
 - QuestieDB's data is third-party and attacker-reachable: `LibQuestieDB.RegisterCorrection`,
   `RegisterRuntimeCorrection` and `GetRegistrar` are public (`QuestieDB/src/api.lua`).
 - Every QuestieDB table read returns a fresh copy (`QuestieDB/src/read/shared.lua`, "Value ownership"):
@@ -188,3 +191,4 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S7 | Fact | The auction house's fees, from the user's report and check 12's mail: a deposit of 5% of the vendor price for a 2-hour listing, 20% for 8 hours, 60% for 24, minimum 1 copper, refunded when the item sells and kept when it does not; and an auction house cut of 5% of the sale price, rounded down, taken from a sale. Our UI uses the mail's words, "deposit" and "auction house cut" | Phase 23, D8, App. E, §21 "Check 12" (user, 2026-12-05) |
 | S8 | Declined | A training reminder when a profession's rank reaches its maximum | Phase 23 §20.2, round one Q5 (user, 2026-12-05) |
 | S9 | Decision | PersonalAddon registers nothing in Blizzard's Settings: no pages in Options. While registered, our rows run in our name, and Blizzard's pooled row frames carry that into its Discord rows (its search may too; Patch 04 Appendix A.7, M2), whose restricted `C_Discord.IsUserOAuthed()` is then refused and blamed on us. Settings change in our own window (Phase 24) or by command. A break of `DISCORD-OAUTH-RESTRICTED`, or of a carrier premise (`SETTINGS-ROW-HANDLES-CARRY`, `SETTINGS-ROW-RELEASE-UNREGISTERS`, `HANDLE-CONTAINER-UNREGISTER-REPLACES`, `SETTINGS-SEARCH-READS-PARENT-LINK`, `SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS`), is a reason to re-examine this, not to reverse it. Pages come back only by the user's call, after a spike shows a search clean with them registered (rule 8) | Patch 04, D1, D12 and Appendix A (user, 2026-12-05; revision 2, 2026-12-06) |
+| S10 | Fact | A recipe turns green halfway between its yellow and grey points, which are the client's own (`SkillLineAbility`), not Classic's. The recipe index's `coloursDiffer` counter re-checks it | Patch 05, D2, D3, §16 and Appendix A |

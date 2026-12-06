@@ -6,9 +6,10 @@ the files `PersonalAddon.toc` lists. The design is
 
 | Folder | What it does |
 |---|---|
-| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: forty-two sessions, 1,992 checks after Phase 25 |
+| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: forty-three sessions, 2,102 checks after Phase 26 |
 | `lint/` | The secret-read lint (README rule 10): fails any read of a value the client may make secret that bypasses `ClientRead` |
 | `patchcheck/` | The patch check (README rule 11): after a client patch, tests every fact our designs rely on about Blizzard's code against the new UI export |
+| `recipecolours/` | Builds `Core/RecipeColourData.lua`, the skills at which recipes change colour, from a copy of the client's data table |
 | `common/` | What they share: paths, the API docs parser, the load set, the Lua index |
 
 ## Setup
@@ -46,6 +47,7 @@ python Tools/harness/run.py [session...] [--no-lint] [--chat]
 python Tools/lint/secret_lint.py
 python Tools/patchcheck/patch_check.py status | adopt | check | accept [--reviewed] [--resume]
 python Tools/patchcheck/tests/test_patch_check.py
+python -I Tools/recipecolours/make_table.py <SkillLineAbility.csv> <client build>
 ```
 
 ## After a client patch
@@ -66,6 +68,12 @@ No design or test may rely on Blizzard's source until `status` reports `UpToDate
    - **Fail:** a premise broke, a name we use is gone, or the lint fails. Fix it, then
      check again. A Fail cannot be accepted.
 5. Commit `Tools/patchcheck/verified.json` with the report.
+
+**The recipe colours** are the client's data, which the export leaves out, so nothing above
+checks them. The recipe index does, in game: if `recipeIndex`'s `coloursDiffer` or
+`coloursUnknown` grows after a patch, download
+`https://wago.tools/db2/SkillLineAbility/csv?build=<build>` into an empty folder and run
+`make_table.py` on it (Architecture/20261206-Patch05.md section 3.3).
 
 `accept` copies the export into the baseline store, `C:\tmp\PersonalAddonBaseline` by
 default, all or nothing. If it is interrupted, the next `adopt`, `check` or `accept`

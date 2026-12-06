@@ -1439,6 +1439,39 @@ local function commandCraft(argument)
     ns.Log.Info("  vendor counters: " .. ns.KaydeeBridge.CounterLine())
 end
 
+-- Phase 26 section 6: the gold window --------------------------------------------------------
+
+local function reportGold()
+    local view = ns.GoldWindow.Inspect()
+    local ranking = view.ranking
+    ns.Log.Info(format("gold window: %s%s; ranking: %s%s", view.place, view.enabled and "" or " (off)",
+        ranking and format("%s, %d row(s)", ranking.kind, #ranking.rows) or "none yet",
+        view.rankingNow and ", ranking now" or ""))
+    if ranking then
+        local inputs, leftOut = ranking.inputs, ranking.leftOut
+        ns.Log.Info(format("  ranked on: recipes %d, prices %d, vendors %d, cut %d%%, old scan %s, at least %d listing(s), recipes to learn %s",
+            inputs.recipes, inputs.prices, inputs.vendors, inputs.cutPercent, inputs.scanOld and "yes" or "no",
+            inputs.minimumListings, inputs.includeUnlearned and "yes" or "no"))
+        ns.Log.Info(format("  left out: %d unpriced reagent, %d no auction price, %d few listings, %d no profit",
+            leftOut.unpricedReagents, leftOut.noAuctionPrice, leftOut.fewListings, leftOut.unprofitable))
+    end
+    local scan = ns.PriceStore.Summary()
+    ns.Log.Info("  scan: " .. (scan and (ns.CraftCost.AgeText(math.max(0, time() - scan.scannedAt)) .. " old") or "none yet"))
+    ns.Log.Info("  counters: " .. ns.GoldWindow.CounterLine(view.counters))
+end
+
+local function commandGold(argument)
+    if not ns.GoldWindow then
+        ns.Log.Error("the gold window did not load")
+    elseif argument == "status" then
+        reportGold()
+    elseif argument then
+        ns.Log.Warn("/pa gold [status]")
+    elseif not ns.GoldWindow.Toggle() then
+        ns.Log.Warn("the gold window is off: /pa on goldWindow")
+    end
+end
+
 -- Phase 23 section 4.4: the typed route to the scan box's button. Typed in chat only: a macro
 -- on a controller bar would run this inside the press's execution (Patch 03 section 6.3).
 local function commandScan()
@@ -1477,6 +1510,7 @@ local function commandHelp()
     ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
     ns.Log.Info("/pa advice <item>       the tooltip's advice for an item, with its inputs")
     ns.Log.Info("/pa craft [itemId]      the craft panel and why it is hidden; with an item, its prices and zones")
+    ns.Log.Info("/pa gold [status]       show or hide the most profitable crafts; status reports the ranking")
     ns.Log.Info("/pa scan                scan the auction house now, as the scan box's button does")
     ns.Log.Info("/pa blocked             refusals the client blamed on this addon, with their paths")
     ns.Log.Info("/pa blocked stack <n>   one record's stored stack")
@@ -1604,6 +1638,8 @@ local function handler(input)
         commandAdvice(words[2])
     elseif command == "craft" then
         commandCraft(words[2])
+    elseif command == "gold" then
+        commandGold(words[2])
     elseif command == "scan" then
         commandScan()
     elseif command == "blocked" then

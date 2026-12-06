@@ -158,9 +158,10 @@ else
     -- The skills window follows both; tidy bags follows the close only.
     -- Phase 23 section 4.2: the auction scan box follows both as well.
     -- Phase 24 section 5.3: so does the Options button.
+    -- Phase 26 section 4.2: and the gold window.
     check("registry holds one owner per subscription",
-        HARNESS.callbackCount("ContainerFrame.OpenBag") == 3
-        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 4,
+        HARNESS.callbackCount("ContainerFrame.OpenBag") == 4
+        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 5,
         HARNESS.callbackCount("ContainerFrame.CloseBag"))
 
     local panel = _G.PersonalAddonEquippedSkills
@@ -304,9 +305,9 @@ else
     HARNESS.frame()
     slash("off equippedSkills")
     check("disable: no subscriptions", ns.Dispatch.SubscriptionCount("equippedSkills") == 0)
-    check("disable: its callbacks released; tidy bags', the scan box's and the Options button's kept",
-        HARNESS.callbackCount("ContainerFrame.OpenBag") == 2
-        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 3)
+    check("disable: its callbacks released; the other features' kept",
+        HARNESS.callbackCount("ContainerFrame.OpenBag") == 3
+        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 4)
     check("disable: hidden, no poll", panel.shown == false and ns.EquippedSkills.Inspect().pollRunning == false)
     -- Enabling while the bag is open shows at once, in our own execution.
     slash("on equippedSkills")

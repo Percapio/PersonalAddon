@@ -99,7 +99,8 @@ function UnitName(token)
     if HARNESS.hiddenNames then
         return HARNESS.SECRET
     end
-    return unit.name
+    -- On Forever the second return is the surname (Phase 26 D18).
+    return unit.name, unit.surname
 end
 function UnitLevel(token)
     local unit = HARNESS.resolve(token)

@@ -2,7 +2,8 @@
 -- Sessions: "phase25", with Kaydee's stub; "phase25-nokaydee", without it.
 -- Check names follow the design's groups: C the cost model, K the Kaydee bridge, P the panel,
 -- N names, Z zones, U the command, L lifecycle, S structure, V the version. R is the recipe
--- store's two reads (section 5.2).
+-- store's two reads (section 5.2). G is the skill-ups until green (Architecture/20261206-
+-- Patch05.md section 10.1).
 
 local ns = HARNESS_NS
 local format = string.format
@@ -215,7 +216,7 @@ local function seedAll()
     seed(ZONES, { outputItemId = ELIXIR, reagents = { { HERB, 1 }, { ORE, 1 }, { LEAF, 1 } } })
 end
 
-check("V1 the version is Phase 25's", ns.VERSION == "1.15.0-phase25", ns.VERSION)
+-- The version check moved to tests26.lua with Phase 26.
 check("V1 the feature enables", (ns.Registry.State("craftPanel")) == ns.FEATURE_STATE.ENABLED, ns.Registry.State("craftPanel"))
 
 -- C: the cost model, driven directly -----------------------------------------------------------------
@@ -345,6 +346,137 @@ local function storeChecks()
     check("R3 a skill reads", skill and skill.skillLevel == 240 and skill.maxSkillLevel == 300)
     check("R3 and is nil for a profession or a character not indexed", Store.Skill(HARNESS.guids.player, 333) == nil
         and Store.Skill("Player-0-0", 171) == nil)
+end
+
+-- G: skill-ups until green (Patch 05) ----------------------------------------------------------------------
+--
+-- Real recipes, from Core/RecipeColourData.lua. Their yellow and grey points are in each comment:
+-- when a rebuild of the data moves one, its check takes another recipe.
+
+-- The recipe index's colour check: one pass over ten recipes, at skill 240.
+local function colourCheckChecks()
+    local SHOWN = Enum.TradeskillRelativeDifficulty
+    local function add(recipeId, greyPoint, shown, learned)
+        HARNESS.addRecipe(recipeId, "Colour " .. recipeId, learned ~= false, greyPoint,
+            HARNESS.schematic(ELIXIR, { { HERB, 1 } }), { relativeDifficulty = shown })
+    end
+    add(8895, 265, SHOWN.Optimal)          -- 245, 265: orange
+    add(4942, 270, SHOWN.Medium)           -- 230, 270: yellow
+    add(1251733, 245, SHOWN.Medium)        -- 240, 245: at its yellow point
+    add(3454, 260, SHOWN.Easy)             -- 220, 260: at its green point
+    add(13661, 240, SHOWN.Trivial)         -- 200, 240: at its grey point
+    add(22808, 270, SHOWN.Easy)            -- 230, 270: yellow, and shown green
+    add(11457, 275, SHOWN.Medium)          -- 230, 270: the client's grey point is another
+    add(12755, 270, HARNESS.SECRET)        -- 230, 270: the colour withheld
+    add(9700, 260, SHOWN.Medium)           -- not in the data
+    add(13815, 270, SHOWN.Easy, false)     -- 230, 270: not learned
+
+    local function pass()
+        HARNESS.fire("TRADE_SKILL_LIST_UPDATE")
+        frames(6)
+    end
+    local function counted()
+        return format("%d agree, %d differ, %d unknown", counter("recipeIndex", "coloursAgree"),
+            counter("recipeIndex", "coloursDiffer"), counter("recipeIndex", "coloursUnknown"))
+    end
+    local function notes()
+        local _, session = ns.Diagnostics.Sessions()
+        local messages = {}
+        for _, note in ipairs(session.faults) do
+            if note.featureId == "recipeIndex" then
+                messages[#messages + 1] = note.message
+            end
+        end
+        return messages
+    end
+    local function notedOnce()
+        local messages = notes()
+        return #messages == 1 and messages[1] == "recipe 22808 at skill 240: the client shows Green, its points "
+            .. "(yellow 230, green 250, grey 270) give Yellow"
+    end
+
+    pass()
+    check("G6 a pass compares each learned recipe's colour", counted() == "5 agree, 1 differ, 3 unknown", counted())
+    check("G7 the first difference is noted", notedOnce(), table.concat(notes(), "; "))
+    pass()
+    check("G7 and only the first", counted() == "10 agree, 2 differ, 6 unknown" and notedOnce(),
+        counted() .. "; " .. table.concat(notes(), "; "))
+
+    local committed = counter("recipeIndex", "passesCommitted")
+    slash("off recipeIndex")
+    Enum.TradeskillRelativeDifficulty = nil
+    slash("on recipeIndex")
+    pass()
+    check("G8 without the colours' names the index still commits, and every colour is unknown",
+        counter("recipeIndex", "passesCommitted") == committed + 1 and counted() == "10 agree, 2 differ, 15 unknown",
+        counted())
+    slash("off recipeIndex")
+    Enum.TradeskillRelativeDifficulty = SHOWN
+    slash("on recipeIndex")
+    pass()
+    check("G7 nor again when the index is turned off and on", counted() == "15 agree, 3 differ, 18 unknown" and notedOnce(),
+        counted() .. "; " .. table.concat(notes(), "; "))
+    HARNESS.trade.recipeIds, HARNESS.trade.recipes, HARNESS.trade.schematics = {}, {}, {}
+end
+
+-- The panel's skill line, with the window open. Each seed sets its profession's skill: 240, or
+-- as given, in a profession of its own.
+local function skillLineChecks()
+    local function line(recipeId, greyPoint, professionId, skillLevel)
+        HARNESS.seedRecipe(recipeId, { outputItemId = ELIXIR, reagents = { { HERB, 1 } }, maxTrivialLevel = greyPoint,
+            professionId = professionId, skillLevel = skillLevel })
+        show(recipeId)
+        return inspect().lines[1].left
+    end
+    local function drawn()
+        local colour = inspect().rows[1].left.textColor
+        return format("%.0f %.0f %.0f", colour[1] * 255, colour[2] * 255, colour[3] * 255)
+    end
+    local BLUE = "157 217 243"
+
+    local orange = line(8895, 265)         -- 245, 265
+    check("G1 both counts for an orange recipe", orange == "15 skill-ups to green at 255, 25 to grey at 265", orange)
+    check("G10 in the user's blue", drawn() == BLUE, drawn())
+    local yellow = line(4942, 270)         -- 230, 270
+    check("G1 and for a yellow one", yellow == "10 skill-ups to green at 250, 30 to grey at 270", yellow)
+    check("G10 in blue", drawn() == BLUE, drawn())
+    local green = line(3454, 260)          -- 220, 260
+    check("G2 a recipe is green at its green point", green == "20 skill-ups left, grey at 260", green)
+    check("G10 and still in blue", drawn() == BLUE, drawn())
+    local odd = line(1251733, 245, 185, 241)   -- 240, 245
+    check("G3 an odd sum rounds down, and one skill-up is singular", odd == "1 skill-up to green at 242, 4 to grey at 245", odd)
+    local straight = line(1252300, 255)    -- 255, 255
+    check("G4 no green point before the grey one", straight == "15 skill-ups left, grey at 255", straight)
+    local moved = line(11457, 275)         -- 230, 270
+    check("G5 points whose grey point is not the client's", moved == "35 skill-ups left, grey at 275", moved)
+    show(GREY)
+    local quiet = inspect().rows[1].left.textColor
+    check("G10 and a grey recipe's line in grey", has("Grey: no skill-ups") and quiet[1] == 0.7 and quiet[2] == 0.7
+        and quiet[3] == 0.7, drawn())
+end
+
+local function colourDataChecks()
+    local data = ns.RECIPE_COLOUR_DATA
+    local recipes, seen, wrong = 0, {}, {}
+    local function whole(value, minimum)
+        return type(value) == "number" and value % 1 == 0 and value >= minimum
+    end
+    for index, row in ipairs(data.rows) do
+        local yellow, grey, ids = row[1], row[2], row[3]
+        if not (whole(yellow, 1) and whole(grey, yellow)) then
+            wrong[#wrong + 1] = "row " .. index
+        end
+        for id in ids:gmatch("%S+") do
+            recipes = recipes + 1
+            if seen[id] or not id:find("^[1-9]%d*$") then
+                wrong[#wrong + 1] = id
+            end
+            seen[id] = true
+        end
+    end
+    check("G9 the data: 2,544 recipes, each once, with points in order", recipes == 2544 and #wrong == 0,
+        format("%d recipes; %s", recipes, table.concat(wrong, " ")))
+    check("G9 from a client build", data.build:find("^%d+%.%d+%.%d+%.%d+$") ~= nil, data.build)
 end
 
 -- K: the bridge ------------------------------------------------------------------------------------------
@@ -984,8 +1116,12 @@ local function body()
     end
     costChecks()
     storeChecks()
+    -- Before the bridge's, whose stand-downs fill the fault notes a UI load keeps.
+    colourCheckChecks()
     bridgeChecks()
     panelChecks()
+    skillLineChecks()
+    colourDataChecks()
     nameChecks()
     zoneChecks()
     commandChecks()

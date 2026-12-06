@@ -918,10 +918,10 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TradeSkil
 
 [[premise]]
 id = "RECIPE-INFO-FIELDS"
-statement = "A recipe's info carries name, maxTrivialLevel, learned, and the four flags that mark a recipe that is not a craft"
-source = "Phase 23 sections 5.2 and 5.4"
-consequence = "Recipes read as unreadable, or KEEP loses its grey point. Re-read section 5.2 (Features/RecipeIndex.lua)"
-check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua", regex = 'Name = "TradeSkillRecipeInfo",[\s\S]{0,300}?Name = "name", Type = "cstring"[\s\S]{0,300}?Name = "maxTrivialLevel", Type = "number"[\s\S]{0,1200}?Name = "learned", Type = "bool"[\s\S]{0,3000}?Name = "isRecraft", Type = "bool"[\s\S]{0,200}?Name = "isDummyRecipe", Type = "bool"[\s\S]{0,200}?Name = "isGatheringRecipe", Type = "bool"[\s\S]{0,300}?Name = "isSalvageRecipe", Type = "bool"', expect = "Present" }
+statement = "A recipe's info carries name, relativeDifficulty, maxTrivialLevel, learned, and the four flags that mark a recipe that is not a craft; relativeDifficulty is one of Optimal, Medium, Easy and Trivial"
+source = "Phase 23 sections 5.2 and 5.4; Patch 05 section 5"
+consequence = "Recipes read as unreadable, KEEP loses its grey point, or the colour check counts every recipe unknown. Re-read Phase 23 section 5.2 and Patch 05 section 5 (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua", regex = 'Name = "TradeskillRelativeDifficulty",[\s\S]{0,200}?\{ Name = "Optimal", Type = "TradeskillRelativeDifficulty", EnumValue = \d+ \}[\s\S]{0,100}?\{ Name = "Medium", Type = "TradeskillRelativeDifficulty", EnumValue = \d+ \}[\s\S]{0,100}?\{ Name = "Easy", Type = "TradeskillRelativeDifficulty", EnumValue = \d+ \}[\s\S]{0,100}?\{ Name = "Trivial", Type = "TradeskillRelativeDifficulty", EnumValue = \d+ \}[\s\S]*?Name = "TradeSkillRecipeInfo",[\s\S]{0,300}?Name = "name", Type = "cstring"[\s\S]{0,200}?Name = "relativeDifficulty", Type = "TradeskillRelativeDifficulty"[\s\S]{0,300}?Name = "maxTrivialLevel", Type = "number"[\s\S]{0,1200}?Name = "learned", Type = "bool"[\s\S]{0,3000}?Name = "isRecraft", Type = "bool"[\s\S]{0,200}?Name = "isDummyRecipe", Type = "bool"[\s\S]{0,200}?Name = "isGatheringRecipe", Type = "bool"[\s\S]{0,300}?Name = "isSalvageRecipe", Type = "bool"', expect = "Present" }
 
 [[premise]]
 id = "RECIPE-SCHEMATIC-FIELDS"
@@ -1115,3 +1115,20 @@ statement = "The Camelot profession window is 673 wide, with its first tab hangi
 source = "Phase 25 section 5.1"
 consequence = "The craft panel's default offset, 80 pixels, may cover the window's side tabs or leave a gap: re-read section 5.1 and panelOffsetX (Features/CraftPanel.lua)"
 check = { kind = "Pattern", file = "Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.xml", regex = '<Frame name="ProfessionsFrame" inherits="ProfessionsFrameBase">\s*\n\s*<Size x="673" y="594"/>\s*\n\s*<Frames>\s*\n\s*<Frame parentKey="ProfessionsOverviewTab"[\s\S]{0,700}?<Anchor point="TOPLEFT" relativeKey="\$parent" relativePoint="TOPRIGHT"', expect = "Present" }
+
+# Phase 26 (Architecture/20261206-Phase26.md section 7). Premises 156 and 157: what the gold
+# window stands beside, and where a character's surname is read.
+
+[[premise]]
+id = "AUCTION-HOUSE-FRAME-GLOBAL"
+statement = "The auction house's window is the global AuctionHouseFrame"
+source = "Phase 26 section 4.2"
+consequence = "The gold window has nothing to stand beside, and shows centred at the auction house. Re-read section 4.2 (Features/GoldWindow.lua)"
+check = { kind = "Pattern", file = "Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml", regex = '<Frame name="AuctionHouseFrame" toplevel="true"', expect = "Present" }
+
+[[premise]]
+id = "UNIT-NAME-SURNAME"
+statement = "On Camelot, UnitName returns a unit's name and then its surname, where other clients return the realm"
+source = "Phase 26 D18"
+consequence = "The recipe index joins something else to a character's name, or stores the first name alone, which characters can share. Re-read D18 (Features/RecipeIndex.lua, Features/GoldWindow.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Camelot/NameUtil.lua", regex = 'function NameUtil\.FormatUnitNameForDisplay\(unit\)\s*\n\s*local name, surname = UnitName\(unit\);', expect = "Present" }

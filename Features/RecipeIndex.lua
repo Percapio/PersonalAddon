@@ -18,18 +18,23 @@
 --
 -- GetAllRecipeIDs has no documentation entry and no Blizzard caller in the export, so the
 -- patch check cannot watch it: enable checks it, and each pass reads it through ClientRead.
+--
+-- THE COLOUR CHECK. Core/RecipeColours.lua's points are a copy of the client's data. So each
+-- pass compares the colour they give a learned recipe with the one the client shows, and counts
+-- what it finds (Architecture/20261206-Patch05.md section 5). Nothing else depends on it.
 
 local ADDON_NAME, ns = ...
 
 local FEATURE_ID = "recipeIndex"
 
-local format, type, tostring, min = string.format, type, tostring, math.min
+local format, type, tostring, pairs, min = string.format, type, tostring, pairs, math.min
 local concat = table.concat
 
 local ClientRead = ns.ClientRead
 local PLAIN = ClientRead.PLAIN
 local STEP = ns.WorkQueue.STEP
 local COMMIT = ns.RecipeStore.COMMIT
+local RecipeColours = ns.RecipeColours
 
 local SKIP = {
     NOT_READY = "NotReady",
@@ -59,7 +64,17 @@ local COUNTER_NAMES = {
     "skippedCharactersFull", "skippedRecipesFull", "skippedApiMissing",
     "recipesRead", "recipesSkipped", "recipesUnreadable", "schematicsRead", "schematicsUnreadable",
     "reagentSlotsSkipped", "rebuilds", "rebuildsStale", "apiMissing",
+    "coloursAgree", "coloursDiffer", "coloursUnknown",
 }
+
+-- Enum.TradeskillRelativeDifficulty's names for a recipe's colour.
+local COLOUR_BY_NAME = {
+    Optimal = RecipeColours.COLOUR.ORANGE, Medium = RecipeColours.COLOUR.YELLOW,
+    Easy = RecipeColours.COLOUR.GREEN, Trivial = RecipeColours.COLOUR.GREY,
+}
+
+-- Whether this UI load has noted a colour that differs: once, however often the index restarts.
+local colourNoted = false
 
 local state = {
     enabled = false,
@@ -71,6 +86,8 @@ local state = {
     rebuildWanted = false,
     build = "unknown",
     basicReagentType = nil,
+    -- The colour each of the client's values stands for; empty when its names cannot be read.
+    colourByValue = {},
     counters = {},
     lastPass = nil,
 }
@@ -139,10 +156,20 @@ local function readRecipeIds()
     return list
 end
 
--- UnitName is SecretWhenUnitNameIdentityRestricted: either read may come back other than
--- Plain, and the store then keeps what it had (audit finding 9a).
+-- The character's name as the game shows it: on this client a first name and a surname, which
+-- UnitName returns where others return the realm (premise UNIT-NAME-SURNAME). Characters can
+-- share the first (Phase 26 D18).
+--
+-- UnitName is SecretWhenUnitNameIdentityRestricted: any read may come back other than Plain, and
+-- the store then keeps what it had (audit finding 9a).
 local function readIdentity()
     local nameKind, name = ClientRead.Call(_G.UnitName, "string", "player")
+    local surnameKind, surname = ClientRead.CallNth(_G.UnitName, 2, "string", "player")
+    if surnameKind == ClientRead.WITHHELD then
+        nameKind = surnameKind
+    elseif nameKind == PLAIN and surnameKind == PLAIN and surname ~= "" then
+        name = name .. " " .. surname
+    end
     local realmKind, realm = ClientRead.Call(_G.GetRealmName, "string")
     return { nameKind = nameKind, name = name, realmKind = realmKind, realm = realm }
 end
@@ -220,16 +247,56 @@ local function readRecipe(recipeId)
         return nil, "unreadable"
     end
     local trivialKind, trivial = ClientRead.Field(info, "maxTrivialLevel", "number")
+    local shownKind, shown = ClientRead.Field(info, "relativeDifficulty", "number")
     local update = {
         recipeId = recipeId,
         name = name,
         learned = learned,
         maxTrivialLevel = (trivialKind == PLAIN and trivial > 0) and trivial or nil,
+        -- For the colour check; the store does not keep it.
+        colour = shownKind == PLAIN and state.colourByValue[shown] or nil,
     }
     if ns.RecipeStore.NeedsSchematic(recipeId, state.build) then
         update.schematic = readSchematic(recipeId)
     end
     return update
+end
+
+-- The colour check -------------------------------------------------------------------------
+
+local function readColours()
+    local names, byValue = _G.Enum and _G.Enum.TradeskillRelativeDifficulty, {}
+    for name, colour in pairs(COLOUR_BY_NAME) do
+        local kind, value = ClientRead.Field(names, name, "number")
+        if kind ~= PLAIN then
+            return {}
+        end
+        byValue[value] = colour
+    end
+    return byValue
+end
+
+-- Compares the colour the client shows a learned recipe in with the one its points give.
+-- pre:  skillLevel was read in this step, so the two are of one moment
+local function checkColour(update, skillLevel)
+    local grey = update.maxTrivialLevel
+    local kind, yellow, green = RecipeColours.Points(update.recipeId, grey)
+    if not update.colour or kind ~= RecipeColours.KNOWN then
+        bump("coloursUnknown")
+        return
+    end
+    local expected = RecipeColours.ColourAt(yellow, green, grey, skillLevel)
+    if update.colour == expected then
+        bump("coloursAgree")
+        return
+    end
+    bump("coloursDiffer")
+    if not colourNoted then
+        colourNoted = true
+        ns.Diagnostics.NoteFault(FEATURE_ID, format(
+            "recipe %d at skill %d: the client shows %s, its points (yellow %d, green %d, grey %d) give %s",
+            update.recipeId, skillLevel, update.colour, yellow, green, grey, expected))
+    end
 end
 
 -- Passes ----------------------------------------------------------------------------------
@@ -312,6 +379,9 @@ local function readStep(pass)
         if update then
             pass.updates[#pass.updates + 1] = update
             bump("recipesRead")
+            if update.learned then
+                checkColour(update, profession.skillLevel)
+            end
         elseif why == "skipped" then
             bump("recipesSkipped")
         else
@@ -443,6 +513,7 @@ local function enable()
         return nil, "this client has no C_Timer.After, so the recipe index cannot read outside Blizzard's call"
     end
     state.basicReagentType = basic
+    state.colourByValue = readColours()
     local buildKind, build = ClientRead.CallNth(_G.GetBuildInfo, 2, "string")
     state.build = buildKind == PLAIN and build or "unknown"
     local token = ns.Dispatch.Subscribe(FEATURE_ID, "TRADE_SKILL_LIST_UPDATE", onListUpdate)

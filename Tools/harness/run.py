@@ -7,8 +7,8 @@ Phase 10's (tests10.lua), Phase 11's (tests11.lua, three variants), Phase 12's
 (tests12.lua, two variants) Phase 13's (tests13.lua, two variants) Phase 14's (tests14.lua), Phase 15's (tests15.lua), Phase 16's (tests16.lua), Phase 17's (tests17.lua), Phase 18's (tests18.lua), Phase 19's (tests19.lua), Phase 20's (tests20.lua, two
 variants), Patch 02's (testsPatch02.lua, three variants), Phase 21's (tests21.lua,
 three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch03.lua), Phase 23's (tests23.lua,
-three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants) and Phase 25's (tests25.lua,
-two variants). The static secret-read lint (Tools/lint) runs first;
+three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants), Phase 25's and Patch 05's
+(tests25.lua, two variants) and Phase 26's (tests26.lua). The static secret-read lint (Tools/lint) runs first;
 --no-lint skips it. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
@@ -79,6 +79,8 @@ SESSIONS = [
     # Architecture/20261206-Phase25.md section 13.1.
     ("phase25", "tests25.lua"),
     ("phase25-nokaydee", "tests25.lua"),
+    # Architecture/20261206-Phase26.md section 11.1.
+    ("phase26", "tests26.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
@@ -86,7 +88,7 @@ WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSort
            "autoSellJunk", "damageBreakdown", "threatPanel", "Dispatch", "CallWindow",
            "fiveSecondRule", "questieBridge", "upkeep", "rareAlerts", "Upkeep", "rare alert",
            "recipeIndex", "itemAdvice", "auctionScan", "WorkQueue", "recipe index", "item tooltip",
-           "auction scan", "craftPanel", "craft panel", "Kaydee")
+           "auction scan", "craftPanel", "craft panel", "Kaydee", "goldWindow", "gold window")
 
 
 def toc_files():
@@ -116,6 +118,7 @@ def run_session(session, tests):
     lua.execute((HERE / "stubs23.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs24.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs25.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs26.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "

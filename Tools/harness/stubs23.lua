@@ -13,6 +13,7 @@ Enum.ItemBind = {
     ToWoWAccount = 7, ToBnetAccount = 8, ToBnetAccountUntilEquipped = 9,
 }
 Enum.CraftingReagentType = { Modifying = 0, Basic = 1, Finishing = 2, Automatic = 3 }
+Enum.TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2, Trivial = 3 }
 Enum.PlayerInteractionType = Enum.PlayerInteractionType or {}
 Enum.PlayerInteractionType.Auctioneer = 21
 
@@ -120,7 +121,7 @@ end
 -- The profession window --------------------------------------------------------------------
 --
 -- HARNESS.trade.ready / linked / guild / npc: a boolean, HARNESS.SECRET, or "raise".
--- HARNESS.trade.recipes[id] = { name, learned, maxTrivialLevel, dummy };
+-- HARNESS.trade.recipes[id] = { name, learned, maxTrivialLevel, dummy, relativeDifficulty };
 -- HARNESS.trade.schematics[id] = a schematic table, returned as is.
 
 HARNESS.trade = {
@@ -205,7 +206,7 @@ C_TradeSkillUI = {
         end
         return {
             recipeID = recipeId, name = recipe.name, learned = recipe.learned,
-            maxTrivialLevel = recipe.maxTrivialLevel,
+            maxTrivialLevel = recipe.maxTrivialLevel, relativeDifficulty = recipe.relativeDifficulty,
             isDummyRecipe = recipe.dummy == true, isGatheringRecipe = false,
             isSalvageRecipe = false, isRecraft = false,
         }
