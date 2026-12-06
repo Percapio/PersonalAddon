@@ -2,16 +2,19 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.12.1
+## Version: 1.13.0
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
-## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics
+## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their
 # stacks, so they survive a reload (Architecture/20260924-Patch01Implementation.md
 # section 4.4). Bounded at 16 records; /pa blocked clear empties it.
 # PersonalAddonDiagnostics holds counters and fault notes from the last five
 # sessions (Architecture/20261002-Phase09.md section 3); /pa diag clear empties it.
+# PersonalAddonPrices holds the last auction scan's prices, and PersonalAddonRecipes
+# every character's professions and recipes (Architecture/20261205-Phase23.md sections
+# 7.3 and 5.3); /pa prices clear and /pa recipes clear empty them.
 ## X-License: Artistic License 2.0
-## X-Phase: 22
+## X-Phase: 23
 
 # Interface number follows Blizzard's major*10000 + minor*100 + patch
 # convention for the stated client version 1.60.1. If the client reports a
@@ -21,8 +24,10 @@
 # features call Registry.Register at file scope. See Architecture §4.
 
 Core\Constants.lua
+Core\Money.lua
 Core\Log.lua
 Core\Isolation.lua
+Core\WorkQueue.lua
 Core\ClientRead.lua
 Core\UnitIdentity.lua
 Core\MapRestriction.lua
@@ -40,6 +45,8 @@ Core\Dispatch.lua
 Core\Preview.lua
 Core\CallWindow.lua
 Core\Diagnostics.lua
+Core\PriceStore.lua
+Core\RecipeStore.lua
 Core\BlockWatch.lua
 Core\QuestieDBBridge.lua
 Core\Debug.lua
@@ -58,5 +65,8 @@ Features\ConsumableMacros.lua
 Features\NPCQuests.lua
 Features\QuestMarkers.lua
 Features\RareAlerts.lua
+Features\RecipeIndex.lua
+Features\AuctionScan.lua
+Features\ItemAdvice.lua
 Features\SettingsPanel.lua
 

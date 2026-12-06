@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.12.1-patch03"
+ns.VERSION = "1.13.0-phase23"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -135,6 +135,8 @@ ns.SETTINGS_PAGE = {
     BAGS_AND_LOOT = "BagsAndLoot",
     CONSUMABLES = "Consumables",
     QUESTS = "Quests",
+    -- Phase 23 section 8.2: auction prices, the recipe index and item advice.
+    TRADE = "Trade",
 }
 -- After every declared settingsOrder, so an unplaced feature sorts last, in
 -- registration order.
@@ -558,4 +560,47 @@ ns.RARE_ALERT_RECENT = 5
 ns.PLATE_DISTANCE_CVARS = {
     { name = "nameplateMaxDistance", label = "all plates" },
     { name = "nameplatePlayerMaxDistance", label = "players" },
+}
+
+-- Phase 23 (Architecture/20261205-Phase23.md) --------------------------------------------
+
+-- The addon-owned queue every chunked job runs through (section 7.1): at most this many
+-- jobs live at once, across every feature.
+ns.WORK_QUEUE_CAPACITY = 8
+
+-- The recipe index (section 5): recipes visited per frame in a pass, and in a reagent-index
+-- rebuild; the characters and recipes the store keeps.
+ns.RECIPES_PER_FRAME = 20
+ns.REAGENT_INDEX_RECIPES_PER_FRAME = 200
+ns.RECIPE_CHARACTER_CAPACITY = 16
+ns.RECIPE_CAPACITY = 6000
+ns.RECIPES_FORMAT_VERSION = 1
+
+-- The price store (section 7.3): the most items one snapshot holds, and how far in the
+-- future a saved request time may lie before it is taken for a clock change and cleared.
+ns.PRICE_ITEM_CAPACITY = 60000
+ns.PRICES_FORMAT_VERSION = 1
+ns.PRICE_REQUEST_CLOCK_LEEWAY_SECONDS = 60
+
+-- The scan (section 4), from the spike's record (section 3.6). ReplicateItems delivered no
+-- event inside the call, so nothing is held back for; rows are 0-based; 400 rows a frame
+-- keeps the worst frame near 3.5 ms; the answer came 9.2 s after the request, so the watch
+-- gives up after 30 s with no change in the row count; the client's interval is unmeasured
+-- beyond 78 s, so a scan is offered every 15 minutes.
+ns.SCAN_INLINE_EVENTS = {}
+ns.SCAN_INLINE_SET = {}
+ns.SCAN_FIRST_ROW_INDEX = 0
+ns.SCAN_ROWS_PER_FRAME = 400
+ns.SCAN_READ_CAPTURE_ROWS = 20
+ns.SCAN_ROW_CAPACITY = 1000000
+ns.SCAN_ANSWER_TIMEOUT_SECONDS = 30
+ns.SCAN_INTERVAL_SECONDS = 900
+ns.SCAN_RESTART_LIMIT = 2
+
+-- The item lines' colours (section 6.4), as red, green and blue.
+ns.ITEM_ADVICE_COLOUR = {
+    Keep = { 0.40, 0.85, 0.40 },
+    Auction = { 1.00, 0.82, 0.00 },
+    Vendor = { 0.85, 0.85, 0.85 },
+    Detail = { 0.70, 0.70, 0.70 },
 }

@@ -193,6 +193,61 @@ function ClientRead.Pass(setter, receiver, leading, index, clientFunction, ...)
     return SHOWN, hidden
 end
 
+-- Takes pcall's returns and keeps the status and up to four returns a selection names,
+-- without building a table. selection is flat: { index, type, index, type, ... }.
+local function statusAndSelected(selection, ok, ...)
+    if not ok then
+        return false
+    end
+    -- Explicit branches, not `and ... or nil`: a selected false must stay false.
+    local first, second, third, fourth
+    if selection[1] then first = (select(selection[1], ...)) end
+    if selection[3] then second = (select(selection[3], ...)) end
+    if selection[5] then third = (select(selection[5], ...)) end
+    if selection[7] then fourth = (select(selection[7], ...)) end
+    return true, first, second, third, fourth
+end
+
+-- Calls a client function once and classifies the returns a selection names, for calls
+-- whose returns differ in type and of which a loop needs several: GetItemInfo's sell price
+-- and bind type, GetReplicateItemInfo's count, buyout and item (Phase 23 section 7.2).
+-- selection is built once at file scope: { 11, "number", 14, "number" }, one to four pairs.
+-- Returns Plain and the selected values in selection order when every one is a plain value
+-- of its type; otherwise the first failing return's answer, as Classify gives it for one
+-- value (Absent for a readable nil, Withheld with its reason), and no values.
+function ClientRead.CallSelected(clientFunction, selection, ...)
+    if type(clientFunction) ~= "function" then
+        return WITHHELD, UNAVAILABLE
+    end
+    local ok, first, second, third, fourth = statusAndSelected(selection, pcall(clientFunction, ...))
+    if not ok then
+        return WITHHELD, CALL_FAILED
+    end
+    local kind, detail = classify(first, selection[2])
+    if kind ~= PLAIN then
+        return kind, detail
+    end
+    if selection[3] then
+        kind, detail = classify(second, selection[4])
+        if kind ~= PLAIN then
+            return kind, detail
+        end
+    end
+    if selection[5] then
+        kind, detail = classify(third, selection[6])
+        if kind ~= PLAIN then
+            return kind, detail
+        end
+    end
+    if selection[7] then
+        kind, detail = classify(fourth, selection[8])
+        if kind ~= PLAIN then
+            return kind, detail
+        end
+    end
+    return PLAIN, first, second, third, fourth
+end
+
 local function indexOf(container, key)
     return container[key]
 end

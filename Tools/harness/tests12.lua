@@ -97,9 +97,10 @@ if HARNESS_SESSION == "phase12" then
     end
     check("A1 one parent in the AddOns list", #HARNESS.addOnCategories == 1 and parent.name:find("PersonalAddon", 1, true) ~= nil,
         parent and parent.name)
-    check("A1 pages in order", table.concat(pageList, ",") == "Combat,Nameplates,Bags & loot,Consumables,Quests",
+    -- Phase 23 section 8.2: Auction & professions, last (audit finding 7).
+    check("A1 pages in order", table.concat(pageList, ",") == "Combat,Nameplates,Bags & loot,Consumables,Quests,Auction & professions",
         table.concat(pageList, ","))
-    check("A1 pages under the parent", #parent.subcategories == 5, #parent.subcategories)
+    check("A1 pages under the parent", #parent.subcategories == 6, #parent.subcategories)
 
     -- A2: every feature on its page, in its declared order.
     local combat, plates, bags = pageNamed("Combat"), pageNamed("Nameplates"), pageNamed("Bags & loot")

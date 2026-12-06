@@ -61,6 +61,10 @@ local function releaseFeature(record)
     -- Unconditional, and after disable, so the post-condition holds even when
     -- disable raised part-way through its own cleanup (§6.1).
     local released = ns.Dispatch.UnsubscribeAll(record.id)
+    -- Phase 23 section 7.6: queued work never outlives its feature, for the same reason.
+    if ns.WorkQueue then
+        ns.WorkQueue.CancelOwner(record.id)
+    end
 
     if not ok then
         ns.Log.OnceError("disable:" .. record.id, format(
@@ -342,6 +346,14 @@ boot:SetScript("OnEvent", function(_, event, loadedAddon)
             -- one moment the diagnostics log can bind safely (Phase 9 section 3.2).
             if ns.Diagnostics then
                 ns.Diagnostics.OpenSession()
+            end
+            -- Phase 23 section 7.6: the auction prices and the recipe index, bound here
+            -- for the same reason, after the diagnostics their counters live in.
+            if ns.PriceStore then
+                ns.PriceStore.Bind()
+            end
+            if ns.RecipeStore then
+                ns.RecipeStore.Bind()
             end
             boot:UnregisterEvent("ADDON_LOADED")
         end

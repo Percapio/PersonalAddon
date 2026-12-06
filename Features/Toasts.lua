@@ -174,23 +174,10 @@ local function qualityColour(quality)
     return 1, 1, 1
 end
 
--- The client's own coin string, with coin icons; plain text where it has none.
+-- The client's own coin string, with coin icons; plain text where it has none. Moved to
+-- Core/Money.lua when the item lines became a second caller (Phase 23 section 7.5).
 local function coinText(amount)
-    local api = _G.C_CurrencyInfo and _G.C_CurrencyInfo.GetCoinTextureString
-    if type(api) == "function" then
-        local ok, text = pcall(api, amount)
-        if ok and isPlain(text, "string") then
-            return text
-        end
-    end
-    local gold = floor(amount / 10000)
-    local silver = floor((amount % 10000) / 100)
-    local copper = amount % 100
-    local parts = {}
-    if gold > 0 then parts[#parts + 1] = gold .. "g" end
-    if silver > 0 then parts[#parts + 1] = silver .. "s" end
-    if copper > 0 or #parts == 0 then parts[#parts + 1] = copper .. "c" end
-    return concat(parts, " ")
+    return ns.Money.CoinText(amount)
 end
 
 -- Frames ------------------------------------------------------------------------

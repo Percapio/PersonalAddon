@@ -445,7 +445,9 @@ class RealExportTests(unittest.TestCase):
         # thirteen more, premises 100-112 (Phase 22 section 10). Patch 03 added eight,
         # premises 113-120 (Patch 03 section 10). Architecture/PROJECT.md added one on
         # 2026-11-28, DUMP-FORCES-INSECURE, for its /dump secrecy probe; T1 checks it holds.
-        self.assertEqual(len(register), 117)
+        # Phase 23 step A added eleven, premises 122-132, and step B six, 133-138 (Phase 23
+        # section 10; the spike made two conditional ones unnecessary, section 3.6).
+        self.assertEqual(len(register), 134)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -629,6 +631,40 @@ class RealExportTests(unittest.TestCase):
                    "PAD-MOUSE-FOCUS-MANAGED-ONLY", "TANK-AURA-TEST-READS-IN-COMBAT",
                    "TANK-AURA-TEST-ANSWERS-IN-COMBAT", "TANK-AURA-TEST-UNRESTRICTED")
         for premise_id in patch03:
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if by_id[premise_id].check["kind"] == "Pattern":
+                self.assertIn(by_id[premise_id].check["file"], current.load_set.files)
+
+    def test_t32_the_phase23_step_a_premises_hold_on_the_current_export(self):
+        # Architecture/20261205-Phase23.md section 10. As T31: every Pattern premise names a
+        # file in the load set, and the FlagEquals check pins its event name. 122-124 pin the
+        # item tooltip's data, 125-127 the recipe index's trigger and undocumented guards,
+        # 128-132 the struct fields and enum members it reads (audit finding 12).
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        phase23 = ("ITEM-INFO-RETURN-ORDER", "TOOLTIP-ITEM-DATA-FIELDS", "TOOLTIP-BAGITEM-ROUTED",
+                   "TRADE-SKILL-LIST-UPDATE-UNIQUE", "TRADE-SKILL-SOURCE-GUARDS-PRESENT",
+                   "TRADE-SKILL-READY-PRESENT", "PROFESSION-INFO-FIELDS", "RECIPE-INFO-FIELDS",
+                   "RECIPE-SCHEMATIC-FIELDS", "CRAFTING-REAGENT-BASIC", "ITEM-BIND-NAMES")
+        for premise_id in phase23:
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if by_id[premise_id].check["kind"] == "Pattern":
+                self.assertIn(by_id[premise_id].check["file"], current.load_set.files)
+
+    def test_t33_the_phase23_step_b_premises_hold_on_the_current_export(self):
+        # Architecture/20261205-Phase23.md section 10. As T32: 133-134 pin how the auction
+        # house opens and closes, 135-136 that the request is unrestricted and Blizzard never
+        # makes it, 137 the row's return order, 138 the open-house read's interaction type.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        step_b = ("AH-SHOW-OPENS-BAGS", "AH-HIDE-CLOSES-INLINE", "REPLICATE-ITEMS-UNRESTRICTED",
+                  "REPLICATE-ITEMS-NO-BLIZZARD-CALLER", "REPLICATE-ROW-RETURN-ORDER",
+                  "AUCTIONEER-INTERACTION-TYPE")
+        for premise_id in step_b:
             outcome = premises.evaluate_premise(by_id[premise_id], current, None)
             self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
             if by_id[premise_id].check["kind"] == "Pattern":

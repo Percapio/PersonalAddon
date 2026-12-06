@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-11-28.
+Revised 2026-12-05.
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -126,6 +126,9 @@ README rules 1–11 give the detail.
   or a hand-picked `Enum.byExpansion` entry (Patch 02 §4.3).
 - A probe or diagnostic writes to a SavedVariable that is read off disk after `/reload` or logout. Output
   that exists only in chat is not evidence.
+- `patch_check.py check` writes `Tools/patchcheck/reports/<date>-<build>.md`, replacing a report of the same
+  day and build. Run after an `accept`, it records the build against itself, so the committed report of the
+  review is lost: restore that one from git, and record the re-check in the plan (Phase 23 §21).
 
 ## Workload
 - Nameplate sweep: every 0.25 s by default (`defaultSettings.sweepInterval`, `Features/Nameplates.lua`).
@@ -134,6 +137,8 @@ README rules 1–11 give the detail.
 - `PersonalAddonBlockLog` keeps at most 16 records (`BLOCK_LOG_CAPACITY`, `Core/BlockWatch.lua`);
   `PersonalAddonDiagnostics` keeps the last five sessions (`ns.DIAGNOSTICS_SESSION_CAPACITY`,
   `Core/Constants.lua`).
+- The auction house: 63,463 listings, 5,714 items (2026-12-05). A full scan's answer comes about 9 s after the
+  request, and reading it costs about 0.5 s of frame time in all (Phase 23 §3.6).
 
 ## Verification
 - Offline: `python Tools/harness/run.py` (it runs the lint first), `python Tools/lint/secret_lint.py`,
@@ -163,3 +168,7 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S2 | Declined | Threat cue, auto-repair | Phase 21, D13 (§1.3) |
 | S3 | Declined | An enemy-player alert | Phase 22, D6 (§1.3) |
 | S4 | Decision | Phase 12 Part B (consumable macros) is on hold, since 2026-10-07. Its stand-ins, DrinkBot and AutoPotion, were uninstalled by 2026-11-28; resuming it is the user's call | Phase 12 §1.1 |
+| S5 | Declined | "What to craft next", a pop-up recommending cheap skill-ups | Phase 23, D24 (§1.3) |
+| S6 | Decision | The gathering requirements and the skinning rule (Phase 23 App. A, B), the disenchant baseline (App. C) and the reagent zones (App. F) are sources the user chose, not facts about Forever. A review must not "correct" them to Classic data; a contradiction seen in game is evidence, and goes to the user | Phase 23, D2, D10, D23; §20.2 round one, Q4 |
+| S7 | Fact | The auction house's fees, from the user's report and check 12's mail: a deposit of 5% of the vendor price for a 2-hour listing, 20% for 8 hours, 60% for 24, minimum 1 copper, refunded when the item sells and kept when it does not; and an auction house cut of 5% of the sale price, rounded down, taken from a sale. Our UI uses the mail's words, "deposit" and "auction house cut" | Phase 23, D8, App. E, §21 "Check 12" (user, 2026-12-05) |
+| S8 | Declined | A training reminder when a profession's rank reaches its maximum | Phase 23 §20.2, round one Q5 (user, 2026-12-05) |

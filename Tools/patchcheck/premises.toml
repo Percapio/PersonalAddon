@@ -437,14 +437,14 @@ check = { kind = "Pattern", file = "Blizzard_GamepadActionBars/PageUnit.lua", re
 id = "TOOLTIP-POSTCALL-ISOLATES"
 statement = "An insecure tooltip callback is wrapped in forceinsecure and inserted through a forbidden delegate"
 source = "Phase 17 section 3.1"
-consequence = "The tooltip hook stops being rule 1-clean: our callback would run without forceinsecure and its taint could reach the tooltip's execution. Re-read section 3.1 before shipping anything on that hook (Features/NPCQuests.lua)"
+consequence = "The tooltip hook stops being rule 1-clean: our callback would run without forceinsecure and its taint could reach the tooltip's execution. Re-read section 3.1 before shipping anything on that hook (Features/NPCQuests.lua, Features/ItemAdvice.lua)"
 check = { kind = "Pattern", file = "Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua", regex = 'local function InsecureCallback\(\.\.\.\)\s*\n\s*forceinsecure\(\);', expect = "Present" }
 
 [[premise]]
 id = "TOOLTIP-POSTCALL-BEFORE-SHOW"
 statement = "Tooltip post-calls run before the tooltip is shown"
 source = "Phase 17 section 3.1"
-consequence = "Lines added from a post-call would land after the tooltip is sized, so the block would be clipped or invisible. Re-read section 3.1 (Features/NPCQuests.lua)"
+consequence = "Lines added from a post-call would land after the tooltip is sized, so the block would be clipped or invisible. Re-read section 3.1 (Features/NPCQuests.lua, Features/ItemAdvice.lua)"
 check = { kind = "Pattern", file = "Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua", regex = 'ProcessTooltipPostCalls\(tooltipType, self, tooltipData\);\s*\n\s*self:Show\(\)', expect = "Present" }
 
 [[premise]]
@@ -909,3 +909,133 @@ statement = "/dump evaluates its expression insecurely: DevTools_DumpCommand cal
 source = "Architecture/PROJECT.md, Verification"
 consequence = "/dump canaccessvalue(...) may now run secure and call readable what addon code cannot read. Stop using /dump as a secrecy probe until another probe is proven, and re-check the client facts plans took from one (Architecture/PROJECT.md)"
 check = { kind = "Pattern", file = "Blizzard_SharedXML/Dump.lua", regex = 'function DevTools_DumpCommand\(msg, editBox\)\s*forceinsecure\(\);', expect = "Present" }
+
+# Phase 23 (Architecture/20261205-Phase23.md section 10). Premises 122-132, numbered on
+# from Patch 03's 113-120 and DUMP-FORCES-INSECURE, counted as 121. Step A's: the item
+# tooltip's data and return order (122-124), the recipe index's trigger and its
+# undocumented guards (125-127), and the struct fields and enum members it reads, which
+# the derived surface does not track (128-132; audit finding 12). Step B adds 133-140.
+
+[[premise]]
+id = "ITEM-INFO-RETURN-ORDER"
+statement = "C_Item.GetItemInfo returns the sell price eleventh and the bind type fourteenth"
+source = "Phase 23 sections 6.1 and 10"
+consequence = "ITEM_SELECTION reads the wrong returns while they are still numbers, so every VENDOR and AUCTION advice is wrong. Fix section 6.1's selection (Features/ItemAdvice.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua", regex = 'Name = "GetItemInfo",[\s\S]{0,400}?Returns =\s*\n\s*\{\s*\n(?:\s*\{ Name = "\w+"[^\n]*\n){10}\s*\{ Name = "sellPrice"[^\n]*\n(?:\s*\{ Name = "\w+"[^\n]*\n){2}\s*\{ Name = "bindType"', expect = "Present" }
+
+[[premise]]
+id = "TOOLTIP-ITEM-DATA-FIELDS"
+statement = "Item tooltip data carries the item's id, guid and hyperlink under those names, as Blizzard's own TooltipUtil reads them"
+source = "Phase 23 section 6.1"
+consequence = "The item lines find no item id, or no guid to read binding from, and vanish or always say maybe-bound. Re-read section 6.1 (Features/ItemAdvice.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua", regex = 'if tooltipData\.guid then\s*\n\s*hyperlink = C_Item\.GetItemLinkByGUID\(tooltipData\.guid\);[\s\S]{0,300}?return name, hyperlink, tooltipData\.id;', expect = "Present" }
+
+[[premise]]
+id = "TOOLTIP-BAGITEM-ROUTED"
+statement = "SetBagItem is generated from the accessor map, so a bag item's tooltip reaches the data processor"
+source = "Phase 23 section 6.1"
+consequence = "A bag item's tooltip no longer reaches the processor and shows none of the item lines; find what replaced it (Features/ItemAdvice.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua", regex = 'SetBagItem = "GetBagItem"', expect = "Present" }
+
+[[premise]]
+id = "TRADE-SKILL-LIST-UPDATE-UNIQUE"
+statement = "A trade skill list update never arrives inside the call that caused it"
+source = "Phase 23 section 5.1"
+consequence = "The recipe index's only trigger could arrive inside a Blizzard call, where its handler would run (rule 1). Re-read section 5.1 (Features/RecipeIndex.lua)"
+check = { kind = "FlagEquals", entry = "event TRADE_SKILL_LIST_UPDATE", flag = "UniqueEvent", value = "true" }
+
+[[premise]]
+id = "TRADE-SKILL-SOURCE-GUARDS-PRESENT"
+statement = "Blizzard's profession frame calls the undocumented IsTradeSkillGuild and IsTradeSkillLinked on this client"
+source = "Phase 23 section 5.2"
+consequence = "Two of the recipe index's guards lost their only evidence of existing; its enable check decides, and a missing one makes the index Unavailable (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_Professions/Blizzard_ProfessionsFrame.lua", regex = 'if C_TradeSkillUI\.IsTradeSkillGuild\(\) then[\s\S]{0,200}?local linked, linkedName = C_TradeSkillUI\.IsTradeSkillLinked\(\);', expect = "Present" }
+
+[[premise]]
+id = "TRADE-SKILL-READY-PRESENT"
+statement = "Blizzard's profession code calls the undocumented IsTradeSkillReady on this client"
+source = "Phase 23 section 5.2"
+consequence = "As TRADE-SKILL-SOURCE-GUARDS-PRESENT, for the readiness guard (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_ProfessionsTemplates/Blizzard_Professions.lua", regex = 'if not C_TradeSkillUI\.IsTradeSkillReady\(\)', expect = "Present" }
+
+[[premise]]
+id = "PROFESSION-INFO-FIELDS"
+statement = "A profession's info carries professionID, professionName, skillLevel and maxSkillLevel"
+source = "Phase 23 section 5.2"
+consequence = "The open profession reads as nothing and every pass skips as ProfessionUnreadable. Re-read section 5.2 (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua", regex = 'Name = "ProfessionInfo",[\s\S]{0,400}?Name = "professionID", Type = "number"[\s\S]{0,300}?Name = "professionName", Type = "cstring"[\s\S]{0,300}?Name = "skillLevel", Type = "number"[\s\S]{0,200}?Name = "maxSkillLevel", Type = "number"', expect = "Present" }
+
+[[premise]]
+id = "RECIPE-INFO-FIELDS"
+statement = "A recipe's info carries name, maxTrivialLevel, learned, and the four flags that mark a recipe that is not a craft"
+source = "Phase 23 sections 5.2 and 5.4"
+consequence = "Recipes read as unreadable, or KEEP loses its grey point. Re-read section 5.2 (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua", regex = 'Name = "TradeSkillRecipeInfo",[\s\S]{0,300}?Name = "name", Type = "cstring"[\s\S]{0,300}?Name = "maxTrivialLevel", Type = "number"[\s\S]{0,1200}?Name = "learned", Type = "bool"[\s\S]{0,3000}?Name = "isRecraft", Type = "bool"[\s\S]{0,200}?Name = "isDummyRecipe", Type = "bool"[\s\S]{0,200}?Name = "isGatheringRecipe", Type = "bool"[\s\S]{0,300}?Name = "isSalvageRecipe", Type = "bool"', expect = "Present" }
+
+[[premise]]
+id = "RECIPE-SCHEMATIC-FIELDS"
+statement = "A schematic carries its output, quantities and reagent slots, each slot its reagents, type, quantity and required flag, and each reagent an itemID"
+source = "Phase 23 section 5.2"
+consequence = "Schematics read no reagents, so Used in and KEEP go empty. Re-read section 5.2 (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua", regex = 'Name = "CraftingReagent",\s*\n\s*Type = "Structure",\s*\n\s*Fields =\s*\n\s*\{\s*\n\s*\{ Name = "itemID", Type = "number"[\s\S]{0,800}?Name = "CraftingReagentSlotSchematic",[\s\S]{0,200}?Name = "reagents", Type = "table", InnerType = "CraftingReagent"[\s\S]{0,200}?Name = "reagentType", Type = "CraftingReagentType"[\s\S]{0,300}?Name = "quantityRequired", Type = "number"[\s\S]{0,800}?Name = "required", Type = "bool"[\s\S]{0,2500}?Name = "CraftingRecipeSchematic",[\s\S]{0,300}?Name = "quantityMin", Type = "number"[\s\S]{0,200}?Name = "quantityMax", Type = "number"[\s\S]{0,600}?Name = "outputItemID", Type = "number"[\s\S]{0,200}?Name = "reagentSlotSchematics", Type = "table"', expect = "Present" }
+
+[[premise]]
+id = "CRAFTING-REAGENT-BASIC"
+statement = "Crafting reagent slots have a Basic type"
+source = "Phase 23 section 5.2"
+consequence = "No slot is basic, so the recipe index is Unavailable at enable and records no reagent (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ProfessionConstantsDocumentation.lua", regex = '\{ Name = "Basic", Type = "CraftingReagentType", EnumValue = \d+ \}', expect = "Present" }
+
+[[premise]]
+id = "ITEM-BIND-NAMES"
+statement = "Enum.ItemBind names the five bind types that cannot go to the auction house: OnAcquire, Quest, ToWoWAccount, ToBnetAccount, ToBnetAccountUntilEquipped"
+source = "Phase 23 section 6.2"
+consequence = "A bind type is missing, so the item lines advise AUCTION for nothing (by design: a missing member must never let a soulbound item through). Re-read the bind rule in section 6.2 (Features/ItemAdvice.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ItemConstantsDocumentation.lua", regex = '\{ Name = "OnAcquire", Type = "ItemBind", EnumValue = \d+ \}[\s\S]{0,400}?\{ Name = "Quest", Type = "ItemBind", EnumValue = \d+ \}[\s\S]{0,400}?\{ Name = "ToWoWAccount", Type = "ItemBind", EnumValue = \d+ \}[\s\S]{0,200}?\{ Name = "ToBnetAccount", Type = "ItemBind", EnumValue = \d+ \}[\s\S]{0,200}?\{ Name = "ToBnetAccountUntilEquipped", Type = "ItemBind", EnumValue = \d+ \}', expect = "Present" }
+
+# Phase 23 step B (Architecture/20261205-Phase23.md sections 3.6 and 10). Premises 133-138.
+# The spike saw no event delivered inside ReplicateItems, so the two premises about
+# Blizzard's sell frame and the tab the house opens on were not added, and these are
+# numbered on without them.
+
+[[premise]]
+id = "AH-SHOW-OPENS-BAGS"
+statement = "Opening the auction house opens the bags"
+source = "Phase 23 section 4.2"
+consequence = "The scan box no longer appears with the auction house; README's 'the box is by your bags at the auction house' is wrong (Features/AuctionScan.lua, README.md)"
+check = { kind = "Pattern", file = "Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua", regex = 'function AuctionHouseFrameMixin:OnShow\(\)[\s\S]{0,600}?OpenAllBags\(self\);', expect = "Present" }
+
+[[premise]]
+id = "AH-HIDE-CLOSES-INLINE"
+statement = "Hiding the auction house frame closes the auction house inside its OnHide, so AUCTION_HOUSE_CLOSED is raised in the panel-hide path"
+source = "Phase 23 sections 1.3 and 4.2"
+consequence = "The reason AUCTION_HOUSE_CLOSED is not subscribed and the house's state is a read. Find what raises it before subscribing (Features/AuctionScan.lua)"
+check = { kind = "Pattern", file = "Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua", regex = 'function AuctionHouseFrameMixin:OnHide\(\)[\s\S]{0,600}?C_AuctionHouse\.CloseAuctionHouse\(\);', expect = "Present" }
+
+[[premise]]
+id = "REPLICATE-ITEMS-UNRESTRICTED"
+statement = "The full auction house request is not a restricted call"
+source = "Phase 23 section 4.4"
+consequence = "Rule 7: every scan would be a refusal. Turn auctionScan off by default and re-plan before the next build (Features/AuctionScan.lua)"
+check = { kind = "FlagAbsent", entry = "C_AuctionHouse.ReplicateItems", flag = "HasRestrictions" }
+
+[[premise]]
+id = "REPLICATE-ITEMS-NO-BLIZZARD-CALLER"
+statement = "No Blizzard code requests a full auction house scan, so only ours, another addon's or the server raises its answer"
+source = "Phase 23 sections 3.1 and 4.5"
+consequence = "The answer could arrive inside a Blizzard call, with our listener in it (rule 1). Re-read section 4.5 (Features/AuctionScan.lua)"
+check = { kind = "Callers", name = "C_AuctionHouse.ReplicateItems", files = [], count = 0 }
+
+[[premise]]
+id = "REPLICATE-ROW-RETURN-ORDER"
+statement = "GetReplicateItemInfo returns the count third, the buyout tenth and the item id seventeenth"
+source = "Phase 23 section 4.5"
+consequence = "ROW_SELECTION reads the wrong returns and every price is wrong while still a number. Fix section 4.5's selection (Features/AuctionScan.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua", regex = 'Name = "GetReplicateItemInfo",[\s\S]{0,400}?Returns =\s*\n\s*\{\s*\n(?:\s*\{ Name = "\w+"[^\n]*\n){2}\s*\{ Name = "count"[^\n]*\n(?:\s*\{ Name = "\w+"[^\n]*\n){6}\s*\{ Name = "buyoutPrice"[^\n]*\n(?:\s*\{ Name = "\w+"[^\n]*\n){6}\s*\{ Name = "itemID"', expect = "Present" }
+
+[[premise]]
+id = "AUCTIONEER-INTERACTION-TYPE"
+statement = "The player interaction types include Auctioneer, the open-house read's argument"
+source = "Phase 23 sections 4.2 and 4.4"
+consequence = "The open-house read has no type to ask with; auctionScan is Unavailable at enable (Features/AuctionScan.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/PlayerInteractionManagerConstantsDocumentation.lua", regex = '\{ Name = "Auctioneer", Type = "PlayerInteractionType", EnumValue = \d+ \}', expect = "Present" }

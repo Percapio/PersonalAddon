@@ -1132,6 +1132,20 @@ local function roleBoxShown()
 end
 
 ns.EquippedSkills = {
+    -- Phase 23 section 4.2: the frame the auction scan box hangs under. The role box when
+    -- it is on screen, else the panel when it is, else nothing. Reads only our own frames.
+    GroupBottom = function()
+        if not state.enabled then
+            return nil
+        end
+        if roleBoxShown() then
+            return state.roleBox.frame
+        end
+        if ownFrameShown(state.panel) then
+            return state.panel
+        end
+        return nil
+    end,
     Refresh = function()
         if state.enabled and state.shown then
             state.lastSignature = nil

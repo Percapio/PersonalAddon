@@ -246,7 +246,18 @@ end
 -- Otherwise the Blizzard row names the distinct labels: a frame listening to both
 -- events once, and "<unnamed>" once, followed by " x<N>" when N unnamed frames listen.
 -- The verb agrees with the count. Every folder and label is neutralized here.
-function CallWindow.HoldBackNotice(byEvent)
+-- Tidy bags' two lines, the wording a nil argument means (Phase 23 section 7.4).
+CallWindow.TIDY_BAGS_WORDING = {
+    owned = "tidy bags is off while %s %s for item locks: a sort would run their code "
+        .. "inside this addon's call. Disable %s, or use Clean Up Bags from the bag menu.",
+    waiting = "tidy bags is waiting: %s %s for item locks right now (an open panel, a "
+        .. "Cooldown Manager bag item, or the bag tutorial); it tries again at the next close.",
+}
+
+-- wording = { owned = format(names, verb, names), waiting = format(labels, verb) }; nil
+-- is tidy bags', so every one-argument caller reads as before (audit finding 6).
+function CallWindow.HoldBackNotice(byEvent, wording)
+    wording = wording or CallWindow.TIDY_BAGS_WORDING
     local neutralize = ns.EscapeGuard.Neutralize
     local owners = CallWindow.AddOnOwners(byEvent)
     if #owners > 0 then
@@ -255,9 +266,7 @@ function CallWindow.HoldBackNotice(byEvent)
             named[index] = neutralize(owners[index])
         end
         local joined = concat(named, ", ")
-        return format("tidy bags is off while %s %s for item locks: a sort would run their code "
-            .. "inside this addon's call. Disable %s, or use Clean Up Bags from the bag menu.",
-            joined, #owners == 1 and "listens" or "listen", joined)
+        return format(wording.owned, joined, #owners == 1 and "listens" or "listen", joined)
     end
 
     local names, seenLabel, seenFrame = {}, {}, {}
@@ -284,9 +293,7 @@ function CallWindow.HoldBackNotice(byEvent)
         names[unnamedAt] = format("%s x%d", UNNAMED, unnamedCount)
     end
     local single = #names == 1 and unnamedCount <= 1
-    return format("tidy bags is waiting: %s %s for item locks right now (an open panel, a "
-        .. "Cooldown Manager bag item, or the bag tutorial); it tries again at the next close.",
-        concat(names, ", "), single and "listens" or "listen")
+    return format(wording.waiting, concat(names, ", "), single and "listens" or "listen")
 end
 
 -- The names not in expected (a set), in arrival order.

@@ -1218,6 +1218,178 @@ local function commandPool()
         tostring(oldest == recycled)))
 end
 
+-- Phase 23 section 9: the price store, the recipe index and the item advice ------------------
+
+local function dateText(at)
+    if type(at) ~= "number" then
+        return "never"
+    end
+    return date("%d %b %H:%M", at)
+end
+
+local function ageText(seconds)
+    if type(seconds) ~= "number" then
+        return "?"
+    end
+    if seconds < 3600 then
+        return "under 1 h"
+    end
+    if seconds < 86400 then
+        return format("%d h", math.floor(seconds / 3600))
+    end
+    return format("%d d", math.floor(seconds / 86400))
+end
+
+local function commandPrices(subcommand)
+    if not ns.PriceStore then
+        ns.Log.Error("the price store did not load")
+        return
+    end
+    if string.lower(subcommand or "") == "clear" then
+        ns.Log.Info(format("cleared %d auction prices", ns.PriceStore.Clear()))
+        return
+    end
+    local itemId = tonumber(subcommand or "")
+    if itemId then
+        local kind, unitBuyout, listings, quantity, age = ns.PriceStore.UnitPrice(itemId, time())
+        if kind == ns.PriceStore.PRICED then
+            ns.Log.Info(format("item %d: %s each, %d listed, %d in all, %s ago", itemId,
+                ns.Money.CoinText(unitBuyout), listings, quantity, ageText(age)))
+        else
+            ns.Log.Info(format("no price for item %d in the last scan", itemId))
+        end
+        return
+    end
+    local summary = ns.PriceStore.Summary()
+    if summary then
+        ns.Log.Info(format("last scan: %s (%s ago), %d items from %d listings%s", dateText(summary.scannedAt),
+            ageText(time() - summary.scannedAt), summary.itemsPriced, summary.rowsRead,
+            summary.partial and ", partial" or ""))
+    else
+        ns.Log.Info("no auction scan yet")
+    end
+    ns.Log.Info("  last request: " .. dateText(ns.PriceStore.LastRequestAt()))
+    if ns.AuctionScan then
+        local view = ns.AuctionScan.Status(time())
+        local scan = ns.AuctionScan.Inspect()
+        ns.Log.Info(format("  scan: %s%s%s", tostring(view.phase),
+            view.waitSeconds and format(", next in %d:%02d", math.floor(view.waitSeconds / 60), view.waitSeconds % 60) or "",
+            scan.standDown and (", stood down: " .. tostring(scan.standDown)) or ""))
+        ns.Log.Info("  scan counters: " .. ns.AuctionScan.CounterLine(scan.counters))
+    end
+    ns.Log.Info("  counters: " .. ns.PriceStore.CounterLine())
+end
+
+local function commandRecipes(subcommand, argument)
+    if not ns.RecipeStore then
+        ns.Log.Error("the recipe store did not load")
+        return
+    end
+    local word = string.lower(subcommand or "")
+    if word == "forget" then
+        if not argument or argument == "" then
+            ns.Log.Warn("/pa recipes forget <number | name | name-realm>")
+            return
+        end
+        local outcome, detail, professions = ns.RecipeStore.Forget(argument)
+        local shown = ns.EscapeGuard.Neutralize(argument)
+        if outcome == ns.RecipeStore.FORGET.FORGOT then
+            ns.Log.Info(format("forgot %s: %d profession(s)", ns.EscapeGuard.Neutralize(detail), professions))
+            if ns.RecipeIndex then
+                ns.RecipeIndex.RequestRebuild()
+            end
+        elseif outcome == ns.RecipeStore.FORGET.AMBIGUOUS then
+            ns.Log.Warn(format("%d characters are named %s: give its number or name-realm", detail, shown))
+        else
+            ns.Log.Warn(format("no character matches %s", shown))
+        end
+        return
+    end
+    if word == "clear" then
+        local characters, recipes = ns.RecipeStore.Clear()
+        if ns.RecipeIndex then
+            ns.RecipeIndex.RequestRebuild()
+        end
+        ns.Log.Info(format("cleared the recipe index: %d character(s), %d recipe(s)", characters, recipes))
+        return
+    end
+    local list = ns.RecipeStore.Characters()
+    if #list == 0 then
+        ns.Log.Info("no character recorded yet: open a profession window")
+    end
+    for index, entry in ipairs(list) do
+        local parts = {}
+        for _, profession in ipairs(entry.professions) do
+            parts[#parts + 1] = format("%s %d/%d, %d of %d learned, read %s",
+                ns.EscapeGuard.Neutralize(profession.name), profession.skillLevel, profession.maxSkillLevel,
+                profession.learned, profession.listed, dateText(profession.readAt))
+        end
+        ns.Log.Info(format("%d. %s: %s", index, ns.EscapeGuard.Neutralize(ns.RecipeStore.DisplayName(entry)),
+            #parts > 0 and concat(parts, "; ") or "no profession"))
+    end
+    local summary = ns.RecipeStore.IndexSummary()
+    if summary then
+        ns.Log.Info(format("  reagent index: %d items, built %s", summary.items, dateText(summary.builtAt)))
+    else
+        ns.Log.Info("  reagent index: not built")
+    end
+    ns.Log.Info(format("  %d recipes stored; store: %s", ns.RecipeStore.RecipeCount(), ns.RecipeStore.CounterLine()))
+    if ns.RecipeIndex then
+        local view = ns.RecipeIndex.Inspect()
+        ns.Log.Info(format("  enabled=%s build=%s pass=%s rebuild=%s", tostring(view.enabled), tostring(view.build),
+            tostring(view.passRunning), tostring(view.rebuildRunning)))
+        ns.Log.Info("  counters: " .. ns.RecipeIndex.CounterLine(view.counters))
+    end
+end
+
+local function commandAdvice(argument)
+    if not ns.ItemAdvice then
+        ns.Log.Error("the item advice did not load")
+        return
+    end
+    local itemId = tonumber(argument or "")
+    if not itemId then
+        ns.Log.Warn("/pa advice <itemId>")
+        return
+    end
+    local view = ns.ItemAdvice.Explain(itemId)
+    ns.Log.Info(format("item %d: %s", itemId, view.line or format("no advice (%s)", tostring(view.detail))))
+    local facts = view.facts
+    if facts then
+        ns.Log.Info(format("  sell %s, bind type %s, bound %s", ns.Money.CoinText(facts.sellPrice),
+            tostring(facts.bindType), tostring(facts.boundKind)))
+    else
+        ns.Log.Info("  item not cached: no sell price or bind type yet")
+    end
+    local price = view.price
+    if price.kind == ns.PriceStore.PRICED then
+        ns.Log.Info(format("  auction %s each, %d listed, %s ago", ns.Money.CoinText(price.unitBuyout),
+            price.listings, ageText(price.ageSeconds)))
+    else
+        ns.Log.Info("  no auction price")
+    end
+    local settings = view.settings
+    ns.Log.Info(format("  cut %d%%, margin %d%%, prices trusted %d days, keep %s",
+        math.floor(settings.auctionCut * 100 + 0.5), math.floor(settings.auctionMargin * 100 + 0.5),
+        settings.priceMaxAgeDays, tostring(view.keep)))
+    if view.usedInText then
+        ns.Log.Info("  " .. view.usedInText)
+    end
+    if not view.bindEnumComplete then
+        ns.Log.Warn("  the bind enum is incomplete on this client: no AUCTION advice")
+    end
+end
+
+-- Phase 23 section 4.4: the typed route to the scan box's button. Typed in chat only: a macro
+-- on a controller bar would run this inside the press's execution (Patch 03 section 6.3).
+local function commandScan()
+    if not ns.AuctionScan then
+        ns.Log.Error("the auction scan did not load")
+        return
+    end
+    ns.AuctionScan.Start(ns.AuctionScan.ORIGIN.COMMAND)
+end
+
 local function commandHelp()
     ns.Log.Info("/pa status [all]        feature states; all includes internal ones")
     ns.Log.Info("/pa on / off <feature>  toggle a feature at runtime")
@@ -1240,6 +1412,11 @@ local function commandHelp()
     ns.Log.Info("/pa vend                sell junk: the last sale and any skips")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
+    ns.Log.Info("/pa prices [clear|<item>]  auction prices from the last scan; clear empties them")
+    ns.Log.Info("/pa recipes             each character's professions and recipes, numbered")
+    ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
+    ns.Log.Info("/pa advice <item>       the tooltip's advice for an item, with its inputs")
+    ns.Log.Info("/pa scan                scan the auction house now, as the scan box's button does")
     ns.Log.Info("/pa panel               how the settings pages built, and where to find them")
     ns.Log.Info("/pa blocked             refusals the client blamed on this addon, with their paths")
     ns.Log.Info("/pa blocked stack <n>   one record's stored stack")
@@ -1357,6 +1534,14 @@ local function handler(input)
         commandConsumables()
     elseif command == "quests" then
         commandQuests()
+    elseif command == "prices" then
+        commandPrices(words[2])
+    elseif command == "recipes" then
+        commandRecipes(words[2], concat(words, " ", 3, #words))
+    elseif command == "advice" then
+        commandAdvice(words[2])
+    elseif command == "scan" then
+        commandScan()
     elseif command == "panel" then
         commandPanel()
     elseif command == "blocked" then

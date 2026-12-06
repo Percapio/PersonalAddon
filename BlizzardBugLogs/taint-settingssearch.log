@@ -1,0 +1,696 @@
+12/5 17:13:01.789  Execution tainted by PersonalAddon while reading field 7 (<table: 00000233c6ac15c0>) - Interface/AddOns/Blizzard_SharedXML/CircularBuffer.lua:73 GetEntryAtIndex()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/CircularBuffer.lua:73 GetEntryAtIndex()
+12/5 17:13:01.789      Interface/AddOns/Everchat/Lines.lua:104
+12/5 17:13:01.789      ChatFrame1:AddMessage()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:48 emit()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:65 Error()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:85 OnceError()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:570 surface()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:668 onRefusal()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:1056
+12/5 17:13:01.789      xpcall()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Isolation.lua:33 Call()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Dispatch.lua:303 invoke()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Dispatch.lua:390
+12/5 17:13:01.789      IsUserOAuthed()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:295
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.789  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:01.789      IsUserOAuthed()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:295
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.789  Execution tainted by PersonalAddon while reading field 8 (<table: 00000233c6ac15c0>) - Interface/AddOns/Blizzard_SharedXML/CircularBuffer.lua:73 GetEntryAtIndex()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/CircularBuffer.lua:73 GetEntryAtIndex()
+12/5 17:13:01.789      Interface/AddOns/Everchat/Lines.lua:104
+12/5 17:13:01.789      ChatFrame1:AddMessage()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:48 emit()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:65 Error()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:85 OnceError()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:570 surface()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:668 onRefusal()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:1056
+12/5 17:13:01.789      xpcall()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Isolation.lua:33 Call()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Dispatch.lua:303 invoke()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Dispatch.lua:390
+12/5 17:13:01.789      IsUserOAuthed()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:315 prereq()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171 EvaluateModifyPredicates()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1032 Frame:EvaluateState()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.789  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:01.789      IsUserOAuthed()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:315 prereq()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171 EvaluateModifyPredicates()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1032 Frame:EvaluateState()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.789  Execution tainted by PersonalAddon while reading field 9 (<table: 00000233c6ac15c0>) - Interface/AddOns/Blizzard_SharedXML/CircularBuffer.lua:73 GetEntryAtIndex()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/CircularBuffer.lua:73 GetEntryAtIndex()
+12/5 17:13:01.789      Interface/AddOns/Everchat/Lines.lua:104
+12/5 17:13:01.789      ChatFrame1:AddMessage()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:48 emit()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:65 Error()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Log.lua:85 OnceError()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:570 surface()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:668 onRefusal()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/BlockWatch.lua:1056
+12/5 17:13:01.789      xpcall()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Isolation.lua:33 Call()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Dispatch.lua:303 invoke()
+12/5 17:13:01.789      Interface/AddOns/PersonalAddon/Core/Dispatch.lua:390
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SettingsDefinitions_Shared/Audio.lua:279 prereq()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.789  An action was blocked because of taint from PersonalAddon - 
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SettingsDefinitions_Shared/Audio.lua:279 prereq()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.789      secureexecuterange()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.789      securecallfunction()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.789      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.885  Execution tainted by PersonalAddon while reading field data (<table: 000002341efe2410>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:962 Frame:EvaluateName()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:962 Frame:EvaluateName()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.885  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:01.885      IsUserOAuthed()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:295
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.885  Execution tainted by PersonalAddon while reading field GetElementData (<table: 000002341efe2410>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1031 Frame:EvaluateState()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1031 Frame:EvaluateState()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.885  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:01.885      IsUserOAuthed()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:315 prereq()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171 EvaluateModifyPredicates()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1032 Frame:EvaluateState()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.885  Execution tainted by PersonalAddon while reading field GetElementData (<table: 0000023449c265c0>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:561 Frame:IsEnabled()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:561 Frame:IsEnabled()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:01.885  An action was blocked because of taint from PersonalAddon - 
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SettingsDefinitions_Shared/Audio.lua:279 prereq()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:01.885      secureexecuterange()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:01.885      securecallfunction()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:01.885      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:02.102  Execution tainted by PersonalAddon while reading field data (<table: 000002341efe2410>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:962 Frame:EvaluateName()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:962 Frame:EvaluateName()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:02.102  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:02.102      IsUserOAuthed()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:295
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:02.102  Execution tainted by PersonalAddon while reading field GetElementData (<table: 000002341efe2410>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1031 Frame:EvaluateState()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1031 Frame:EvaluateState()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:02.102  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:02.102      IsUserOAuthed()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:315 prereq()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171 EvaluateModifyPredicates()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1032 Frame:EvaluateState()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:02.102  Execution tainted by PersonalAddon while reading field GetElementData (<table: 0000023449c265c0>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:561 Frame:IsEnabled()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:561 Frame:IsEnabled()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:02.102      secureexecuterange()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:02.102  An action was blocked because of taint from PersonalAddon - 
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SettingsDefinitions_Shared/Audio.lua:279 prereq()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:02.102      securecallfunction()
+12/5 17:13:02.102      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:02.113      secureexecuterange()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:02.113      securecallfunction()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:02.113      secureexecuterange()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:02.113      securecallfunction()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:02.113      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:03.293  Execution tainted by PersonalAddon while reading field data (<table: 000002341efe2410>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:962 Frame:EvaluateName()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:962 Frame:EvaluateName()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:03.293  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:03.293      IsUserOAuthed()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:295
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:978 Frame:Init()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:03.293  Execution tainted by PersonalAddon while reading field GetElementData (<table: 000002341efe2410>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1031 Frame:EvaluateState()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1031 Frame:EvaluateState()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:03.293  An action was blocked because of taint from PersonalAddon - IsUserOAuthed()
+12/5 17:13:03.293      IsUserOAuthed()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SettingsDefinitions_Frame/Social.lua:315 prereq()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171 EvaluateModifyPredicates()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1032 Frame:EvaluateState()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:1009 Frame:Init()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:03.293  Execution tainted by PersonalAddon while reading field GetElementData (<table: 0000023449c265c0>) - Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:561 Frame:IsEnabled()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:561 Frame:IsEnabled()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732
+12/5 17:13:03.293  An action was blocked because of taint from PersonalAddon - 
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SettingsDefinitions_Shared/Audio.lua:279 prereq()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:171
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:667 Frame:EvaluateState()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua:635 Frame:Init()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:1699
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:59 initializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:400 InvokeInitializer()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:418
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:421 InvokeInitializers()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:790 Frame:Update()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:189 FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:758 Frame:FullUpdateInternal()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:136 Frame:FullUpdate()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:725
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:210
+12/5 17:13:03.293      secureexecuterange()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:213 TriggerEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:350 SignalDataChangeEvent()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua:320 SetDataProvider()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua:709
+12/5 17:13:03.293      securecallfunction()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.lua:148 Frame:Display()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:945 SettingsPanel:DisplayLayout()
+12/5 17:13:03.293      Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:732

@@ -70,6 +70,8 @@ local PAGE_ORDER = {
     { page = PAGE.BAGS_AND_LOOT, label = "Bags & loot" },
     { page = PAGE.CONSUMABLES, label = "Consumables" },
     { page = PAGE.QUESTS, label = "Quests" },
+    -- Phase 23 section 8.2: last, after Quests (audit finding 7).
+    { page = PAGE.TRADE, label = "Auction & professions" },
 }
 
 local KNOWN_PAGES = { [PAGE.GENERAL] = true }

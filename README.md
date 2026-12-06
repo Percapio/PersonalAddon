@@ -17,6 +17,7 @@ A modular, controller-first quality-of-life addon developed for World of Warcraf
   - [Bags & Loot](#bags--loot)
   - [Consumables](#consumables)
   - [Quests](#quests)
+  - [Auction & Professions](#auction--professions)
   - [Developer & Preview Tools](#developer--preview-tools)
 - [Command Reference](#command-reference)
 - [Troubleshooting & Known Issues](#troubleshooting--known-issues)
@@ -185,6 +186,15 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 - **Objective-Aware Quest Markers ([`Features/QuestMarkers.lua`](Features/QuestMarkers.lua)):**
   Pairs QuestieDB's typed objective rows against the client's own objective list, honoring QuestieDB's published per-quest ordering hints (`LibQuestieDB.ObjectiveFirst`). A quest whose rows cannot be paired — by row count or by objective type — falls back to whole-quest completion rather than guessing, and `/pa quests` reports which path every quest in the log took.
 
+### Auction & Professions
+
+- **Item Advice on Tooltips ([`Features/ItemAdvice.lua`](Features/ItemAdvice.lua)):**
+  Adds up to three lines to an item's tooltip. First the advice: **KEEP** when one of your characters still gets skill-ups from a known recipe that uses it; **AUCTION** when the auction price, less the auction house cut, beats the vendor price (by a margin you can set; none by default); otherwise **VENDOR**, with the reason, which names your margin when the margin is what decided it. Then the auction price from the last scan, with its listing count and age, and the professions that use the item, such as "Used in: Alchemy (3 known, 2 to learn)". The auction house cut is what the auction house takes from a sale: 5% of the sale price, which is the setting's default. The deposit for a listing comes back when the item sells, so the advice leaves it out; a margin covers listings that do not sell. Bound items are never advised for the auction house. Auction prices come from the auction scan below; until the first one, VENDOR reads "no auction scan yet".
+- **Auction House Scan ([`Features/AuctionScan.lua`](Features/AuctionScan.lua)):**
+  While the bags are open, a small box under the skills window (or in its place when that is off) holds a **Scan AH** button, the time of the last scan and how many items it priced. Opening the auction house opens the bags, so the box is there whenever the button can be used. The button lights only while the auction house is open and the game allows another scan; it reads `Wait mm:ss` meanwhile, then `Asking...` and `Reading N%` during a scan, which takes about ten seconds for the house to answer and a few more to read. Click it with the mouse: the controller cannot reach it, by design. `/pa scan` typed in chat does the same; do not put it in a macro on a controller bar. The scan reads only each listing's item, quantity and buyout, never a seller's or bidder's name.
+- **Recipe Index ([`Features/RecipeIndex.lua`](Features/RecipeIndex.lua), [`Core/RecipeStore.lua`](Core/RecipeStore.lua)):**
+  Records each character's professions and recipes, learned and unlearned, when its profession window opens, account-wide. Each character opens each of its profession windows once to fill it in. `/pa recipes` lists what is recorded.
+
 ### Developer & Preview Tools
 
 - **Comprehensive Preview Mode ([`Core/Preview.lua`](Core/Preview.lua)):**
@@ -209,6 +219,10 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 | `/pa bags`, `/pa vend` | Reports last container sort or vendor event, including skip reasons and what holds a sort back |
 | `/pa consumables` | Summarizes active consumable bindings and assignment diagnostics |
 | `/pa quests` | Displays QuestieDB bridge status, offered NPC quests, and marker targets, and which features are waiting for QuestieDB |
+| `/pa scan` | Scans the auction house now, as the scan box's button does; says why when it cannot |
+| `/pa prices`, `/pa prices <item>`, `/pa prices clear` | Reports the last auction scan, the scan's state and counters, or one item's stored price; `clear` empties the stored prices |
+| `/pa recipes`, `/pa recipes forget <number\|name>`, `/pa recipes clear` | Lists each character's professions and recipes, numbered; `forget` removes one character by its number or name, `clear` removes all |
+| `/pa advice <item>` | Shows the tooltip's advice for an item, and everything it was decided from |
 | `/pa dps`, `/pa threat`, `/pa plates`, `/pa fsr` | Dumps state of the damage meter (entries merged per spell, the shares' sum), threat monitor, nameplates (guild names, NPC roles and whether they can be read, name alignment and its capability, player name colours and why each name was left alone, and the draw distance), and FSR tracker (casts that spent mana, cost nothing, or could not be priced, and the regen ticks: started, skipped and stopped, by reason) |
 | `/pa preview [on\|off\|threat\|dps]` | Manages visual adjustment preview mode and toggles active HUD anchor |
 | `/pa panel` | Inspects settings registration tree and category building diagnostics |
@@ -246,6 +260,17 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 - **Mechanism:** QuestieDB is missing or unusable. It is a separate addon, and addon managers do not always install it with Questie.
 - **Symptom:** One chat line at login saying so. `/pa status` shows the quest features as `UNAVAILABLE`, and `/pa quests` lists what is off.
 - **Fix:** Install QuestieDB, enable it in the AddOns list, then `/reload`.
+
+### The Scan Button Stays Grey
+
+- **Mechanism:** The button lights only when a scan can start.
+- **Symptom and fix:** `Scan AH` greyed: open the auction house. `Wait mm:ss`: the game allows a full scan only every so often, and PersonalAddon waits 15 minutes between requests. `Held back`: another addon's code would run inside the scan; the chat line names it. `Unavailable`: the scan stood down for this session after the game delivered something unexpected inside the request; `/reload`, and report the chat line. `/pa prices` shows the state and its counters.
+
+### Used In or KEEP Is Missing
+
+- **Mechanism:** The recipe index learns a character's recipes from its profession windows.
+- **Symptom:** A reagent shows no "Used in" line, or no KEEP, for a profession one of your characters has.
+- **Fix:** Log in on that character and open that profession's window once. `/pa recipes` shows what is recorded.
 
 ### Pulling Back in Combat Turns the Character Around
 
@@ -310,6 +335,7 @@ To eliminate redundant execution overhead, PersonalAddon intentionally omits fea
 - Your own group buffs on raid frames: **Cooldown Settings → Group Buffs**. A buff moved to Shown is drawn on the raid frame of each member who has it from you, in combat too, and a visual alert can mark it.
 - A swing timer.
 - Item and reagent counts on action buttons, gamepad bars included.
+- An item's vendor sell price on its tooltip ("Sell Price"). The item advice adds what the auction house would net instead.
 - Native vendor junk selling and transaction summaries, and the "You gained" chat receipt on leaving a merchant (PersonalAddon shows the same figure as a toast).
 
 ---
@@ -384,8 +410,8 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 - [`Core/Log.lua`](Core/Log.lua) falls back to native `print()` only when chat frames are uninitialized.
 - Chat output routes through `AddMessage`, which enters Blizzard's message history and `FADEFRAMES` list.
 - Settings registration stores control definitions inside Blizzard's Settings tables.
-- The NPC quest tooltip block executes inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua)).
-- The role switch's three buttons are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3).
+- The NPC quest tooltip block and the item tooltip lines execute inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua), [`Features/ItemAdvice.lua`](Features/ItemAdvice.lua)).
+- The role switch's three buttons and the auction scan button are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3).
 - Nameplate restyling post-hooks execute inside Blizzard's draw call to prevent single-frame color flickers; the bar height, the name's left alignment and the player name colour are re-asserted on the same hooks, and the name colour also on `CompactUnitFrame_UpdateName` ([`Features/Nameplates.lua`](Features/Nameplates.lua)).
 
 ### To Trace How Taint Reached a Refusal
