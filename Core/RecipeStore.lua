@@ -331,6 +331,61 @@ function RecipeStore.Clear()
     return characters, recipes
 end
 
+-- One recipe and one skill, for costing (Phase 25 section 5.2) --------------------------------
+
+-- A copy of one recipe's record: { recipeId, professionId, name, outputItemId?, quantityMin,
+-- quantityMax, reagents = { { itemId, quantity }, ... }, maxTrivialLevel? }.
+-- post: nil when there is none, when its schematic has not been read, and when any field of it
+--       is malformed, which counts recordsMalformed
+function RecipeStore.Recipe(recipeId)
+    local record = ensureStore().recipes[recipeId]
+    if record == nil then
+        return nil
+    end
+    if not validRecipe(record) then
+        bump("recordsMalformed")
+        return nil
+    end
+    if record.reagents == nil then
+        return nil
+    end
+    if not isWhole(record.quantityMin, 1) or not isWhole(record.quantityMax, 1)
+            or (record.outputItemId ~= nil and not isWhole(record.outputItemId, 1)) then
+        bump("recordsMalformed")
+        return nil
+    end
+    local reagents = {}
+    for index = 1, #record.reagents do
+        local reagent = record.reagents[index]
+        if type(reagent) ~= "table" or not isWhole(reagent.itemId, 1) or not isWhole(reagent.quantity, 1) then
+            bump("recordsMalformed")
+            return nil
+        end
+        reagents[index] = { itemId = reagent.itemId, quantity = reagent.quantity }
+    end
+    return {
+        recipeId = recipeId,
+        professionId = record.professionId,
+        name = record.name,
+        outputItemId = record.outputItemId,
+        quantityMin = record.quantityMin,
+        quantityMax = record.quantityMax,
+        reagents = reagents,
+        maxTrivialLevel = record.maxTrivialLevel,
+    }
+end
+
+-- post: { skillLevel, maxSkillLevel } as the character's window last gave them; nil unless the
+--       character and the profession are both well formed
+function RecipeStore.Skill(characterKey, professionId)
+    local character = ensureStore().characters[characterKey]
+    local profession = validCharacter(character) and character.professions[professionId] or nil
+    if not validProfession(profession) then
+        return nil
+    end
+    return { skillLevel = profession.skillLevel, maxSkillLevel = profession.maxSkillLevel }
+end
+
 -- The reagent index -------------------------------------------------------------------------
 
 -- A fresh build over the store as it stands. The (character, profession) pairs are taken

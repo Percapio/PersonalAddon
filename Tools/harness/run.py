@@ -6,8 +6,9 @@ checks (tests8.lua, four variants), Phase 9's (tests9.lua, four variants),
 Phase 10's (tests10.lua), Phase 11's (tests11.lua, three variants), Phase 12's
 (tests12.lua, two variants) Phase 13's (tests13.lua, two variants) Phase 14's (tests14.lua), Phase 15's (tests15.lua), Phase 16's (tests16.lua), Phase 17's (tests17.lua), Phase 18's (tests18.lua), Phase 19's (tests19.lua), Phase 20's (tests20.lua, two
 variants), Patch 02's (testsPatch02.lua, three variants), Phase 21's (tests21.lua,
-three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch03.lua) and Phase 23's (tests23.lua,
-three variants). The static secret-read lint (Tools/lint) runs first;
+three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch03.lua), Phase 23's (tests23.lua,
+three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants) and Phase 25's (tests25.lua,
+two variants). The static secret-read lint (Tools/lint) runs first;
 --no-lint skips it. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
@@ -75,6 +76,9 @@ SESSIONS = [
     # Architecture/20261205-Phase24.md section 13.1.
     ("phase24", "tests24.lua"),
     ("phase24-noskills", "tests24.lua"),
+    # Architecture/20261206-Phase25.md section 13.1.
+    ("phase25", "tests25.lua"),
+    ("phase25-nokaydee", "tests25.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
@@ -82,7 +86,7 @@ WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSort
            "autoSellJunk", "damageBreakdown", "threatPanel", "Dispatch", "CallWindow",
            "fiveSecondRule", "questieBridge", "upkeep", "rareAlerts", "Upkeep", "rare alert",
            "recipeIndex", "itemAdvice", "auctionScan", "WorkQueue", "recipe index", "item tooltip",
-           "auction scan")
+           "auction scan", "craftPanel", "craft panel", "Kaydee")
 
 
 def toc_files():
@@ -111,14 +115,21 @@ def run_session(session, tests):
     lua.execute((HERE / "stubsPatch03.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs23.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs24.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs25.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "
         "if not f then error(err) end f('PersonalAddon', HARNESS_NS) end"
     )
+    # Each file's source by its path, so a session can load a second copy of one module and
+    # drive it alone (Phase 25 section 13.1: the Kaydee bridge stands down once per UI load).
+    sources = lua.table()
     for name in toc_files():
-        path = ADDON / name.replace("\\", "/")
-        load(path.read_text(encoding="utf-8"), name)
+        relative = name.replace("\\", "/")
+        source = (ADDON / relative).read_text(encoding="utf-8")
+        sources[relative] = source
+        load(source, name)
+    lua.globals().HARNESS_SOURCES = sources
     lua.execute((HERE / tests).read_text(encoding="utf-8"))
     result = lua.globals().HARNESS_RESULT
     failures = list(result.failures.values())

@@ -1,8 +1,7 @@
 -- Phase 24 offline checks (Architecture/20261205-Phase24.md section 13.1).
 -- Sessions: "phase24", everything on; "phase24-noskills", the skills window off from login.
 -- Check names follow the design's groups: W the window, T tabs and rows, A applying,
--- R reflecting, D Defaults, K colours, L the Options button, S mouse only, P position,
--- V the version.
+-- R reflecting, D Defaults, K colours, L the Options button, S mouse only, P position.
 
 local ns = HARNESS_NS
 local format = string.format
@@ -106,7 +105,7 @@ local function control(variable)
     return view().controls[variable]
 end
 
-check("V1 the version is Phase 24's", ns.VERSION == "1.14.0-phase24", ns.VERSION)
+-- V1 moved to tests25.lua when Phase 25 bumped the version.
 
 local function openBag()
     ContainerFrameCombinedBags:Show()

@@ -1378,6 +1378,67 @@ local function commandAdvice(argument)
     end
 end
 
+-- Phase 25 section 8: the craft panel, and one item's prices and zones -----------------------
+
+local function reportCraftItem(view)
+    ns.Log.Info(view.name and format("item %d: %s", view.itemId, ns.EscapeGuard.Neutralize(view.name))
+        or format("item %d", view.itemId))
+    if view.auctionKind == ns.PriceStore.PRICED then
+        ns.Log.Info(format("  auction: %s each, %d listed, %s ago", ns.Money.CoinText(view.unitBuyout),
+            view.listings, ageText(view.ageSeconds)))
+    else
+        ns.Log.Info("  auction: no price in the last scan")
+    end
+    local vendor = "none"
+    if view.vendorKind == ns.KaydeeBridge.PRICE.KNOWN then
+        vendor = view.vendorText .. " each"
+    elseif view.vendorKind == ns.KaydeeBridge.PRICE.PENDING then
+        vendor = "not asked"
+    end
+    ns.Log.Info(format("  vendor: %s (Kaydee: %s)", vendor, ns.KaydeeBridge.Inspect().status))
+    if view.name then
+        ns.Log.Info("  zones: " .. (view.zones or "none listed"))
+    else
+        ns.Log.Info("  zones: the name is not cached yet")
+    end
+end
+
+local function commandCraft(argument)
+    if not ns.CraftPanel then
+        ns.Log.Error("the craft panel did not load")
+        return
+    end
+    -- The panel attaches the bridge when it enables; with the panel off, nothing has.
+    ns.KaydeeBridge.Attach()
+    if argument then
+        local itemId = tonumber(argument)
+        if not itemId or itemId < 1 or itemId > 2147483647 or itemId ~= math.floor(itemId) then
+            ns.Log.Warn("/pa craft [itemId]")
+            return
+        end
+        ns.CraftPanel.Lookup(itemId, reportCraftItem)
+        return
+    end
+    local panel = ns.CraftPanel.Inspect()
+    local view = panel.view
+    local subject = ""
+    if view.recipe then
+        subject = format(", recipe %d: %s", view.recipeId, ns.EscapeGuard.Neutralize(view.recipe.name))
+    elseif view.recipeId then
+        subject = format(", recipe %d", view.recipeId)
+    end
+    ns.Log.Info(format("craft panel: %s%s%s", view.kind, view.reason and (" (" .. view.reason .. ")") or "", subject))
+    for _, line in ipairs(panel.costing and panel.costing.reagents or {}) do
+        ns.Log.Info(format("  item %d x%d: %s%s", line.itemId, line.quantity, line.source,
+            line.subtotal and (", " .. ns.Money.CoinText(line.subtotal) .. " in all") or ""))
+    end
+    local bridge = ns.KaydeeBridge.Inspect()
+    ns.Log.Info(format("  Kaydee: %s%s, %d item(s) remembered", bridge.status,
+        bridge.reason and (" (" .. bridge.reason .. ")") or "", bridge.cached))
+    ns.Log.Info("  counters: " .. ns.CraftPanel.CounterLine(panel.counters))
+    ns.Log.Info("  vendor counters: " .. ns.KaydeeBridge.CounterLine())
+end
+
 -- Phase 23 section 4.4: the typed route to the scan box's button. Typed in chat only: a macro
 -- on a controller bar would run this inside the press's execution (Patch 03 section 6.3).
 local function commandScan()
@@ -1415,6 +1476,7 @@ local function commandHelp()
     ns.Log.Info("/pa recipes             each character's professions and recipes, numbered")
     ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
     ns.Log.Info("/pa advice <item>       the tooltip's advice for an item, with its inputs")
+    ns.Log.Info("/pa craft [itemId]      the craft panel and why it is hidden; with an item, its prices and zones")
     ns.Log.Info("/pa scan                scan the auction house now, as the scan box's button does")
     ns.Log.Info("/pa blocked             refusals the client blamed on this addon, with their paths")
     ns.Log.Info("/pa blocked stack <n>   one record's stored stack")
@@ -1540,6 +1602,8 @@ local function handler(input)
         commandRecipes(words[2], concat(words, " ", 3, #words))
     elseif command == "advice" then
         commandAdvice(words[2])
+    elseif command == "craft" then
+        commandCraft(words[2])
     elseif command == "scan" then
         commandScan()
     elseif command == "blocked" then

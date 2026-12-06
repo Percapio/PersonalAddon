@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.14.0-phase24"
+ns.VERSION = "1.15.0-phase25"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -634,3 +634,28 @@ ns.LAUNCHER_WIDTH = 96
 ns.LAUNCHER_ORIGIN_X = -4
 ns.LAUNCHER_ORIGIN_Y = 0
 ns.LAUNCHER_POLL_SECONDS = 1
+
+-- Phase 25: the craft panel, the Kaydee bridge and reagent zones (Architecture/20261206-
+-- Phase25.md section 7.1) -------------------------------------------------------------------
+
+-- The panel beside the profession window (section 5). MEDIUM is the skills window's strata: a
+-- Blizzard window that opens over the panel's place is drawn above it.
+ns.CRAFT_PANEL_WIDTH = 320
+ns.CRAFT_PANEL_STRATA = "MEDIUM"
+ns.CRAFT_PANEL_MAX_REAGENTS = 8
+-- How often a shown window is compared with what the panel last drew, and how long the panel
+-- waits for the recipe index to commit the recipe before it says it is not there.
+ns.CRAFT_PANEL_POLL_SECONDS = 1
+ns.CRAFT_PANEL_RECIPE_WAIT_SECONDS = 5
+-- Frames a redraw waits for item names, and a sell price, the client has not loaded (section 6.2).
+ns.ITEM_DATA_RETRY_FRAMES = 30
+
+-- The Kaydee bridge (section 4): the items it remembers, which is the recipe store's own cap;
+-- the items asked about in one frame; and the largest price, 100,000 gold, and stack believed.
+ns.KAYDEE_CACHE_CAPACITY = ns.RECIPE_CAPACITY
+ns.KAYDEE_RESOLVE_PER_STEP = 8
+ns.KAYDEE_PRICE_MAXIMUM = 1000000000
+ns.KAYDEE_COUNT_MAXIMUM = 1000
+
+-- The zone line on a reagent's tooltip (section 6.3), as red, green and blue.
+ns.ZONE_LINE_COLOUR = { 0.6, 0.8, 1.0 }

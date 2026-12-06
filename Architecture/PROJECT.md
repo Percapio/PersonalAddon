@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-06.
+Revised 2026-12-06 (2).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -115,6 +115,10 @@ README rules 1–11 give the detail.
   "Corrects"; premise `SPELL-COST-NIL-IS-FREE`).
 - In `Blizzard_APIDocumentationGenerated`, `HasRestrictions = true` means refused from tainted code, which
   differs from `IsProtectedFunction`.
+- Both item-data events, `ITEM_DATA_LOAD_RESULT` and `GET_ITEM_INFO_RECEIVED`, are synchronous, and
+  requesting item data (`C_Item.RequestLoadItemDataByID`) runs Blizzard's listeners inside the caller. Read
+  the item cache with a bound instead (Phase 25 D16; premises `ITEM-DATA-LOAD-SYNCHRONOUS` and
+  `ITEM-INFO-RECEIVED-SYNCHRONOUS`).
 - QuestieDB's data is third-party and attacker-reachable: `LibQuestieDB.RegisterCorrection`,
   `RegisterRuntimeCorrection` and `GetRegistrar` are public (`QuestieDB/src/api.lua`).
 - Every QuestieDB table read returns a fresh copy (`QuestieDB/src/read/shared.lua`, "Value ownership"):

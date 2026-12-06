@@ -537,7 +537,8 @@ if MAIN then
     ns.Registry.SetEnabled("itemAdvice", false)
     check("A2 disabled: no line", hover(7101) == "", hover(7101))
     ns.Registry.SetEnabled("itemAdvice", true)
-    check("A1 registered once across disable and enable", itemPostCalls() == 1, itemPostCalls())
+    -- Two since Phase 25 (section 6.3): ItemAdvice's and the craft panel's, each once.
+    check("A1 registered once across disable and enable", itemPostCalls() == 2, itemPostCalls())
     check("A1 the lines return after enable", hover(7101) ~= "")
 
     -- A8: profession names are neutralized.
