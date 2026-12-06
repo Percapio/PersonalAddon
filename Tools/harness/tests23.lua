@@ -108,8 +108,7 @@ HARNESS.frame()
 HARNESS.fire("PLAYER_ENTERING_WORLD")
 HARNESS.frame()
 
-check("V1 the version is Phase 23's", ns.VERSION == "1.13.0-phase23", ns.VERSION)
-
+-- V1 moved to testsPatch04.lua when Patch 04 bumped the version.
 
 if NOAPI then
     -- N1, N2 and P2 -----------------------------------------------------------------------------
@@ -711,9 +710,17 @@ if MAIN then
     end
     ns.Registry.SetEnabled("equippedSkills", false)
     HARNESS.advance(1.2)
-    check("B2 with the skills window off, the box takes its place by the bag",
+    -- Phase 24 section 5.1: with the skills window off, the Options button takes its place and
+    -- the box hangs under it. With the button off too, the box takes the place by the bag.
+    local launcher = ns.SettingsWindow and ns.SettingsWindow.LauncherFrame and ns.SettingsWindow.LauncherFrame()
+    check("B2 with the skills window off, the box hangs under the Options button",
+        launcher ~= nil and box.points[1] and box.points[1][1] == "TOPLEFT" and box.points[1][2] == launcher)
+    setNow("settingsWindow", "showLauncher", false)
+    HARNESS.advance(1.2)
+    check("B2 with the Options button off as well, the box takes its place by the bag",
         box.points[1] and box.points[1][1] == "TOPRIGHT" and box.points[1][2] == ContainerFrameCombinedBags
         and box.points[1][3] == "TOPLEFT")
+    setNow("settingsWindow", "showLauncher", true)
     ns.Registry.SetEnabled("equippedSkills", true)
     frames(2)
     HARNESS.advance(1.2)
@@ -991,13 +998,6 @@ if MAIN then
     frames(2)
     HARNESS.auction.open = false
 
-    -- G: the page --------------------------------------------------------------------------------
-    local pageNames = {}
-    for _, page in ipairs(HARNESS.settingsPages or {}) do
-        pageNames[#pageNames + 1] = page.name
-    end
-    check("G1 the Auction & professions page is last", pageNames[#pageNames] == "Auction & professions",
-        table.concat(pageNames, ","))
 end
 
 -- Report ---------------------------------------------------------------------------------------

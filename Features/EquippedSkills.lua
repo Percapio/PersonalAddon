@@ -1146,6 +1146,17 @@ ns.EquippedSkills = {
         end
         return nil
     end,
+    -- Phase 24 section 5.2: the top of the group, for the Options button. The panel when it is
+    -- on screen, else nothing. Reads only our own frames.
+    GroupTop = function()
+        if not state.enabled then
+            return nil
+        end
+        if ownFrameShown(state.panel) then
+            return state.panel
+        end
+        return nil
+    end,
     Refresh = function()
         if state.enabled and state.shown then
             state.lastSignature = nil

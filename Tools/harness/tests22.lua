@@ -600,45 +600,7 @@ if not NOHOOK then
     check("D3 nothing ever wrote a CVar", HARNESS.cvarWrites == 0 and HARNESS.consoleExecCalls == 0
         and HARNESS.globalSetCVarCalls == 0)
 
-    -- G: the page --------------------------------------------------------------------------------
-    local page
-    for _, candidate in ipairs(HARNESS.settingsPages or {}) do
-        if candidate.name == "Nameplates" then
-            page = candidate
-        end
-    end
-    local initializers = page and page.layout.initializers or {}
-    local toggle, toggleIndex, sizeIndex, switch
-    local headerIndex, header, swatches = nil, nil, {}
-    for index, initializer in ipairs(initializers) do
-        if initializer.kind == "checkbox" and initializer.name == "Nameplates" then
-            switch = initializer
-        end
-        if initializer.name == "Colour player names" then
-            toggle, toggleIndex = initializer, index
-        end
-        -- The slider's label carries its unit: "Guild name and role size (px)".
-        if type(initializer.name) == "string" and initializer.name:find("Guild name and role size", 1, true) == 1 then
-            sizeIndex = index
-        end
-        if initializer.kind == "header" and initializer.name == "Player names" then
-            headerIndex, header = index, initializer
-        end
-        if initializer.kind == "swatch" then
-            swatches[#swatches + 1] = initializer.name
-        end
-    end
-    check("G1 Colour player names is a checkbox under the Nameplates switch, after the label size",
-        toggle ~= nil and toggle.kind == "checkbox" and toggle.parentInitializer == switch
-        and sizeIndex ~= nil and toggleIndex == sizeIndex + 1, toggleIndex)
-    check("G2 a Player names header precedes the first picker, with the group's tooltip",
-        header ~= nil and initializers[headerIndex + 1] ~= nil
-        and initializers[headerIndex + 1].name == "Can fight you, or you them"
-        and header.tooltip == "Used by \"Colour player names\".", header and header.tooltip)
-    -- Patch 03 (D3): the second picker is relabelled "The other faction"; key unchanged.
-    check("G3 the pickers come after the threat colours",
-        table.concat(swatches, "|"):find("Hostile, and attacking neither|Can fight you, or you them|The other faction", 1, true) ~= nil,
-        table.concat(swatches, "|"))
+    -- G: Patch 04 removed the settings pages, and G1-G3 with them; G4 checks the store.
     local accepted = ns.ConfigStore.Set("nameplates", "nameColourCanFight", "zzzzzz")
     check("G4 a colour that is not six hex digits is refused", accepted == false
         and ns.ConfigStore.Feature("nameplates").settings.nameColourCanFight == "ff4040")

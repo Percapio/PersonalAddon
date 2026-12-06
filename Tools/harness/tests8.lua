@@ -157,9 +157,10 @@ else
         ns.Dispatch.SubscriptionCount("equippedSkills"))
     -- The skills window follows both; tidy bags follows the close only.
     -- Phase 23 section 4.2: the auction scan box follows both as well.
+    -- Phase 24 section 5.3: so does the Options button.
     check("registry holds one owner per subscription",
-        HARNESS.callbackCount("ContainerFrame.OpenBag") == 2
-        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 3,
+        HARNESS.callbackCount("ContainerFrame.OpenBag") == 3
+        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 4,
         HARNESS.callbackCount("ContainerFrame.CloseBag"))
 
     local panel = _G.PersonalAddonEquippedSkills
@@ -199,15 +200,6 @@ else
     check("breakdown background alone carries the opacity", breakdown.background.alpha == 0.8
         and breakdown.alpha == 1, tostring(breakdown.background.alpha))
     check("breakdown still anchored to PlayerFrame", select(2, breakdown:GetPoint(1)) == PlayerFrame)
-
-    -- Settings panel builds the new controls from the schema.
-    local controls = table.concat(HARNESS.settingsControls, "\n")
-    check("panel: skills opacity slider", controls:find("slider:Panel opacity", 1, true) ~= nil)
-    check("panel: toast duration slider", controls:find("slider:Seconds on screen", 1, true) ~= nil)
-    check("panel: looted money checkbox", controls:find("checkbox:Looted money", 1, true) ~= nil)
-    check("panel: uncurated keys absent", controls:find("Refresh interval while open", 1, true) == nil
-        and controls:find("Toasts on screen at once", 1, true) == nil)
-    check("panel: probe not offered", controls:find("Bag write probe", 1, true) == nil)
 
     -- Skills window: open, rows, deferral ---------------------------------------------
     local framesBefore = #HARNESS.createdFrames
@@ -312,9 +304,9 @@ else
     HARNESS.frame()
     slash("off equippedSkills")
     check("disable: no subscriptions", ns.Dispatch.SubscriptionCount("equippedSkills") == 0)
-    check("disable: its callbacks released, tidy bags' and the scan box's kept",
-        HARNESS.callbackCount("ContainerFrame.OpenBag") == 1
-        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 2)
+    check("disable: its callbacks released; tidy bags', the scan box's and the Options button's kept",
+        HARNESS.callbackCount("ContainerFrame.OpenBag") == 2
+        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 3)
     check("disable: hidden, no poll", panel.shown == false and ns.EquippedSkills.Inspect().pollRunning == false)
     -- Enabling while the bag is open shows at once, in our own execution.
     slash("on equippedSkills")
@@ -666,9 +658,6 @@ else
     HARNESS.sellInline = {}
     HARNESS.merchantOpen = false
 
-    local panelControls = table.concat(HARNESS.settingsControls, "\n")
-    check("panel: sort cooldown slider",
-        panelControls:find("slider:Minimum seconds between sorts", 1, true) ~= nil)
 end
 
 -- Report -------------------------------------------------------------------------------

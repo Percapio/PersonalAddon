@@ -96,13 +96,6 @@ consequence = "Our toasts duplicate Blizzard's (Features/Toasts.lua)"
 check = { kind = "Watch", files = ["Blizzard_FrameXML/Mainline/AlertFrames.lua"] }
 
 [[premise]]
-id = "SETTINGS-DATA"
-statement = "Registering settings stores initializer data in Blizzard's tables, one of README rule 2's exceptions"
-source = "GAPBugs01 R4"
-consequence = "The exception's wording in the README"
-check = { kind = "Watch", files = ["Blizzard_Settings_Shared/Blizzard_Settings.lua"] }
-
-[[premise]]
 id = "CHAT-FADE"
 statement = "Our chat lines reach the shared fade list, README rule 2's other exception"
 source = "GAPBugs01 R4"
@@ -194,50 +187,8 @@ check = { kind = "Pattern", file = "Blizzard_NamePlates/Blizzard_NamePlateBase.l
 id = "OPEN-SETTINGS-RESTRICTED"
 statement = "Opening the settings panel is restricted, so this addon never opens it"
 source = "Phase 12 section 3.8"
-consequence = "The reason /pa panel stopped opening Options. If the flag goes, an insecure open is still the first G1 writer (GAPBugs01 section 2.2); keep it out"
+consequence = "PersonalAddon never opens Options, from a command or a window of its own. If the flag goes, an insecure open is still the first G1 writer (GAPBugs01 section 2.2); keep it out"
 check = { kind = "FlagEquals", entry = "C_SettingsUtil.OpenSettingsPanel", flag = "HasRestrictions", value = "true" }
-
-[[premise]]
-id = "SLIDER-BUILTIN-LABEL"
-statement = "A slider label formatter given no function is Blizzard's own pass-through"
-source = "Phase 12 section 3.5"
-consequence = "The slider label would become ours to supply, which README rule 1 forbids: drop the label in Features/SettingsPanel.lua (sliderOptions)"
-check = { kind = "Pattern", file = "Blizzard_SharedXML/Shared/Slider/MinimalSlider.lua", regex = 'if value == nil then\s*\n\s*formatter = NoModification', expect = "Present" }
-
-[[premise]]
-id = "PARENT-WITHOUT-PREDICATE"
-statement = "A settings parent link adds no predicate unless one is given"
-source = "Phase 12 section 3.4"
-consequence = "Indenting an option may start calling something; re-read SetParentInitializer before the next build (Features/SettingsPanel.lua, indentUnder)"
-check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingControls.lua", regex = 'if modifyPredicate then\s*\n\s*self:AddModifyPredicate\(modifyPredicate\)', expect = "Present" }
-
-[[premise]]
-id = "SECTION-HEADER-DATA-ONLY"
-statement = "A settings section header's initializer holds strings only"
-source = "Phase 12 section 3.2"
-consequence = "A header may carry a function Blizzard calls; re-read it before keeping the headers (Features/SettingsPanel.lua, addHeader)"
-check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingControls.lua", regex = 'function CreateSettingsListSectionHeaderInitializer\(name, tooltip, newTagID\)\s*\n\s*local data = \{name = name, tooltip = tooltip, newTagID = newTagID\};', expect = "Present" }
-
-[[premise]]
-id = "DEFAULTS-PER-PAGE"
-statement = "Defaults, These settings, resets only the current category"
-source = "Phase 12 section 3.3"
-consequence = "Defaults on one page may reset every page's settings; say so in the README"
-check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua", regex = 'if category == currentCategory then', expect = "Present" }
-
-[[premise]]
-id = "SUBCATEGORIES-IN-ORDER"
-statement = "Settings subcategories keep their registration order unless asked to sort"
-source = "Phase 12 section 3.2"
-consequence = "The pages sort by name; reorder PAGE_ORDER's labels or accept the client's order"
-check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_CategoryList.lua", regex = 'canSort = category:ShouldSortAlphabetically\(\)', expect = "Present" }
-
-[[premise]]
-id = "SUBCATEGORY-SECURE"
-statement = "An addon's settings subcategory is created inside a secure call"
-source = "Phase 12 section 15"
-consequence = "Registering the pages would run Blizzard's category code in this addon's execution; re-read section 3.2 before the next build"
-check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingsInbound.lua", regex = 'securecallfunction\(PrivateSettingsCategoryMixin\.CreateSubcategory, parentCategory, categoryName\)', expect = "Present" }
 
 [[premise]]
 id = "SETTINGS-PANEL-STRATA"
@@ -872,14 +823,14 @@ check = { kind = "FlagAbsent", entry = "UnitAffectingCombat", flag = "SecretRetu
 id = "PAD-NAV-PANEL-DESCENDANTS-ONLY"
 statement = "The pad cursor collects buttons only from the tracked panel's descendants and its extra panels"
 source = "Patch 03 section 6.3, GAPBugs01 section 2.9"
-consequence = "The Tank/DPS box's buttons may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice off and re-read Patch 03 section 6.3 before the next build (Features/EquippedSkills.lua)"
+consequence = "The Tank/DPS box's buttons, the scan button, the Options button and the settings window's controls may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice and showLauncher off, and re-read Patch 03 section 6.3 and Phase 24 section 5.4 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSmartNavigation/Utility.lua", regex = 'function Utility\.FindButtons\(inFrame, extraPanels, includeInFrame\)[\s\S]{0,1600}?local children = \{ frame:GetChildren\(\) \};[\s\S]{0,700}?FindButtons\(inFrame, buttonsFound\);\s*if extraPanels then\s*for _, panel in pairs\(extraPanels\) do\s*FindButtons\(panel, buttonsFound\);', expect = "Present" }
 
 [[premise]]
 id = "PAD-MOUSE-FOCUS-MANAGED-ONLY"
 statement = "A mouse click moves pad focus only to a frame the Gamepad UI is managing"
 source = "Patch 03 section 6.3"
-consequence = "A mouse click on the Tank/DPS box may select its button as the pad cursor's current button. Re-read Patch 03 section 6.3 before the next build (Features/EquippedSkills.lua)"
+consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button or the settings window may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3 and Phase 24 section 5.4 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSharedUtility/FrameControlsManager.lua", regex = 'function GamepadFrameControlsManagerMixin:FocusFrame\(frame\)\s*local index = ArrayIndexOf\(self\.shownFrames, frame\);\s*if \(index == 0\) then\s*return false;', expect = "Present" }
 
 [[premise]]
@@ -1039,3 +990,47 @@ statement = "The player interaction types include Auctioneer, the open-house rea
 source = "Phase 23 sections 4.2 and 4.4"
 consequence = "The open-house read has no type to ask with; auctionScan is Unavailable at enable (Features/AuctionScan.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/PlayerInteractionManagerConstantsDocumentation.lua", regex = '\{ Name = "Auctioneer", Type = "PlayerInteractionType", EnumValue = \d+ \}', expect = "Present" }
+
+# Patch 04: out of Blizzard's Options (Architecture/20261205-Patch04.md section 7).
+
+[[premise]]
+id = "DISCORD-OAUTH-RESTRICTED"
+statement = "C_Discord.IsUserOAuthed is restricted (HasRestrictions)"
+source = "Patch 04 section 7, Appendix A.1, which cites the rows that call it"
+consequence = "The call Blizzard's Discord rows made in our name (Patch 04 D1). If the flag goes, those rows stop refusing, but our taint would still reach Blizzard's rows: a reason to re-examine S9, not to reverse it (Patch 04 D12)"
+check = { kind = "FlagEquals", entry = "C_Discord.IsUserOAuthed", flag = "HasRestrictions", value = "true" }
+
+[[premise]]
+id = "SETTINGS-ROW-HANDLES-CARRY"
+statement = "A settings row frame's next Init first reads its handle list"
+source = "Patch 04 section 7, Appendix A.7 (M1)"
+consequence = "M1, with SETTINGS-ROW-RELEASE-UNREGISTERS and HANDLE-CONTAINER-UNREGISTER-REPLACES: an addon's row taints the pooled frame for the next row drawn on it, Blizzard's included (Patch 04 D1). Keep PersonalAddon out of Blizzard's Settings"
+check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingControls.lua", regex = 'function SettingsListElementMixin:Init\(initializer\)\s*\n\s*assert\(self\.cbrHandles:IsEmpty\(\)\)', expect = "Present" }
+
+[[premise]]
+id = "SETTINGS-ROW-RELEASE-UNREGISTERS"
+statement = "SettingsListElementMixin:Release calls its handle container's Unregister directly, in the releasing execution"
+source = "Patch 04 section 7 (revision 2, audit finding 2), Appendix A.7 (M1)"
+consequence = "M1's release half, with SETTINGS-ROW-HANDLES-CARRY and HANDLE-CONTAINER-UNREGISTER-REPLACES. If it breaks, M1 may be gone: a reason to re-examine S9, not to reverse it (Patch 04 D12)"
+check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingControls.lua", regex = '^function SettingsListElementMixin:Release\(\)\r?\n(?:(?!end\r?\n)[^\n]*\n)*?[ \t]*self\.cbrHandles:Unregister\(\);', expect = "Present" }
+
+[[premise]]
+id = "HANDLE-CONTAINER-UNREGISTER-REPLACES"
+statement = "CallbackHandleContainerMixin:Unregister replaces its handle list with a new table rather than emptying it in place"
+source = "Patch 04 section 7 (revision 2, audit finding 2), Appendix A.7 (M1)"
+consequence = "M1's carrier, with SETTINGS-ROW-HANDLES-CARRY and SETTINGS-ROW-RELEASE-UNREGISTERS: the new table is written by whoever releases the row. If it breaks, M1 may be gone (Patch 04 D12)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/EventUtil.lua", regex = '^function CallbackHandleContainerMixin:Unregister\(\)\r?\n(?:(?!end\r?\n)[^\n]*\n)*?[ \t]*self\.handles = \{\};', expect = "Present" }
+
+[[premise]]
+id = "SETTINGS-SEARCH-READS-PARENT-LINK"
+statement = "SettingsPanelMixin:OnSearchTextChanged reads each matching initializer's parentInitializer directly, in the search's own execution"
+source = "Patch 04 section 7 (revision 2, audit finding 2), Appendix A.6, A.7 (M2)"
+consequence = "M2's entry, unresolved: a parent link an addon wrote is read, unlaundered, by every search that matches the row. If it breaks, that entry is gone: a reason to re-examine S9, not to reverse it (Patch 04 D12)"
+check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua", regex = '^function SettingsPanelMixin:OnSearchTextChanged\(\)\r?\n(?:(?!end\r?\n)[^\n]*\n)*?[ \t]*local parentInitializer = initializer\.parentInitializer;', expect = "Present" }
+
+[[premise]]
+id = "SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS"
+statement = "ScrollBoxListViewMixin:SetDataProvider runs RemoveDataProviderInternal, which reads the previous provider through GetDataProvider, before it stores the new one"
+source = "Patch 04 section 7 (revision 2, audit finding 2), Appendix A.5.1 (M2)"
+consequence = "M2's carry-over, and PROJECT.md's data-provider hazard: a list update that runs tainted leaves its provider for the next update to read. If it breaks, the carry-over as read is gone (Patch 04 D12)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/Shared/Scroll/ScrollBoxListView.lua", regex = '^function ScrollBoxListViewMixin:RemoveDataProviderInternal\(\)\r?\n[ \t]*local dataProvider = self:GetDataProvider\(\);[\s\S]*?^function ScrollBoxListViewMixin:SetDataProvider\(dataProvider, retainScrollPosition\)\r?\n(?:(?!end\r?\n)[^\n]*\n)*?[ \t]*self:RemoveDataProviderInternal\(\);\s*\n[ \t]*self\.dataProvider = dataProvider;', expect = "Present" }

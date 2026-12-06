@@ -650,6 +650,12 @@ end
 local function anchorBox(box)
     local skills = ns.EquippedSkills
     local bottom = skills and skills.GroupBottom and skills.GroupBottom() or nil
+    -- Phase 24 section 5.2: with the skills window off, the box hangs under the Options button,
+    -- answered from state so whichever layout runs first the box follows it (audit finding 3).
+    if not bottom then
+        local window = ns.SettingsWindow
+        bottom = window and window.LauncherFrame and window.LauncherFrame() or nil
+    end
     local target = bottom or _G.ContainerFrameCombinedBags
     if box.anchoredTo == target then
         return

@@ -447,7 +447,10 @@ class RealExportTests(unittest.TestCase):
         # 2026-11-28, DUMP-FORCES-INSECURE, for its /dump secrecy probe; T1 checks it holds.
         # Phase 23 step A added eleven, premises 122-132, and step B six, 133-138 (Phase 23
         # section 10; the spike made two conditional ones unnecessary, section 3.6).
-        self.assertEqual(len(register), 134)
+        # Patch 04 retired seven settings-page premises with the pages and added two,
+        # 139-140: 134 - 7 + 2 (Patch 04 section 7). Its revision 2 added four, 141-144, so
+        # that each check verifies its whole statement (Patch 04 section 7, audit finding 2).
+        self.assertEqual(len(register), 133)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -456,15 +459,17 @@ class RealExportTests(unittest.TestCase):
             outcome = premises.evaluate_premise(by_id[premise_id], current, None)
             self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
 
-    def test_t19_the_phase12_settings_premises_hold_on_the_current_export(self):
-        # Architecture/20261006-Phase12.md section 14.2: the settings pages' premises,
-        # FlagEquals on a boolean flag included.
+    def test_t19_the_settings_premises_hold_on_the_current_export(self):
+        # Architecture/20261205-Patch04.md section 7: the settings pages are gone, and these
+        # record why they stay out: the restricted call, then M1's three carrier premises and
+        # M2's two (revision 2). FlagEquals on a boolean flag is still covered, by
+        # OPEN-SETTINGS-RESTRICTED and DISCORD-OAUTH-RESTRICTED.
         register = premises.load_register(patch_check.default_paths().register)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
-        for premise_id in ("OPEN-SETTINGS-RESTRICTED", "SLIDER-BUILTIN-LABEL", "PARENT-WITHOUT-PREDICATE",
-                           "SECTION-HEADER-DATA-ONLY", "DEFAULTS-PER-PAGE", "SUBCATEGORIES-IN-ORDER",
-                           "SUBCATEGORY-SECURE"):
+        for premise_id in ("OPEN-SETTINGS-RESTRICTED", "DISCORD-OAUTH-RESTRICTED", "SETTINGS-ROW-HANDLES-CARRY",
+                           "SETTINGS-ROW-RELEASE-UNREGISTERS", "HANDLE-CONTAINER-UNREGISTER-REPLACES",
+                           "SETTINGS-SEARCH-READS-PARENT-LINK", "SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS"):
             outcome = premises.evaluate_premise(by_id[premise_id], current, None)
             self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
 

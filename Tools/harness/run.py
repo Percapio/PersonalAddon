@@ -43,8 +43,6 @@ SESSIONS = [
     ("phase11", "tests11.lua"),
     ("phase11-hidden", "tests11.lua"),
     ("phase11-noplates", "tests11.lua"),
-    ("phase12", "tests12.lua"),
-    ("phase12-nopages", "tests12.lua"),
     ("phase13", "tests13.lua"),
     ("phase13-refused", "tests13.lua"),
     ("phase14", "tests14.lua"),
@@ -72,10 +70,15 @@ SESSIONS = [
     ("phase23", "tests23.lua"),
     ("phase23-badsaved", "tests23.lua"),
     ("phase23-noapi", "tests23.lua"),
+    # Architecture/20261205-Patch04.md section 11.1.
+    ("patch04", "testsPatch04.lua"),
+    # Architecture/20261205-Phase24.md section 13.1.
+    ("phase24", "tests24.lua"),
+    ("phase24-noskills", "tests24.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
-WATCHED = ("nameplates", "settingsPanel", "equippedSkills", "toasts", "autoSortBags",
+WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSortBags",
            "autoSellJunk", "damageBreakdown", "threatPanel", "Dispatch", "CallWindow",
            "fiveSecondRule", "questieBridge", "upkeep", "rareAlerts", "Upkeep", "rare alert",
            "recipeIndex", "itemAdvice", "auctionScan", "WorkQueue", "recipe index", "item tooltip",
@@ -107,6 +110,7 @@ def run_session(session, tests):
     lua.execute((HERE / "stubs22.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubsPatch03.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs23.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs24.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "

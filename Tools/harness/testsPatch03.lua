@@ -113,72 +113,9 @@ local function counters(featureId)
     return ns.Diagnostics.CountersFor(featureId)
 end
 
--- G: the pages ----------------------------------------------------------------------------------
-
-local function initializersOf(name)
-    for _, candidate in ipairs(HARNESS.settingsPages or {}) do
-        if candidate.name == name then
-            return candidate.layout.initializers or {}
-        end
-    end
-    return {}
-end
-
-local function indexOf(initializers, prefix)
-    for index, initializer in ipairs(initializers) do
-        if type(initializer.name) == "string" and initializer.name:find(prefix, 1, true) == 1 then
-            return index, initializer
-        end
-    end
-end
-
--- A headed section puts a header carrying the feature's label before its switch; the
--- switch is the checkbox with that label.
-local function switchOf(initializers, label)
-    for _, initializer in ipairs(initializers) do
-        if initializer.kind == "checkbox" and initializer.name == label then
-            return initializer
-        end
-    end
-end
+-- G: Patch 04 removed the settings pages, and G1-G4 with them; G5 checks the store.
 
 do
-    local combat = initializersOf("Combat")
-    local fsrSwitch = switchOf(combat, "Five-second rule indicator")
-    local opacityIndex = indexOf(combat, "Line opacity")
-    local ticksIndex, ticks = indexOf(combat, "Show regen ticks")
-    local colourIndex, colour = indexOf(combat, "Tick line colour")
-    check("G1 Show regen ticks and Tick line colour follow Line opacity",
-        opacityIndex ~= nil and ticksIndex == opacityIndex + 1 and colourIndex == opacityIndex + 2,
-        format("%s/%s/%s", tostring(opacityIndex), tostring(ticksIndex), tostring(colourIndex)))
-    check("G1 a checkbox under the five-second rule's switch, then a swatch",
-        ticks ~= nil and ticks.kind == "checkbox" and ticks.parentInitializer == fsrSwitch
-        and colour ~= nil and colour.kind == "swatch",
-        ticks and ticks.kind)
-
-    local nameplatesPage = initializersOf("Nameplates")
-    check("G2 the Nameplates page has no control for the role",
-        #nameplatesPage > 0 and indexOf(nameplatesPage, "Threat colours for") == nil
-        and indexOf(nameplatesPage, "Tank colours") == nil, #nameplatesPage)
-
-    local bags = initializersOf("Bags & loot")
-    local skillsSwitch = switchOf(bags, "Equipped skills")
-    local _, roleToggle = indexOf(bags, "Show the Tank / DPS / Auto choice")
-    check("G3 Show the Tank / DPS / Auto choice under the skills switch",
-        roleToggle ~= nil and roleToggle.kind == "checkbox" and roleToggle.parentInitializer == skillsSwitch,
-        roleToggle and roleToggle.kind)
-
-    local swatches = {}
-    for _, initializer in ipairs(initializersOf("Nameplates")) do
-        if initializer.kind == "swatch" then
-            swatches[#swatches + 1] = initializer.name
-        end
-    end
-    local joined = table.concat(swatches, "|")
-    check("G4 The other faction replaces Every other player",
-        joined:find("The other faction", 1, true) ~= nil and joined:find("Every other player", 1, true) == nil,
-        joined)
-
     local accepted = ns.ConfigStore.Set("fiveSecondRule", "tickColour", "zzzzzz")
     check("G5 a tick colour that is not six hex digits is refused", accepted == false
         and ns.ConfigStore.Get("fiveSecondRule", "tickColour") == "ffd100",

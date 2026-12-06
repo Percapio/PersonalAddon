@@ -12,6 +12,7 @@ A modular, controller-first quality-of-life addon developed for World of Warcraf
 
 - [Installation](#installation)
 - [Core Features](#core-features)
+  - [Settings Window](#settings-window)
   - [Combat](#combat)
   - [Nameplates](#nameplates)
   - [Bags & Loot](#bags--loot)
@@ -45,11 +46,22 @@ A modular, controller-first quality-of-life addon developed for World of Warcraf
 3. Optional, for the NPC quest tooltips, the quest markers and NPC roles: install **QuestieDB**. It is a separate addon, and an addon manager may install Questie without it (the live launch's update removed it). Questie itself is not needed. `/pa quests` reports whether QuestieDB is usable.
 4. Launch the game and verify that **PersonalAddon** is checked in the AddOns menu.
 
-All configuration options are accessible in-game via **Options > AddOns > PersonalAddon**, through subcategory menus (**Combat**, **Nameplates**, **Bags & loot**, **Consumables**, **Quests**), or via `/pa` slash commands. The pages are the game's own Settings ([`Features/SettingsPanel.lua`](Features/SettingsPanel.lua)), so a controller moves through them like any other Options page.
+Settings live in PersonalAddon's own window ([Settings Window](#settings-window)): open your bags and click **Options**, above the skills window beside them, or type `/pa options`. The window is mouse-only. `/pa get <feature>` and `/pa set <feature> <key> <value>` still work from chat, `/pa status` lists the features, and `/pa on <feature>` and `/pa off <feature>` turn one on or off. PersonalAddon has no pages in Blizzard's Options ([Patch 04](Architecture/20261205-Patch04.md)).
 
 ---
 
 ## Core Features
+
+### Settings Window
+
+- **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
+  Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. There is one tab per group: General, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. Each lists its features' switches, each feature's options indented under its switch, and every description in grey under its label. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
+  - **Colours:** click a colour's swatch for red, green and blue sliders from 0 to 255 and a hex box, which takes `ff4040` or `#FF4040`. Enter applies the hex; Esc puts the stored colour back.
+  - **Preview:** *Show all windows for adjusting*, first on the General tab, shows every window with sample contents. While it is on, adjusting a window's setting shows that window. A fight turns it off.
+  - **Defaults:** each tab's **Defaults** button asks for a second click within four seconds, then puts that tab's settings back.
+  - **Position:** drag the title bar, and the window opens where you left it. `/pa options reset` centres it again, on the General tab.
+  - **Mouse only, and no Esc:** the controller's cursor never reaches the window or the Options button, on purpose (see [Tried and Not Possible](#tried-and-not-possible)). Esc does not close it, because that needs an entry in Blizzard's `UISpecialFrames`, which rule 2 forbids; its **x** button and `/pa options` close it. `/pa set settingsWindow showLauncher false` hides the Options button.
+  - The settings screenshots below show the Options pages from before [Patch 04](Architecture/20261205-Patch04.md). The window's tab of the same name holds the same settings.
 
 ### Combat
 
@@ -118,7 +130,7 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 - **Player Name Colours ([`Features/Nameplates.lua`](Features/Nameplates.lua)):**
   A player's name on their nameplate, recoloured:
   - **Red** when they can fight you, or you them: an enemy with PvP on, a battleground enemy, a duel, an arena, a free-for-all area. "Can fight" is the game's own answer, asked both ways, so an unflagged enemy turns red the moment you flag yourself.
-  - **Light orange** for a player of the other faction who can't. Both colours are pickers on the Nameplates page.
+  - **Light orange** for a player of the other faction who can't. Both colours are set on the settings window's Nameplates tab.
   - **Your own faction** keeps the game's white, or its class colour with the game's friendly class-colour option on.
   - NPC names stay the game's, as do the pets and totems of players. Off by default.
   - Not on the Large and Block styles, where the name sits inside the bar and a coloured name would be lost against the bar; a name-only plate is still coloured. With the game's class colour for friendly names on (Options → Nameplates), friendly players keep it.
@@ -198,9 +210,9 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 ### Developer & Preview Tools
 
 - **Comprehensive Preview Mode ([`Core/Preview.lua`](Core/Preview.lua)):**
-  Activating *"Show all windows for adjusting"*, on the PersonalAddon page, renders mock instances of the skills panel, damage breakdown/threat HUD, Upkeep, and toast notifications above the settings interface to facilitate spatial positioning. Upkeep's samples show beside the threat HUD's, not in turn with them. Automatically dismisses upon entering combat.
+  `/pa preview on`, or *Show all windows for adjusting* on the settings window's General tab, renders mock instances of the skills panel, damage breakdown/threat HUD, Upkeep, and toast notifications above other windows to facilitate spatial positioning. Upkeep's samples show beside the threat HUD's, not in turn with them. Automatically dismisses upon entering combat.
 - **Fast UI Reload ([`Features/ReloadCommand.lua`](Features/ReloadCommand.lua)):**
-  Provides `/rl` to reload the user interface. Its switch, Reload command, is on the PersonalAddon page.
+  Provides `/rl` to reload the user interface. Its switch, Reload command, is on the settings window's General tab.
 
 ---
 
@@ -211,6 +223,7 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 | `/pa status`, `/pa status all` | Summarizes the state of every feature; `all` adds the internal ones |
 | `/pa on <feature>`, `/pa off <feature>` | Toggles specific feature modules on or off |
 | `/pa get <feature>`, `/pa set <feature> <k> <v>` | Reads or updates a specific configuration key |
+| `/pa options`, `/pa options status`, `/pa options reset` | Opens or closes the settings window; `status` reports its tab, controls, skipped keys, pending changes, position and the Options button's anchor; `reset` centres it again on the General tab |
 | `/pa skills` | Dumps current skills panel layout and tracked values to chat |
 | `/pa role`, `/pa role tank\|dps\|auto` | Shows or sets whose threat colours the nameplates and threat panel use, stored per account, and whether the Tank / DPS / Auto box is showing; under Auto, also what the game's tank test answers |
 | `/pa toasts`, `/pa toasts test` | Summarizes toast metrics and the merchant visit in progress; emits one synthetic toast of each of the six kinds, merchant visit, rare and low supply included |
@@ -225,7 +238,6 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 | `/pa advice <item>` | Shows the tooltip's advice for an item, and everything it was decided from |
 | `/pa dps`, `/pa threat`, `/pa plates`, `/pa fsr` | Dumps state of the damage meter (entries merged per spell, the shares' sum), threat monitor, nameplates (guild names, NPC roles and whether they can be read, name alignment and its capability, player name colours and why each name was left alone, and the draw distance), and FSR tracker (casts that spent mana, cost nothing, or could not be priced, and the regen ticks: started, skipped and stopped, by reason) |
 | `/pa preview [on\|off\|threat\|dps]` | Manages visual adjustment preview mode and toggles active HUD anchor |
-| `/pa panel` | Inspects settings registration tree and category building diagnostics |
 | `/pa blocked`, `/pa blocked stack <n>`, `/pa blocked clear`, `/pa blocked selftest` | Lists the refusals the client blamed on PersonalAddon, with their paths; `stack` prints one record's saved stack, `clear` empties the saved log, `selftest` checks the recorder against fixed samples |
 | `/pa taint`, `/pa taint <name>` | Asks the client whether the Blizzard variables past refusals named are tainted, and by whom; with a name, checks that one |
 | `/pa diag`, `/pa diag clear` | Shows counters and fault notes from the last five sessions; `clear` drops all but the current one |
@@ -291,12 +303,12 @@ All configuration options are accessible in-game via **Options > AddOns > Person
 ### Player Names Stay White
 
 - **Mechanism:** Player name colours are off by default. On the Large and Block styles the name sits inside the bar and is left alone. With the game's class colour for friendly names on, friendly players keep it. Players of your own faction stay white by design, unless they can fight you.
-- **Fix:** Turn on **Options → AddOns → PersonalAddon → Nameplates → Colour player names**, on the Thin or Cast Focus style. `/pa plates` says why each name was left alone (`left:`). Details in [`Architecture/20261122-Phase22.md`](Architecture/20261122-Phase22.md) §3.
+- **Fix:** Turn on **Colour player names** on the settings window's Nameplates tab (or run `/pa set nameplates playerNameColours true`), on the Thin or Cast Focus style. `/pa plates` says why each name was left alone (`left:`). Details in [`Architecture/20261122-Phase22.md`](Architecture/20261122-Phase22.md) §3.
 
 ### Your Target's Nameplate Flickers
 
 - **Mechanism:** The game recolours the bar of the unit you have selected on its own, and PersonalAddon writes the threat colour back, so the game's colour can show for a moment.
-- **Fix:** Turn on **Options → AddOns → PersonalAddon → Nameplates → Leave your target's colour alone**. That plate then keeps the game's colour instead of its threat colour; every other plate keeps its own.
+- **Fix:** Turn on **Leave your target's colour alone** on the settings window's Nameplates tab (or run `/pa set nameplates yieldSelectedTarget true`). That plate then keeps the game's colour instead of its threat colour; every other plate keeps its own.
 
 ### The Role Switch Won't Take the Controller
 
@@ -366,6 +378,8 @@ Architectural decisions and experiments evaluated across development phases and 
 | Nameplate Draw Distance | Both distance settings are secure on Forever: all plates 45 yards, players 40. Addons are refused, Blizzard runs typed `/console` and the developer console insecurely, and Camelot leaves out the slider Classic offers. `/pa plates` shows both | [Phase 22](Architecture/20261122-Phase22.md) §7, build 1.60.1.71037 |
 | Regen Ticks from the Game | Mana is secret to addons in and out of combat; the tick line is a fixed two-second rhythm instead | [Patch 03](Architecture/20261122-Patch03.md) §1.3, §4, build 1.60.1.71037 |
 | Controller-Selectable Addon Buttons | The pad cursor runs an addon button's scripts inside its own execution and keeps the button as its current one: G1's carrier | [Patch 03](Architecture/20261122-Patch03.md) §6.3, [GAPBugs01](Architecture/20261002-GAPBugs01.md) §2.9 |
+| Settings Pages in Blizzard's Options | Our rows run in our name. Releasing one leaves a pooled row frame tainted for the next row drawn on it, and Blizzard's Discord rows then call the restricted `IsUserOAuthed()` in our name. A second path, through the search, is suspected but not confirmed | [Patch 04](Architecture/20261205-Patch04.md) Appendix A, build 1.60.1.71309 |
+| Closing the Settings Window with Esc | It needs an entry in Blizzard's `UISpecialFrames`, which rule 2 forbids; the close button and `/pa options` close it | [Phase 24](Architecture/20261205-Phase24.md) §3.6 |
 
 ---
 
@@ -376,10 +390,9 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 1. **Blizzard Code Never Calls Addon Functions Inline:**
    Addon logic executes strictly via dedicated frame event handlers, `hooksecurefunc` post-hooks, timers, and Blizzard callback registries.
    - Event handlers are isolated only if events fire independently. Synchronous events fire inside the initiating call stack. Check `SynchronousEvent` vs `UniqueEvent` flags.
-   - Settings use `Settings.RegisterAddOnSetting` with value-changed callbacks; never proxy settings with inline getters/setters.
+   - No pages in Blizzard's Options. An addon's rows run in its name, and Blizzard's pooled row frames carry that into its own rows, its search possibly too ([Patch 04](Architecture/20261205-Patch04.md)).
    - No dropdown controls: dropdown generation invokes third-party closures during Blizzard render passes. Two-value selections use checkboxes.
-   - No commit, default, or refresh hooks; no custom slider formatters; no inline color-picker closures.
-   - No runtime layout predicates: options indent hierarchically under master toggles without dynamic disabled predicates.
+   - No inline color-picker closures.
 2. **Never Mutate Blizzard Variables or Tables:**
    Prohibit global `print()` (routes through shared chat frames), custom fields on Blizzard frame instances, and entries in `UIPanelWindows` or `UISpecialFrames`. Slash command registration is the sole exception.
 3. **Addon Frames Remain Outside Blizzard Panel Management:**
@@ -409,9 +422,8 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 - The FSR indicator texture attaches directly to Blizzard's mana bar frame ([`Features/FiveSecondRule.lua`](Features/FiveSecondRule.lua)).
 - [`Core/Log.lua`](Core/Log.lua) falls back to native `print()` only when chat frames are uninitialized.
 - Chat output routes through `AddMessage`, which enters Blizzard's message history and `FADEFRAMES` list.
-- Settings registration stores control definitions inside Blizzard's Settings tables.
 - The NPC quest tooltip block and the item tooltip lines execute inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua), [`Features/ItemAdvice.lua`](Features/ItemAdvice.lua)).
-- The role switch's three buttons and the auction scan button are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3).
+- The role switch's three buttons, the auction scan button, the Options button and the settings window's controls are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4).
 - Nameplate restyling post-hooks execute inside Blizzard's draw call to prevent single-frame color flickers; the bar height, the name's left alignment and the player name colour are re-asserted on the same hooks, and the name colour also on `CompactUnitFrame_UpdateName` ([`Features/Nameplates.lua`](Features/Nameplates.lua)).
 
 ### To Trace How Taint Reached a Refusal

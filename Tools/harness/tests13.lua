@@ -37,54 +37,14 @@ local function kindFor(panelId)
 end
 
 -- Session variants, set before login ----------------------------------------------
+-- In "phase13-refused", raising a window's strata raises (P3a), and that may not take
+-- the rest of the phase down. Patch 04 removed this session's other refusal, of the
+-- preview setting, with the settings pages.
 local REFUSED = (HARNESS_SESSION == "phase13-refused")
-if REFUSED then
-    -- The settings API will not take the preview setting, and raising a window's
-    -- strata raises. Neither may take the rest of the phase down.
-    local realRegister = Settings.RegisterAddOnSetting
-    Settings.RegisterAddOnSetting = function(category, variable, key, tbl, varType, label, default)
-        if variable == "PersonalAddon_preview_showAll" then
-            error("the harness refuses the preview setting")
-        end
-        return realRegister(category, variable, key, tbl, varType, label, default)
-    end
-end
 
 HARNESS.fire("ADDON_LOADED", "PersonalAddon")
 HARNESS.fire("PLAYER_LOGIN")
 HARNESS.frame()
-
--- P1: the toggle is a PAGE-level control, parented to no switch -------------------
--- Phase 12's A5 skips it for exactly this reason, so the exception is asserted
--- here rather than merely excused there.
-local previewInitializer = nil
-for _, category in ipairs(HARNESS.settingsCategories) do
-    for _, initializer in ipairs(category.layout.initializers) do
-        if initializer.setting ~= nil
-            and initializer.setting.variable == "PersonalAddon_preview_showAll" then
-            previewInitializer = initializer
-        end
-    end
-end
-
-if REFUSED then
-    check("P1 refused toggle is absent", previewInitializer == nil)
-    check("P2 refusal noted for /pa panel",
-        ns.SettingsPanel.Inspect().previewToggleBuilt == false,
-        tostring(ns.SettingsPanel.Inspect().previewToggleBuilt))
-    local others = 0
-    for _, category in ipairs(HARNESS.settingsCategories) do
-        others = others + #category.layout.initializers
-    end
-    check("P3 the rest of the page still built", others > 10, others)
-else
-    check("P1 toggle is top-level", previewInitializer ~= nil
-        and previewInitializer.parentInitializer == nil)
-    check("P2 toggle is a checkbox", previewInitializer ~= nil
-        and previewInitializer.kind == "checkbox", previewInitializer and previewInitializer.kind)
-    check("P3 toggle defaults off", previewInitializer ~= nil
-        and previewInitializer.setting.defaultValue == false)
-end
 
 -- P3a: one window that cannot be raised does not take the others down ---------------
 if REFUSED then
@@ -102,24 +62,6 @@ if REFUSED then
         tostring(kindFor(PANEL.EQUIPPED_SKILLS)) .. "/" .. tostring(kindFor(PANEL.TOASTS)))
     ns.Preview.SetEnabled(false)
     threatFrame.SetFrameStrata = nil
-end
-
--- P3c: the CONTROL turns the preview on, not just the API -----------------------------
--- The user clicks a checkbox; they do not call Preview.SetEnabled. Driving the
--- registered setting the way Blizzard does goes through onPanelValueChanged,
--- scheduleApply and flushPendingApplies, and it is that last step which dropped
--- the apply in game while every direct-call check passed (section 16, item 7).
-if not REFUSED then
-    local setting = HARNESS.settingsByVariable["PersonalAddon_preview_showAll"]
-    check("P3c the toggle is registered", setting ~= nil)
-    if setting then
-        setting:SetValue(true)
-        HARNESS.frame()
-        check("P3d the control turned the preview on", ns.Preview.IsEnabled() == true)
-        setting:SetValue(false)
-        HARNESS.frame()
-        check("P3e the control turned it off again", ns.Preview.IsEnabled() == false)
-    end
 end
 
 -- P4: nothing is persisted ---------------------------------------------------------
@@ -308,11 +250,6 @@ check("P38 one line says why", said)
 check("P39 every window was restored",
     HARNESS.frameByName("PersonalAddonThreatPanel"):GetFrameStrata() ~= "DIALOG",
     HARNESS.frameByName("PersonalAddonThreatPanel"):GetFrameStrata())
-if not REFUSED then
-    check("P40 the toggle agrees with the state",
-        HARNESS.settingValue("PersonalAddon_preview_showAll") == false,
-        tostring(HARNESS.settingValue("PersonalAddon_preview_showAll")))
-end
 
 HARNESS.fire("PLAYER_REGEN_ENABLED")
 HARNESS.frame()
@@ -382,39 +319,18 @@ ns.ConfigStore.Set("threatPanel", "panelWidth", 200)
 ns.Registry.NotifyConfigChanged("threatPanel", "panelWidth")
 HARNESS.frame()
 
--- P53a: the width SLIDER narrows the panel, and focus follows the control ------------------
--- Same lesson as P3c: drive what the user drives. These go through
--- onPanelValueChanged -> ConfigStore.Set -> scheduleApply -> flushPendingApplies
--- -> applyBinding -> Preview.Focus + applyKey.
+-- P53b: /pa set narrows the panel. Patch 04 removed the slider these checks once drove,
+-- and with it focus-on-adjust, which the settings window brings back (Phase 24).
 ns.Preview.SetEnabled(true)
-local widthSetting = HARNESS.settingsByVariable["PersonalAddon_threatPanel_panelWidth"]
-check("P53a the width slider is registered", widthSetting ~= nil)
-if widthSetting then
-    widthSetting:SetValue(140)
-    HARNESS.frame()
-    check("P53b the slider narrowed the panel", panel:GetWidth() == 140, panel:GetWidth())
-    check("P53c and the store took it",
-        ns.ConfigStore.Get("threatPanel", "panelWidth") == 140,
-        ns.ConfigStore.Get("threatPanel", "panelWidth"))
-    check("P53d adjusting the threat panel focuses it",
-        ns.Preview.Inspect().focus[GROUP.PLAYER_FRAME] == PANEL.THREAT_PANEL,
-        tostring(ns.Preview.Inspect().focus[GROUP.PLAYER_FRAME]))
-end
-
-local breakdownSetting = HARNESS.settingsByVariable["PersonalAddon_damageBreakdown_anchorOffsetY"]
-if breakdownSetting then
-    breakdownSetting:SetValue(12)
-    HARNESS.frame()
-    check("P53e adjusting the breakdown focuses the breakdown",
-        ns.Preview.Inspect().focus[GROUP.PLAYER_FRAME] == PANEL.DAMAGE_BREAKDOWN,
-        tostring(ns.Preview.Inspect().focus[GROUP.PLAYER_FRAME]))
-    check("P53f and it is the one shown",
-        kindFor(PANEL.DAMAGE_BREAKDOWN) == OUTCOME.SHOWN,
-        tostring(kindFor(PANEL.DAMAGE_BREAKDOWN)))
-end
+slash("set threatPanel panelWidth 140")
+HARNESS.frame()
+check("P53b /pa set narrowed the panel", panel:GetWidth() == 140, panel:GetWidth())
+check("P53c and the store took it",
+    ns.ConfigStore.Get("threatPanel", "panelWidth") == 140,
+    ns.ConfigStore.Get("threatPanel", "panelWidth"))
 ns.Preview.Focus(PANEL.THREAT_PANEL)
 ns.Preview.SetEnabled(false)
-widthSetting:SetValue(200)
+slash("set threatPanel panelWidth 200")
 HARNESS.frame()
 
 -- P54: the observer ------------------------------------------------------------------------

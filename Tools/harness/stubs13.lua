@@ -14,17 +14,6 @@ function HARNESS.frameByName(name)
     return nil
 end
 
--- What the settings API holds for one variable, which for the preview toggle is
--- the panel's own value table. Reading it is how a check sees whether the
--- checkbox agrees with a state change the page did not cause.
-function HARNESS.settingValue(variable)
-    local setting = HARNESS.settingsByVariable[variable]
-    if not setting then
-        return nil
-    end
-    return setting:GetValue()
-end
-
 -- Rows live in a frame pool, so a width check has to see every frame the pool
 -- built, not just the ones currently drawn.
 function HARNESS.childWidths(parent)

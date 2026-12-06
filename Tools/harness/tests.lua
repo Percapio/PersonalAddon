@@ -91,14 +91,6 @@ if HARNESS_SESSION == "withheld" then
     local all = table.concat(HARNESS.chat, "\n")
     check("withheld: surfaced once", select(2, all:gsub("withholds whether a nameplate unit is tapped", "")) == 1)
 else
-    -- Settings panel: the two new swatches come from the schema alone.
-    local controls = table.concat(HARNESS.settingsControls, "\n")
-    check("panel: tapped swatch built", controls:find("swatch:Tagged by a player outside your group", 1, true) ~= nil)
-    check("panel: neutral swatch built", controls:find("swatch:Neutral, and on neither you nor your group", 1, true) ~= nil)
-    check("panel: relabelled toggle", controls:find("checkbox:Colour nameplates", 1, true) ~= nil)
-    check("panel: relabelled white", controls:find("swatch:Hostile, and attacking neither", 1, true) ~= nil)
-    check("panel: probe not offered", controls:find("Quest watch probe", 1, true) == nil)
-
     -- Nameplates: every row of section 5.4 --------------------------------------------
     local bars = {
         tappedIdle = HARNESS.addPlate("nameplate1", { canAttack = true, tapDenied = true, reaction = 2 }, BLIZZARD_GREY),

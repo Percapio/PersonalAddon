@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.13.0-phase23"
+ns.VERSION = "1.14.0-phase24"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -604,3 +604,33 @@ ns.ITEM_ADVICE_COLOUR = {
     Vendor = { 0.85, 0.85, 0.85 },
     Detail = { 0.70, 0.70, 0.70 },
 }
+
+-- Phase 24: a settings window of our own (Architecture/20261205-Phase24.md section 7.1) -------
+
+-- The tabs, in the order the Options pages had, from ns.SETTINGS_PAGE.
+ns.SETTINGS_TAB_ORDER = {
+    { page = ns.SETTINGS_PAGE.GENERAL, label = "General" },
+    { page = ns.SETTINGS_PAGE.COMBAT, label = "Combat" },
+    { page = ns.SETTINGS_PAGE.NAMEPLATES, label = "Nameplates" },
+    { page = ns.SETTINGS_PAGE.BAGS_AND_LOOT, label = "Bags & loot" },
+    { page = ns.SETTINGS_PAGE.CONSUMABLES, label = "Consumables" },
+    { page = ns.SETTINGS_PAGE.QUESTS, label = "Quests" },
+    { page = ns.SETTINGS_PAGE.TRADE, label = "Auction & professions" },
+}
+ns.SETTINGS_WINDOW_WIDTH = 560
+ns.SETTINGS_WINDOW_HEIGHT = 520
+ns.SETTINGS_WINDOW_STRATA = "HIGH"
+ns.SETTINGS_ROW_HEIGHT = 22
+ns.SETTINGS_DESCRIPTION_HEIGHT = 14
+ns.SETTINGS_INDENT = 18
+ns.SETTINGS_SCROLL_STEP = 40
+ns.SETTINGS_DEFAULTS_CONFIRM_SECONDS = 4
+
+-- The Options button at the top of the bag-side group (section 5). The origin is the skills
+-- panel's default place: its top right at the bag's top left, 4 pixels left.
+ns.LAUNCHER_HEIGHT = 18
+ns.LAUNCHER_GAP = 2
+ns.LAUNCHER_WIDTH = 96
+ns.LAUNCHER_ORIGIN_X = -4
+ns.LAUNCHER_ORIGIN_Y = 0
+ns.LAUNCHER_POLL_SECONDS = 1

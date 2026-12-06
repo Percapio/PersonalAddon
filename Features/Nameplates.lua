@@ -1928,9 +1928,10 @@ local function flushFactionChanges(generation)
 end
 
 -- Without C_Timer.After the flush runs at once, inside the event, and one line says
--- so: SettingsPanel's trade (Features/SettingsPanel.lua:360-373), because a faction
--- change that never takes effect is worse than one handled inline (audit finding 6c).
--- Deliberately not cached, as there.
+-- so: a faction change that never takes effect is worse than one handled inline
+-- (audit finding 6c).
+-- C_Timer.After is read on every call rather than cached at load, so the fallback stays
+-- reachable on a healthy client without a restart: Phase 22's F10 removes it mid-session.
 local function scheduleFactionFlush()
     local work = state.factionWork
     if work.scheduled then

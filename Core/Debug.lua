@@ -119,10 +119,9 @@ local function commandSetEnabled(featureId, enabled)
         return
     end
     local ok, detail = ns.Registry.SetEnabled(featureId, enabled)
-    -- The stored flag changed whatever SetEnabled returned, so the settings panel's
-    -- copy is brought in step either way (Patch01Implementation section 5.6).
-    if ns.SettingsPanel and ns.SettingsPanel.ReflectEnabled then
-        ns.SettingsPanel.ReflectEnabled(featureId)
+    -- Phase 24 section 4.4: an open settings window shows the stored flag either way.
+    if ns.SettingsWindow and ns.SettingsWindow.Reflect then
+        ns.SettingsWindow.Reflect(featureId, nil)
     end
     local state = ns.Registry.State(featureId)
     if ok then
@@ -194,8 +193,9 @@ local function commandSet(featureId, key, rawValue)
         return
     end
 
-    if ns.SettingsPanel and ns.SettingsPanel.ReflectStoredValue then
-        ns.SettingsPanel.ReflectStoredValue(featureId, key)
+    -- Phase 24 section 4.4: an open settings window shows the stored value.
+    if ns.SettingsWindow and ns.SettingsWindow.Reflect then
+        ns.SettingsWindow.Reflect(featureId, key)
     end
 
     local outcome, detail = ns.Registry.NotifyConfigChanged(featureId, key)
@@ -904,27 +904,25 @@ local function commandQuests()
     end
 end
 
-local function commandPanel()
-    if not ns.SettingsPanel then
-        ns.Log.Error("the settings panel did not load")
+-- Phase 24 section 8: the settings window.
+local function commandOptions(word)
+    local window = ns.SettingsWindow
+    if not window then
+        ns.Log.Error("the settings window did not load")
         return
     end
-    local view = ns.SettingsPanel.Inspect()
-    ns.Log.Info(format("panel registered=%s controls=%d skipped=%d reverts=%d unreadableColours=%d unlabelledSliders=%d unindented=%d",
-        tostring(view.registered), view.controlCount, #view.skipped,
-        view.reverts or 0, view.unreadable or 0, view.unlabelled or 0, view.unindented or 0))
-    for index = 1, #(view.pages or {}) do
-        local page = view.pages[index]
-        ns.Log.Info(format("  page %s: %d control(s)", page.label, page.controlCount))
+    if word == "status" then
+        local lines = window.Status()
+        for index = 1, #lines do
+            ns.Log.Info(lines[index])
+        end
+        return
     end
-    for index = 1, #view.skipped do
-        ns.Log.Warn("  skipped " .. view.skipped[index])
+    if word == "reset" then
+        window.Reset()
+        return
     end
-    -- Opening Options from here would be a restricted call made by this addon
-    -- (Phase 12 section 3.8), so the command says where the page is instead.
-    if view.registered then
-        ns.Log.Info("the settings are in Options > AddOns > PersonalAddon")
-    end
+    window.Toggle(window.ORIGIN.COMMAND)
 end
 
 local function commandFault()
@@ -1401,6 +1399,7 @@ local function commandHelp()
     ns.Log.Info("/pa pool                exercise both frame pool drop policies")
     ns.Log.Info("/pa plates              nameplate tracking, ledger, capability state, player name colours and the draw distance")
     ns.Log.Info("/pa dps                 refresh the damage breakdown panel and report it")
+    ns.Log.Info("/pa options [status|reset]  the settings window: open or close it, report it, or centre it")
     ns.Log.Info("/pa preview [on|off|threat|dps]  show every window with sample contents while you adjust")
     ns.Log.Info("/pa threat              the threat panel's rows, timer and counters")
     ns.Log.Info("/pa role [tank|dps|auto] the role the threat colours are for; with a word, set it")
@@ -1417,7 +1416,6 @@ local function commandHelp()
     ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
     ns.Log.Info("/pa advice <item>       the tooltip's advice for an item, with its inputs")
     ns.Log.Info("/pa scan                scan the auction house now, as the scan box's button does")
-    ns.Log.Info("/pa panel               how the settings pages built, and where to find them")
     ns.Log.Info("/pa blocked             refusals the client blamed on this addon, with their paths")
     ns.Log.Info("/pa blocked stack <n>   one record's stored stack")
     ns.Log.Info("/pa blocked clear       empty the saved block log")
@@ -1512,6 +1510,8 @@ local function handler(input)
         commandPlates()
     elseif command == "dps" then
         commandDps()
+    elseif command == "options" then
+        commandOptions(words[2])
     elseif command == "preview" then
         reportPreview(words[2])
     elseif command == "threat" then
@@ -1542,8 +1542,6 @@ local function handler(input)
         commandAdvice(words[2])
     elseif command == "scan" then
         commandScan()
-    elseif command == "panel" then
-        commandPanel()
     elseif command == "blocked" then
         commandBlocked(words[2], words[3])
     elseif command == "diag" then

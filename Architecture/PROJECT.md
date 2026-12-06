@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-05.
+Revised 2026-12-06.
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -126,6 +126,17 @@ README rules 1–11 give the detail.
   or a hand-picked `Enum.byExpansion` entry (Patch 02 §4.3).
 - A probe or diagnostic writes to a SavedVariable that is read off disk after `/reload` or logout. Output
   that exists only in chat is not evidence.
+- Taint follows the write, and shared frames keep it.
+  - A Blizzard method called from our code writes its fields in our name, even when every value is Blizzard's.
+    Patch 04 found two in Settings: `SetParentInitializer`'s `parentInitializer` and
+    `Settings.CreateSettingInitializer`'s `isSettingElement` (Appendix A.2).
+  - A pooled settings row frame hands one row's taint to the next row drawn on it:
+    `SettingsListElementMixin:Release` replaces the frame's handle list, and the next `Init` reads it first
+    (premises `SETTINGS-ROW-HANDLES-CARRY`, `SETTINGS-ROW-RELEASE-UNREGISTERS`,
+    `HANDLE-CONTAINER-UNREGISTER-REPLACES`).
+  - A list update that runs tainted stores its data provider tainted, and the next update reads it before
+    replacing it (premise `SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS`). This is read from the code: it is unconfirmed
+    in game, and one run argues against the taint outlasting a cleared search (Patch 04, Appendix A.6).
 - `patch_check.py check` writes `Tools/patchcheck/reports/<date>-<build>.md`, replacing a report of the same
   day and build. Run after an `accept`, it records the build against itself, so the committed report of the
   review is lost: restore that one from git, and record the re-check in the plan (Phase 23 §21).
@@ -172,3 +183,4 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S6 | Decision | The gathering requirements and the skinning rule (Phase 23 App. A, B), the disenchant baseline (App. C) and the reagent zones (App. F) are sources the user chose, not facts about Forever. A review must not "correct" them to Classic data; a contradiction seen in game is evidence, and goes to the user | Phase 23, D2, D10, D23; §20.2 round one, Q4 |
 | S7 | Fact | The auction house's fees, from the user's report and check 12's mail: a deposit of 5% of the vendor price for a 2-hour listing, 20% for 8 hours, 60% for 24, minimum 1 copper, refunded when the item sells and kept when it does not; and an auction house cut of 5% of the sale price, rounded down, taken from a sale. Our UI uses the mail's words, "deposit" and "auction house cut" | Phase 23, D8, App. E, §21 "Check 12" (user, 2026-12-05) |
 | S8 | Declined | A training reminder when a profession's rank reaches its maximum | Phase 23 §20.2, round one Q5 (user, 2026-12-05) |
+| S9 | Decision | PersonalAddon registers nothing in Blizzard's Settings: no pages in Options. While registered, our rows run in our name, and Blizzard's pooled row frames carry that into its Discord rows (its search may too; Patch 04 Appendix A.7, M2), whose restricted `C_Discord.IsUserOAuthed()` is then refused and blamed on us. Settings change in our own window (Phase 24) or by command. A break of `DISCORD-OAUTH-RESTRICTED`, or of a carrier premise (`SETTINGS-ROW-HANDLES-CARRY`, `SETTINGS-ROW-RELEASE-UNREGISTERS`, `HANDLE-CONTAINER-UNREGISTER-REPLACES`, `SETTINGS-SEARCH-READS-PARENT-LINK`, `SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS`), is a reason to re-examine this, not to reverse it. Pages come back only by the user's call, after a spike shows a search clean with them registered (rule 8) | Patch 04, D1, D12 and Appendix A (user, 2026-12-05; revision 2, 2026-12-06) |
