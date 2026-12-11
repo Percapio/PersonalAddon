@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-06 (3).
+Revised 2026-12-10.
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -122,6 +122,12 @@ README rules 1–11 give the detail.
   `ITEM-INFO-RECEIVED-SYNCHRONOUS`).
 - A character has a first name and a surname, and two characters can share the first. `UnitName` returns both,
   the surname where other clients return the realm (premise `UNIT-NAME-SURNAME`; Phase 26 D18).
+- A quest under a header collapsed in the quest log does not enumerate by log index; the game's own search expands
+  headers first. Expanding one from our code changes the user's log and raises its update inside our call (premise
+  `COLLAPSED-HEADERS-HIDE-QUESTS`; Phase 27 D16).
+- Blizzard's objective tracker is the gamepad's quest surface: D-pad up, HUD mode and its actions, binding quest
+  items among them. A list of ours is read-only for the pad, and the game hides an empty tracker itself (premises
+  `DPAD-UP-NEEDS-SHOWN-TRACKER`, `TRACKER-HIDES-WHEN-EMPTY`; Phase 7 §6.4; Phase 27 D1).
 - QuestieDB's data is third-party and attacker-reachable: `LibQuestieDB.RegisterCorrection`,
   `RegisterRuntimeCorrection` and `GetRegistrar` are public (`QuestieDB/src/api.lua`).
 - Every QuestieDB table read returns a fresh copy (`QuestieDB/src/read/shared.lua`, "Value ownership"):
@@ -152,6 +158,8 @@ README rules 1–11 give the detail.
 - Nameplate sweep: every 0.25 s by default (`defaultSettings.sweepInterval`, `Features/Nameplates.lua`).
   The threat panel sweeps on its own `updateInterval` setting (`Features/ThreatPanel.lua`).
 - Group size: up to `MAX_RAID_MEMBERS` = 40 (`Blizzard_FrameXMLBase/Shared/Constants.lua`).
+- The quest log: up to `MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` = 40 quests, and the watch list `MAX_QUEST_WATCHES` = 25
+  (`Blizzard_APIDocumentationGenerated/QuestConstantsDocumentation.lua`).
 - `PersonalAddonBlockLog` keeps at most 16 records (`BLOCK_LOG_CAPACITY`, `Core/BlockWatch.lua`);
   `PersonalAddonDiagnostics` keeps the last five sessions (`ns.DIAGNOSTICS_SESSION_CAPACITY`,
   `Core/Constants.lua`).
@@ -192,3 +200,4 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S8 | Declined | A training reminder when a profession's rank reaches its maximum | Phase 23 §20.2, round one Q5 (user, 2026-12-05) |
 | S9 | Decision | PersonalAddon registers nothing in Blizzard's Settings: no pages in Options. While registered, our rows run in our name, and Blizzard's pooled row frames carry that into its Discord rows (its search may too; Patch 04 Appendix A.7, M2), whose restricted `C_Discord.IsUserOAuthed()` is then refused and blamed on us. Settings change in our own window (Phase 24) or by command. A break of `DISCORD-OAUTH-RESTRICTED`, or of a carrier premise (`SETTINGS-ROW-HANDLES-CARRY`, `SETTINGS-ROW-RELEASE-UNREGISTERS`, `HANDLE-CONTAINER-UNREGISTER-REPLACES`, `SETTINGS-SEARCH-READS-PARENT-LINK`, `SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS`), is a reason to re-examine this, not to reverse it. Pages come back only by the user's call, after a spike shows a search clean with them registered (rule 8) | Patch 04, D1, D12 and Appendix A (user, 2026-12-05; revision 2, 2026-12-06) |
 | S10 | Fact | A recipe turns green halfway between its yellow and grey points, which are the client's own (`SkillLineAbility`), not Classic's. The recipe index's `coloursDiffer` counter re-checks it | Patch 05, D2, D3, §16 and Appendix A |
+| S11 | Decision | A quest is "new in Forever" by Forever Quest Log's rule, a source the user chose: an id above 9665 that is not one of ten Classic event quests above it (`QUEST_ORIGIN_CLASSIC_LAST`, `QUEST_ORIGIN_CLASSIC_EVENTS`, `Core/Constants.lua`). A review must not "correct" it to other data; a wrong mark seen in game is evidence, and goes to the user | Phase 27, D13 (round one, Q2 A; approved 2026-12-10) |

@@ -182,7 +182,6 @@ local function seed(ageSeconds)
     return apply, entries
 end
 
-check("V1 the version is Phase 26's", ns.VERSION == "1.16.0-phase26", ns.VERSION)
 check("V1 the feature enables", (ns.Registry.State("goldWindow")) == ns.FEATURE_STATE.ENABLED,
     ns.Registry.State("goldWindow"))
 

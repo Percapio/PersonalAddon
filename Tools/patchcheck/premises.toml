@@ -1132,3 +1132,139 @@ statement = "On Camelot, UnitName returns a unit's name and then its surname, wh
 source = "Phase 26 D18"
 consequence = "The recipe index joins something else to a character's name, or stores the first name alone, which characters can share. Re-read D18 (Features/RecipeIndex.lua, Features/GoldWindow.lua)"
 check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Camelot/NameUtil.lua", regex = 'function NameUtil\.FormatUnitNameForDisplay\(unit\)\s*\n\s*local name, surname = UnitName\(unit\);', expect = "Present" }
+
+# Phase 27 (Architecture/20261210-Phase27.md section 10). Premises 158-176: what keeps Blizzard's
+# tracker empty for the quest list, and the quest log reads the list relies on.
+
+[[premise]]
+id = "TRACKER-HIDES-WHEN-EMPTY"
+statement = "The objective tracker hides itself when no module shows anything, outside Edit Mode"
+source = "Phase 27 D1, section 3.1"
+consequence = "Blizzard's tracker may stay on screen empty, beside the quest list. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerContainer.lua", regex = 'if prevModule then\s*\n\s*self\.NineSlice:SetPoint[^\n]*\n\s*self\.NineSlice:Show\(\);\s*\n\s*self:Show\(\);\s*\n\s*else\s*\n\s*if EditModeManagerFrame:IsEditModeActive\(\) then\s*\n\s*self:Show\(\);\s*\n\s*else\s*\n\s*self:Hide\(\);', expect = "Present" }
+
+[[premise]]
+id = "QUEST-WATCH-ADDERS"
+statement = "Blizzard adds a quest watch at six places: two on accepting a quest, one on a map pin's click, three on the user's request"
+source = "Phase 27 D1, section 3.1"
+consequence = "Another place now tracks quests, so the setup no longer keeps Blizzard's tracker empty. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
+check = { kind = "Callers", name = "C_QuestLog.AddQuestWatch", files = ["Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua", "Blizzard_POIButton/POIButton.lua", "Blizzard_SplashFrame/Mainline/SplashFrame.lua", "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"], count = 6 }
+
+[[premise]]
+id = "AUTO-WATCH-TRACKER-NEEDS-CVAR"
+statement = "The tracker watches an accepted quest only while autoQuestWatch is on"
+source = "Phase 27 D1, section 3.1"
+consequence = "Accepting a quest may track it whatever autoQuestWatch says. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua", regex = 'elseif \( event == "QUEST_ACCEPTED" \) then[\s\S]{0,300}?if GetCVarBool\("autoQuestWatch"\) and C_QuestLog\.GetNumQuestWatches\(\) < Constants\.QuestWatchConsts\.MAX_QUEST_WATCHES then\s*\n\s*C_QuestLog\.AddQuestWatch\(questID\);', expect = "Present" }
+
+[[premise]]
+id = "AUTO-WATCH-MAP-NEEDS-CVAR"
+statement = "The quest log watches an accepted quest only while autoQuestWatch is on"
+source = "Phase 27 D1, section 3.1"
+consequence = "Accepting a quest may track it whatever autoQuestWatch says. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua", regex = 'if questLogIndex and GetCVarBool\("autoQuestWatch"\) and GetNumQuestLeaderBoards\(questLogIndex\) > 0 and C_QuestLog\.GetNumQuestWatches\(\) < Constants\.QuestWatchConsts\.MAX_QUEST_WATCHES then\s*\n\s*C_QuestLog\.AddQuestWatch\(questID\);', expect = "Present" }
+
+[[premise]]
+id = "QUEST-TEXT-BY-INDEX"
+statement = "GetQuestLogQuestText takes a quest log index, and its second return is the quest's objective summary"
+source = "Phase 27 sections 4.2 and 6.5"
+consequence = "The hover or a quest's short text shows nothing or the wrong text. Re-read sections 4.2 and 6.5 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_GameTooltip/Mainline/GameTooltip.lua", regex = 'questDescription = select\(2, GetQuestLogQuestText\(questLogIndex\)\);', expect = "Present" }
+
+[[premise]]
+id = "COMPLETION-TEXT-BY-INDEX"
+statement = "GetQuestLogCompletionText takes a quest log index"
+source = "Phase 27 section 4.2"
+consequence = "A finished quest's turn-in line shows nothing or the wrong text. Re-read section 4.2 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Blizzard_QuestObjectiveTracker.lua", regex = 'local completionText = GetQuestLogCompletionText\(quest:GetQuestLogIndex\(\)\);', expect = "Present" }
+
+[[premise]]
+id = "PROGRESS-BAR-PERCENT"
+statement = "GetQuestProgressBarPercent takes a quest id and answers a progress-bar objective's percent"
+source = "Phase 27 section 4.3"
+consequence = "A progress bar's percent is wrong or missing. Re-read section 4.3 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Blizzard_BonusObjectiveTracker.lua", regex = 'local percent = finished and 100 or GetQuestProgressBarPercent\(questID\);', expect = "Present" }
+
+[[premise]]
+id = "QUEST-TITLE-PREFIX-CAMELOT"
+statement = "On Camelot the game puts [level] before a quest's title, and [level+] for an elite quest"
+source = "Phase 27 D3"
+consequence = "The list's prefix no longer matches the game's quest log. Re-read D3 and section 4.2 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Camelot/QuestUtilsOverrides.lua", regex = 'local eliteSuffix = C_QuestLog\.IsEliteQuest\(info\.questID\) and "\+" or "";\s*\n\s*return "\[" \.\. info\.difficultyLevel \.\. eliteSuffix \.\. "\] ";', expect = "Present" }
+
+[[premise]]
+id = "QUEST-DIFFICULTY-COLOUR-SOURCE"
+statement = "Camelot colours a quest by GetDifficultyColor of C_PlayerInfo.GetContentDifficultyQuestForPlayer"
+source = "Phase 27 D3, section 4.2"
+consequence = "The list's level colour no longer matches the game's quest log. Re-read D3 and section 4.2 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Camelot/QuestUtilsOverrides.lua", regex = 'local difficultyColor = GetDifficultyColor\(C_PlayerInfo\.GetContentDifficultyQuestForPlayer\(questID\)\);', expect = "Present" }
+
+[[premise]]
+id = "DIFFICULTY-COLOUR-IS-QUEST-COLOURS"
+statement = "GetDifficultyColor answers entries of QuestDifficultyColors"
+source = "Phase 27 section 4.2"
+consequence = "The level colour may not be a plain r/g/b table. Re-read section 4.2 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua", regex = 'function DifficultyUtil\.GetDifficultyColor\(difficulty\)\s*\n\s*if \(difficulty == Enum\.RelativeContentDifficulty\.Trivial\) then\s*\n\s*return QuestDifficultyColors\["trivial"\]', expect = "Present" }
+
+[[premise]]
+id = "CAMELOT-NO-TRACKER-TIMER"
+statement = "Camelot's tracker draws no timer bar for a timed quest"
+source = "Phase 27 section 4.5"
+consequence = "README's \"the game's tracker shows no countdown\" is wrong, and a tracked timed quest is counted down twice. Re-read section 4.5 and the README (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Camelot/Blizzard_QuestObjectiveTrackerOverride.lua", regex = 'function QuestObjectiveTrackerMixin:CanShowTimerBar\(\)\s*\n\s*return false;', expect = "Present" }
+
+[[premise]]
+id = "COLLAPSED-HEADERS-HIDE-QUESTS"
+statement = "The game's own quest search expands collapsed headers before it reads the log"
+source = "Phase 27 D16"
+consequence = "Collapsed quests may now enumerate, and the collapsed line stays at 0, which is harmless. Re-read D16 and the README (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua", regex = 'function QuestSearcher:SaveHeaderStates\(\)[\s\S]{0,400}?if info\.isCollapsed then\s*\n\s*ExpandQuestHeader\(info\.questLogIndex\);', expect = "Present" }
+
+[[premise]]
+id = "INSTANCE-ID-EIGHTH"
+statement = "GetInstanceInfo's eighth return is the instance's id"
+source = "Phase 27 section 5.1"
+consequence = "The dungeon rule reads the wrong id and finds no areas. Re-read section 5.1 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua", regex = 'Name = "GetInstanceInfo",[\s\S]{0,120}?Returns =\s*\{\s*\{ Name = "name"[^\n]*\n\s*\{ Name = "instanceType"[^\n]*\n\s*\{ Name = "difficultyID"[^\n]*\n\s*\{ Name = "difficultyName"[^\n]*\n\s*\{ Name = "maxPlayers"[^\n]*\n\s*\{ Name = "dynamicDifficulty"[^\n]*\n\s*\{ Name = "isDynamic"[^\n]*\n\s*\{ Name = "instanceID", Type = "number"', expect = "Present" }
+
+[[premise]]
+id = "QUEST-INFO-FIELDS"
+statement = "A quest log entry carries its title, quest id, and its header, task, bounty, hidden and auto-complete flags"
+source = "Phase 27 section 4.1"
+consequence = "Entries, headers or skipped kinds are not told apart. Re-read section 4.1 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua", regex = 'Name = "QuestInfo",\s*\n\s*Type = "Structure",\s*\n\s*Fields =\s*\n\s*\{\s*\n\s*\{ Name = "title", Type = "string", Nilable = false \},\s*\n\s*\{ Name = "questLogIndex"[^\n]*\n\s*\{ Name = "questID", Type = "number", Nilable = false \},[\s\S]{0,900}?\{ Name = "isHeader", Type = "bool", Nilable = false \},[\s\S]{0,300}?\{ Name = "isTask", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "isBounty", Type = "bool", Nilable = false \},[\s\S]{0,400}?\{ Name = "isHidden", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "isAutoComplete", Type = "bool", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "QUEST-TAG-NAME"
+statement = "A quest's tag info carries the tag's name"
+source = "Phase 27 section 4.2"
+consequence = "Tags show nothing. Re-read section 4.2 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua", regex = 'Name = "QuestTagInfo",\s*\n\s*Type = "Structure",\s*\n\s*Fields =\s*\n\s*\{\s*\n\s*\{ Name = "tagName", Type = "cstring", Nilable = false \},', expect = "Present" }
+
+[[premise]]
+id = "OBJECTIVE-COUNTS"
+statement = "A quest objective carries how many are fulfilled and how many are required"
+source = "Phase 27 section 4.3"
+consequence = "Counts and bars are wrong or missing. Re-read section 4.3 (Features/QuestList.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua", regex = 'Name = "QuestObjectiveInfo",[\s\S]{0,500}?\{ Name = "numFulfilled", Type = "number", Nilable = false \},\s*\n\s*\{ Name = "numRequired", Type = "number", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "STANDARD-FONT-FRIZ"
+statement = "On an English client the standard text font is Friz Quadrata"
+source = "Phase 27 D5"
+consequence = "The README's font claim is wrong. The list draws STANDARD_TEXT_FONT, whatever it is (README)"
+check = { kind = "Pattern", file = "Blizzard_Fonts_Shared/Shared/GameFonts.xml", regex = 'STANDARD_TEXT_FONT = "Fonts\\\\FRIZQT__\.TTF";', expect = "Present" }
+
+[[premise]]
+id = "DPAD-UP-NEEDS-SHOWN-TRACKER"
+statement = "D-pad up on the shortcuts bar focuses the objective tracker only while it is shown"
+source = "Phase 27 D1, section 3.1"
+consequence = "D-pad up may select an empty tracker. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_GamepadActionBars/TargetActionBars/ShortcutsActionBar.lua", regex = 'if ObjectiveTrackerFrame and ObjectiveTrackerFrame:IsShown\(\) then\s*\n\s*GamepadMode\.FrameControlsManager:FrameShown\(ObjectiveTrackerFrame\);', expect = "Present" }
+
+[[premise]]
+id = "HEADER-UNTRACK-ALL"
+statement = "A quest log header's menu offers Untrack All"
+source = "Phase 27 section 3.2"
+consequence = "The setup's third step names a menu item that is gone. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua", regex = 'rootDescription:CreateButton\(QUEST_LOG_UNTRACK_ALL, function\(\)', expect = "Present" }

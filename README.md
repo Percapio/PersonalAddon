@@ -194,9 +194,18 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | *An NPC's tooltip listing the quest it has for you, coloured by difficulty.* | *Tooltip quests; the quest markers' offsets and size, and whether they stay until the quest leaves your log.* |
 
 - **Available Quests on NPC Tooltips ([`Features/NPCQuests.lua`](Features/NPCQuests.lua)):**
-  Lists the quests an NPC offers you on its tooltip, coloured by difficulty. Quests already completed or in your log, and those your level does not allow, are left out. Queries [`Core/QuestieDBBridge.lua`](Core/QuestieDBBridge.lua) without requiring the full Questie addon to be running.
+  Lists the quests an NPC offers you on its tooltip, coloured by difficulty. Quests already completed or in your log, and those your level does not allow, are left out. A quest Forever added carries the quest list's mark after its name (setting: *Mark quests new in Forever*). Queries [`Core/QuestieDBBridge.lua`](Core/QuestieDBBridge.lua) without requiring the full Questie addon to be running.
 - **Objective-Aware Quest Markers ([`Features/QuestMarkers.lua`](Features/QuestMarkers.lua)):**
   Pairs QuestieDB's typed objective rows against the client's own objective list, honoring QuestieDB's published per-quest ordering hints (`LibQuestieDB.ObjectiveFirst`). A quest whose rows cannot be paired — by row count or by objective type — falls back to whole-quest completion rather than guessing, and `/pa quests` reports which path every quest in the log took.
+- **Quest List ([`Features/QuestList.lua`](Features/QuestList.lua)):**
+  Every quest in your log, in a list of PersonalAddon's own below the minimap. Off by default: `/pa on questList`, or the Quests tab.
+  - **A row** reads "[34+] Title ∞ [Elite]": the level in its difficulty colour, "+" for an elite quest, a mark on quests Forever added, and the quest's tag in a box. Under it: objectives with their counts and thin bars, then the turn-in line, "Failed", the time left or the money still needed. Sorted by level.
+  - **"New in Forever"** is Forever Quest Log's list: a quest id above 9665, Classic's last, other than ten Classic event quests above it. A quest Forever took from a later expansion counts as new.
+  - **In a dungeon or raid,** only that instance's quests: those the quest log files under its name, and those QuestieDB places inside it (their creatures, objects, item droppers or turn-in NPC). A line above the quests says what was found. Without QuestieDB, the quest log's headers alone, said once in chat.
+  - **The mouse over a quest** shows its text in the list's own tooltip.
+  - **Read-only:** clicks pass through the list to the world. Over it the mouse wheel scrolls it instead of zooming the camera. Quests under a header collapsed in the quest log are counted, not listed.
+  - **The look** (background, the gold line and gradient under the header, text size and outline, the bars' height, colour and empty part), the place and the size are on the Quests tab. *Show all windows for adjusting* shows sample quests in the list's place.
+  - **Setup, once:** disable Forever Quest Log if you have it. Type `/console autoQuestWatch 0`, so accepted quests are not tracked. In the quest log, open each header's menu and choose *Untrack All*. Blizzard's tracker is then empty, and hides itself. Track a quest when you want its gamepad actions, binding its quest item to the gamepad bar for instance, and untrack it after. Focusing a quest from its map pin tracks it too.
 
 ### Auction & Professions
 
@@ -235,7 +244,8 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa rares`, `/pa rares test` | Reports the map reading, whether enemy nameplates are on, the rares announced this session, and the counters; `test` posts a sample rare toast and plays the sound |
 | `/pa bags`, `/pa vend` | Reports last container sort or vendor event, including skip reasons and what holds a sort back |
 | `/pa consumables` | Summarizes active consumable bindings and assignment diagnostics |
-| `/pa quests` | Displays QuestieDB bridge status, offered NPC quests, and marker targets, and which features are waiting for QuestieDB |
+| `/pa quests` | Displays QuestieDB bridge status, offered NPC quests, and marker targets, which features are waiting for QuestieDB, and whether the quest list's dungeon rule can use it |
+| `/pa questlist` | Reports the quest list: how many quests it lists of those in the log, and how many are under collapsed headers; the place, the instance's areas and the dungeon rule's state; each quest's level, colour source, tag, mark and verdict; and its counters |
 | `/pa scan` | Scans the auction house now, as the scan box's button does; says why when it cannot |
 | `/pa prices`, `/pa prices <item>`, `/pa prices clear` | Reports the last auction scan, the scan's state and counters, or one item's stored price; `clear` empties the stored prices |
 | `/pa recipes`, `/pa recipes forget <number\|name>`, `/pa recipes clear` | Lists each character's professions and recipes, numbered; `forget` removes one character by its number or name, `clear` removes all |
@@ -278,6 +288,26 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 - **Mechanism:** QuestieDB is missing or unusable. It is a separate addon, and addon managers do not always install it with Questie.
 - **Symptom:** One chat line at login saying so. `/pa status` shows the quest features as `UNAVAILABLE`, and `/pa quests` lists what is off.
 - **Fix:** Install QuestieDB, enable it in the AddOns list, then `/reload`.
+
+### Two Quest Lists on Screen
+
+- **Mechanism:** Blizzard's objective tracker shows the quests you track, and the quest list shows every quest.
+- **Fix:** The quest list's setup: `/console autoQuestWatch 0`, then *Untrack All* on each header in the quest log. The tracker hides itself when it has nothing to show.
+
+### A Quest Is Missing from the Quest List
+
+- **Mechanism:** Its header is collapsed in the quest log. The game does not list a collapsed header's quests to addons, and expanding one from addon code would change your quest log. A line in the list counts them.
+- **Fix:** Expand the header in the quest log.
+
+### Focusing a Quest on the Map Brings the Tracker Back
+
+- **Mechanism:** Clicking a quest's map pin tracks the quest, whatever `autoQuestWatch` says.
+- **Fix:** Untrack it, or keep it as the one tracked quest.
+
+### In a Dungeon the Quest List Shows Every Quest
+
+- **Mechanism:** No quest matched the instance, or QuestieDB is missing and only the quest log's headers were compared.
+- **Fix:** `/pa questlist` says which, with the instance's areas and each quest's verdict.
 
 ### The Scan Button Stays Grey
 
@@ -355,6 +385,8 @@ To eliminate redundant execution overhead, PersonalAddon intentionally omits fea
 - Item and reagent counts on action buttons, gamepad bars included.
 - An item's vendor sell price on its tooltip ("Sell Price"). The item advice adds what the auction house would net instead.
 - Native vendor junk selling and transaction summaries, and the "You gained" chat receipt on leaving a merchant (PersonalAddon shows the same figure as a toast).
+- The level before each quest's title, "+" for an elite quest, tags such as (Elite) and (Dungeon), and difficulty colours while the world map's *Quest Difficulty* filter is on, in the quest log and the objective tracker. The quest list repeats them because the tracker is left empty.
+- The objective tracker's gamepad actions: D-pad up and HUD mode select the tracker, and from it the pad focuses a quest, opens its details or map, and binds its quest item to the gamepad bar.
 
 ---
 
@@ -369,7 +401,10 @@ Architectural decisions and experiments evaluated across development phases and 
 | Nameplate Name Offset | The name's anchors are restricted and unreadable; an offset means re-implementing Blizzard's layout. Alignment ships instead | [Phase 20](Architecture/20261021-Phase20.md) §1.3, build 1.60.1.70450 |
 | Custom Nameplate Bar Width | Nameplate width is governed by opposing layout anchors; modifying width requires re-anchoring Blizzard frames | [Phase 14](Architecture/20261010-Phase14.md) §1.3, build 1.60.1.70334 |
 | Minimalist Unit Frames | Requires modifying protected Blizzard unit frames; FSR indicators anchor cleanly to native mana bars | [Phase 6](Architecture/20260919-Phase06.md) |
-| Level-Sorted Quest Tracker | Re-ordering watches fires tracker updates synchronously inside the call, spreading taint into quest tracking | [Phase 7](Architecture/20260926-Phase07.md) §6.4 |
+| Level-Sorted Quest Tracker | Re-ordering watches fires tracker updates synchronously inside the call, spreading taint into quest tracking. A list of our own sorts by level instead | [Phase 7](Architecture/20260926-Phase07.md) §6.4, [Phase 27](Architecture/20261210-Phase27.md) |
+| Clickable Quest Rows | Opening a quest's details or its map from addon code is a `ShowUIPanel` in our name (rule 3), the G1 path. The quest list is read-only | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
+| Quest Item Buttons | Secure action buttons, and out of the pad's reach by design. Blizzard's tracker binds a tracked quest's item to the gamepad bar | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
+| Hiding Blizzard's Tracker | A write to a Blizzard frame beside the protected boss and arena frames, which D-pad up and HUD mode would still select. The game hides an empty tracker itself | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
 | Blizzard Native Loot Toasts | Blizzard loot alerts never trigger for normal inventory items in this UI mode; implemented via custom toast frames | [Phase 8](Architecture/20260927-Phase08.md) |
 | Raid Markers on Threat HUD | Client masks raid target markers from insecure addon inspection | [Phase 11](Architecture/20261005-Phase11.md), build 1.60.1.70235 |
 | Reactive Control Greying | Requires runtime modify predicates called by Blizzard on each render pass; resolved by structural subcategory indentation | [Phase 12](Architecture/20261006-Phase12.md) §3.4, build 1.60.1.70291 |
@@ -459,6 +494,7 @@ python Tools/patchcheck/patch_check.py status
 - **[`Tools/harness/`](Tools/harness/):** Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch, each session in a fresh runtime. The lint runs first.
 - **[`Tools/lint/`](Tools/lint/):** Fails on any read of a client function, widget method or event that the client's own API docs mark as able to return a secret value, unless the line goes through [`Core/ClientRead.lua`](Core/ClientRead.lua) or an allowlist entry gives the reason.
 - **[`Tools/patchcheck/`](Tools/patchcheck/):** Compares code premises in [`Tools/patchcheck/premises.toml`](Tools/patchcheck/premises.toml) against Blizzard UI exports. It finds the client binary by the name `client_binary` gives in [`Tools/config.toml`](Tools/config.toml) (default `Wow.exe`). Refer to [`Tools/README.md`](Tools/README.md) for update workflows.
+- **[`Tools/glyphs/`](Tools/glyphs/):** Draws the quest list's mark, [`Media/NewQuestMark.tga`](Media/NewQuestMark.tga): `python -I Tools/glyphs/make_quest_mark.py Media/NewQuestMark.tga`. The harness checks that the committed texture is what the script draws.
 - **[`Tools/recipecolours/`](Tools/recipecolours/):** Builds [`Core/RecipeColourData.lua`](Core/RecipeColourData.lua), the skills at which recipes change colour, from a copy of the client's data table. Needed after a patch that changes recipes.
 - **In game:** `/pa fault` arms a fault probe (then cast anything), `/pa failenable` enables a probe feature whose enable always fails, and `/pa pool` exercises both frame-pool drop policies.
 
@@ -466,7 +502,7 @@ python Tools/patchcheck/patch_check.py status
 
 ## Credits
 
-Inspired by architectural principles and features from Leatrix Plus, FiveSecondRule, Threat Plates, AutoPotion, DynamicCam, and Immersion.
+Inspired by architectural principles and features from Leatrix Plus, FiveSecondRule, Threat Plates, AutoPotion, and Forever Quest Log. None of Forever Quest Log's code or art is used.
 
 ---
 

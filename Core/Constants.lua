@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.16.0-phase26"
+ns.VERSION = "1.17.0-phase27"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -671,3 +671,78 @@ ns.GOLD_WINDOW_STRATA = "MEDIUM"
 ns.GOLD_POLL_SECONDS = 1
 -- Recipes a ranking costs in one frame.
 ns.GOLD_RANK_PER_STEP = 100
+
+-- Phase 27: the quest list and the new-in-Forever mark (Architecture/20261210-Phase27.md
+-- section 8.1) -------------------------------------------------------------------------------
+
+-- LOW, as Blizzard's objective tracker: a window opened over the list's place is drawn above it.
+ns.QUEST_LIST_STRATA = "LOW"
+ns.QUEST_LIST_HEADER_HEIGHT = 22
+ns.QUEST_LIST_LINE_GAP = 3
+ns.QUEST_LIST_BAR_GAP = 2
+ns.QUEST_LIST_TAG_PAD = 4
+-- The log holds 40 quests (MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT); the rows never pass this.
+ns.QUEST_LIST_ROW_CAPACITY = 50
+ns.QUEST_LIST_LINES_PER_QUEST = 12
+ns.QUEST_LIST_SCROLL_STEP = 40
+-- The countdown's rhythm, and when a time left turns red.
+ns.QUEST_LIST_TIMER_SECONDS = 1
+ns.QUEST_LIST_TIME_WARNING_SECONDS = 60
+-- The hover poll's rhythm (section 6.5).
+ns.QUEST_LIST_HOVER_SECONDS = 0.1
+-- The hover's own tooltip: never GameTooltip (D17). Its height is replaced by its text's at
+-- each show; its opacity is on PanelChrome's black.
+ns.QUEST_LIST_TOOLTIP_WIDTH = 280
+ns.QUEST_LIST_TOOLTIP_STRATA = "TOOLTIP"
+ns.QUEST_LIST_TOOLTIP_HEIGHT = 40
+ns.QUEST_LIST_TOOLTIP_ALPHA = 0.9
+ns.QUEST_LIST_TOOLTIP_LINES = 12
+-- The most lines a title and an objective's words wrap to.
+ns.QUEST_LIST_TITLE_LINES = 2
+ns.QUEST_LIST_OBJECTIVE_LINES = 3
+-- An estimate's average glyph width, as a fraction of the text size, for when the client
+-- withholds a measure (GetStringHeight and GetStringWidth are secret-capable; section 6.2).
+ns.QUEST_LIST_GLYPH_RATIO = 0.55
+-- The dungeon rule (section 5): bridge calls in one frame, the areas one instance may cover,
+-- and the instances whose areas are remembered.
+ns.QUEST_LIST_MEMBERSHIP_READS_PER_STEP = 24
+ns.QUEST_LIST_INSTANCE_AREAS_MAXIMUM = 32
+ns.QUEST_LIST_INSTANCE_CACHE_CAPACITY = 8
+-- Used when STANDARD_TEXT_FONT does not read as a plain string.
+ns.QUEST_LIST_FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
+
+-- The Classic look (section 6.3), as red, green, blue and, where it has one, alpha.
+ns.QUEST_LIST_COLOURS = {
+    headerTitle = { 1, 0.82, 0.29 },
+    count = { 0.56, 0.54, 0.5 },
+    countFull = { 1, 0.25, 0.25 },
+    headerLine = { 0.78, 0.59, 0.13, 0.45 },
+    headerGradient = { 1, 0.79, 0.19, 0.10 },
+    background = { 0.05, 0.05, 0.06 },
+    title = { 1, 0.82, 0 },
+    objective = { 0.84, 0.82, 0.78 },
+    finished = { 0.5, 0.54, 0.5 },
+    turnIn = { 0.37, 0.83, 0.42 },
+    failed = { 1, 0.25, 0.25 },
+    tag = { 1, 0.82, 0.29 },
+    tagEdge = { 1, 0.82, 0.29, 0.45 },
+    note = { 0.6, 0.58, 0.54 },
+    thumb = { 0.55, 0.41, 0.1, 0.9 },
+}
+
+-- "New in Forever" (D13): ForeverQuestLog's rule, a source the user chose, not a fact about
+-- Forever. ForeverQuestLog/NewQuests.lua says how it was made: generated from client builds
+-- 1.60.1.70862 (Forever) and 1.14.0.40618 (Classic); new is above Classic's last quest and not
+-- one of Classic's event quests above it. A review must not "correct" these to other data.
+ns.QUEST_ORIGIN_CLASSIC_LAST = 9665
+ns.QUEST_ORIGIN_CLASSIC_EVENTS = {
+    55296, 60860, 60863, 60864, 60865, 60866, 60868, 60870, 61547, 63769,
+}
+-- Our own texture, drawn by Tools/glyphs/make_quest_mark.py: white, so the escape tints it.
+ns.QUEST_ORIGIN_MARK_TEXTURE = "Interface\\AddOns\\PersonalAddon\\Media\\NewQuestMark"
+ns.QUEST_ORIGIN_MARK_COLOUR = { 72, 209, 204 }
+ns.QUEST_ORIGIN_TOOLTIP_MARK_SIZE = 12
+
+-- The list's preview window, in a group of its own (section 6.6).
+ns.PREVIEW_PANEL.QUEST_LIST = "QuestList"
+ns.PREVIEW_GROUP.QUEST_LIST = "QuestList"

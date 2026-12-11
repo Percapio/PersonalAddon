@@ -6,9 +6,10 @@ the files `PersonalAddon.toc` lists. The design is
 
 | Folder | What it does |
 |---|---|
-| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: forty-three sessions, 2,102 checks after Phase 26 |
+| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: forty-six sessions, 2,389 checks after Phase 27. After the lint it runs G1, which checks that `glyphs/` reproduces `Media/NewQuestMark.tga` |
 | `lint/` | The secret-read lint (README rule 10): fails any read of a value the client may make secret that bypasses `ClientRead` |
 | `patchcheck/` | The patch check (README rule 11): after a client patch, tests every fact our designs rely on about Blizzard's code against the new UI export |
+| `glyphs/` | Draws the quest list's new-in-Forever mark, `Media/NewQuestMark.tga`: a white lemniscate, 32 by 32, the same bytes on every run (Architecture/20261210-Phase27.md section 7.2) |
 | `recipecolours/` | Builds `Core/RecipeColourData.lua`, the skills at which recipes change colour, from a copy of the client's data table |
 | `common/` | What they share: paths, the API docs parser, the load set, the Lua index |
 
@@ -48,6 +49,7 @@ python Tools/lint/secret_lint.py
 python Tools/patchcheck/patch_check.py status | adopt | check | accept [--reviewed] [--resume]
 python Tools/patchcheck/tests/test_patch_check.py
 python -I Tools/recipecolours/make_table.py <SkillLineAbility.csv> <client build>
+python -I Tools/glyphs/make_quest_mark.py Media/NewQuestMark.tga
 ```
 
 ## After a client patch

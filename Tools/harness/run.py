@@ -8,8 +8,9 @@ Phase 10's (tests10.lua), Phase 11's (tests11.lua, three variants), Phase 12's
 variants), Patch 02's (testsPatch02.lua, three variants), Phase 21's (tests21.lua,
 three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch03.lua), Phase 23's (tests23.lua,
 three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants), Phase 25's and Patch 05's
-(tests25.lua, two variants) and Phase 26's (tests26.lua). The static secret-read lint (Tools/lint) runs first;
---no-lint skips it. Moved from c:\\tmp\\PersonalAddonHarness by
+(tests25.lua, two variants), Phase 26's (tests26.lua) and Phase 27's (tests27.lua, three variants). The static
+secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
+generator must reproduce Media/NewQuestMark.tga byte for byte. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
 Usage: python Tools/harness/run.py [session...] [--no-lint] [--chat]
@@ -81,6 +82,10 @@ SESSIONS = [
     ("phase25-nokaydee", "tests25.lua"),
     # Architecture/20261206-Phase26.md section 11.1.
     ("phase26", "tests26.lua"),
+    # Phase 27 (Architecture/20261210-Phase27.md section 14.1): QuestieDB present, absent, and without Support.
+    ("phase27", "tests27.lua"),
+    ("phase27-noquestie", "tests27.lua"),
+    ("phase27-nosupport", "tests27.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
@@ -88,7 +93,8 @@ WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSort
            "autoSellJunk", "damageBreakdown", "threatPanel", "Dispatch", "CallWindow",
            "fiveSecondRule", "questieBridge", "upkeep", "rareAlerts", "Upkeep", "rare alert",
            "recipeIndex", "itemAdvice", "auctionScan", "WorkQueue", "recipe index", "item tooltip",
-           "auction scan", "craftPanel", "craft panel", "Kaydee", "goldWindow", "gold window")
+           "auction scan", "craftPanel", "craft panel", "Kaydee", "goldWindow", "gold window", "questList",
+           "quest list")
 
 
 def toc_files():
@@ -119,6 +125,7 @@ def run_session(session, tests):
     lua.execute((HERE / "stubs24.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs25.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs26.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs27.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "
@@ -161,9 +168,39 @@ def run_lint():
     return len(hits) + len(stale)
 
 
+def run_glyph_check():
+    """Phase 27 section 14.1, G1: the generator reproduces the committed mark byte for byte, and the
+    file's header is an uncompressed 32-bit TGA, 32 by 32, alpha bits 8, rows bottom to top."""
+    import importlib.util
+    import struct
+    import tempfile
+    spec = importlib.util.spec_from_file_location("make_quest_mark", TOOLS / "glyphs" / "make_quest_mark.py")
+    generator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generator)
+    committed = (ADDON / "Media" / "NewQuestMark.tga").read_bytes()
+    with tempfile.TemporaryDirectory() as folder:
+        target = pathlib.Path(folder) / "NewQuestMark.tga"
+        generator.make_quest_mark(target)
+        fresh = target.read_bytes()
+    problems = []
+    if fresh != committed:
+        problems.append("the generator does not reproduce Media/NewQuestMark.tga")
+    image_type = committed[2]
+    width, height = struct.unpack("<HH", committed[12:16])
+    depth, descriptor = committed[16], committed[17]
+    if (image_type, width, height, depth, descriptor) != (2, 32, 32, 32, 0x08):
+        problems.append(f"header: type {image_type}, {width} by {height}, {depth} bits, descriptor {descriptor:#04x}")
+    print(f"[glyph] G1 {'passed' if not problems else 'FAILED'}")
+    for problem in problems:
+        print("  FAIL", problem)
+    return len(problems)
+
+
 if __name__ == "__main__":
     only = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     total = 0 if "--no-lint" in sys.argv else run_lint()
+    if not only:
+        total += run_glyph_check()
     total += sum(run_session(session, tests) for session, tests in SESSIONS
                  if not only or session in only)
     sys.exit(1 if total else 0)

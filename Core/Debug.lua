@@ -832,6 +832,14 @@ local function commandQuests()
     else
         ns.Log.Info("  readFailed=0: every QuestieDB read answered")
     end
+    -- Phase 27 section 9: what the quest list's dungeon rule can use.
+    local zoneOk, zoneReason = ns.QuestieDBBridge.ZoneSupport()
+    if zoneOk then
+        ns.Log.Info("  quest list's dungeon rule: the quest log's headers and QuestieDB's places")
+    else
+        ns.Log.Info("  quest list's dungeon rule: the quest log's headers alone -- "
+            .. ns.EscapeGuard.Neutralize(tostring(zoneReason)))
+    end
 
     if ns.NPCQuests then
         local view = ns.NPCQuests.Inspect()
@@ -1472,6 +1480,52 @@ local function commandGold(argument)
     end
 end
 
+-- Phase 27 section 9: the quest list ---------------------------------------------------------
+
+local function verdictText(verdict)
+    if not verdict then
+        return "-"
+    end
+    return verdict.reason and format("%s(%s)", verdict.kind, verdict.reason) or verdict.kind
+end
+
+local function commandQuestList()
+    if not ns.QuestList then
+        ns.Log.Error("the quest list did not load")
+        return
+    end
+    local view = ns.QuestList.Inspect()
+    if not view.enabled then
+        ns.Log.Warn("The quest list is off (/pa on questList)")
+        return
+    end
+    local snapshot = view.snapshot
+    ns.Log.Info(format("quest list: %s%s; %d listed of %d in the log; %d under collapsed headers",
+        view.shown and "shown" or "hidden", view.previewing and " (preview samples)" or "",
+        view.drawnCount or 0, snapshot and snapshot.inLog or 0, snapshot and snapshot.collapsedUnseen or 0))
+    local place, visit = view.place or {}, view.visit
+    if place.kind == "Instance" then
+        ns.Log.Info(format("  place: %s, a %s, instance %d", ns.EscapeGuard.Neutralize(tostring(place.name)),
+            tostring(place.dungeonKind), place.instanceId or 0))
+    else
+        ns.Log.Info("  place: outside any dungeon or raid")
+    end
+    local areas = visit and visit.areas
+    if areas then
+        ns.Log.Info(format("  areas: %s, %d from QuestieDB's ZoneDB%s", tostring(areas.kind), #(areas.areas or {}),
+            areas.reason and (" -- " .. ns.EscapeGuard.Neutralize(tostring(areas.reason))) or ""))
+    end
+    ns.Log.Info(format("  focus: %s%s", tostring(view.focus),
+        view.focusNote and (" -- " .. ns.EscapeGuard.Neutralize(view.focusNote)) or ""))
+    for _, entry in ipairs(snapshot and snapshot.entries or {}) do
+        ns.Log.Info(format("  %d at %d: level %s%s, colour %s, tag %s, %s, %s", entry.questId, entry.logIndex,
+            tostring(entry.level or "-"), entry.elite and "+" or "", tostring(entry.levelColourSource),
+            entry.tag and ns.EscapeGuard.Neutralize(entry.tag) or "-", entry.newInForever and "new" or "Classic",
+            verdictText(visit and visit.verdicts[entry.questId])))
+    end
+    ns.Log.Info("  counters: " .. ns.QuestList.CounterLine(view.counters))
+end
+
 -- Phase 23 section 4.4: the typed route to the scan box's button. Typed in chat only: a macro
 -- on a controller bar would run this inside the press's execution (Patch 03 section 6.3).
 local function commandScan()
@@ -1505,6 +1559,7 @@ local function commandHelp()
     ns.Log.Info("/pa vend                sell junk: the last sale and any skips")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
+    ns.Log.Info("/pa questlist           the quest list: what it shows, the dungeon rule and each quest's verdict")
     ns.Log.Info("/pa prices [clear|<item>]  auction prices from the last scan; clear empties them")
     ns.Log.Info("/pa recipes             each character's professions and recipes, numbered")
     ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
@@ -1630,6 +1685,8 @@ local function handler(input)
         commandConsumables()
     elseif command == "quests" then
         commandQuests()
+    elseif command == "questlist" then
+        commandQuestList()
     elseif command == "prices" then
         commandPrices(words[2])
     elseif command == "recipes" then

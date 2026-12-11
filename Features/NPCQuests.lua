@@ -50,6 +50,8 @@ local registered = false
 
 local state = {
     enabled = false,
+    -- Phase 27 section 7.3: the new-in-Forever mark after a quest's name (D18).
+    markNewQuests = true,
     lastNpcId = nil,
     lastNpcName = nil,
     lastOffered = nil,
@@ -343,6 +345,11 @@ local function drawBlock(tooltip, offered)
         -- for the reason Phase 15 neutralizes a guild name.
         local text = format("  [%d] %s", summary.level,
             ns.EscapeGuard.Neutralize(summary.name))
+        -- Phase 27 section 7.3: the mark is ours and follows the neutralised name, so a
+        -- QuestieDB name can neither forge it nor hide it.
+        if state.markNewQuests and ns.QuestOrigin.IsNewInForever(summary.questId) then
+            text = text .. " " .. ns.QuestOrigin.Mark(ns.QUEST_ORIGIN_TOOLTIP_MARK_SIZE)
+        end
         local red, green, blue = difficultyColour(summary.level)
         if red then
             pcall(tooltip.AddLine, tooltip, text, red, green, blue)
@@ -385,7 +392,15 @@ end
 
 -- Lifecycle -----------------------------------------------------------------------------
 
-local function enable()
+-- Phase 27 audit finding 11: Registry passes the saved config to enable, so a mark turned off
+-- before login stays off.
+local function readSettings(config)
+    local settings = config and config.settings or {}
+    state.markNewQuests = settings.markNewQuests ~= false
+end
+
+local function enable(config)
+    readSettings(config)
     local processor = _G.TooltipDataProcessor
     local dataType = _G.Enum and _G.Enum.TooltipDataType and _G.Enum.TooltipDataType.Unit
     if type(processor) ~= "table" or type(processor.AddTooltipPostCall) ~= "function"
@@ -439,10 +454,23 @@ ns.Registry.Register(FEATURE_ID, {
     description = "Which quests an NPC has for you, on its mouseover tooltip. Needs the QuestieDB addon enabled.",
     settingsPage = ns.SETTINGS_PAGE.QUESTS,
     settingsOrder = 10,
-    settings = {},
+    settings = {
+        markNewQuests = true,
+    },
+    schema = {
+        markNewQuests = {
+            kind = ns.ConfigSchema.KIND.TOGGLE, label = "Mark quests new in Forever", order = 1,
+            description = "Quests Classic 1.14 did not have, by Forever Quest Log's list.",
+        },
+    },
 }, {
     enable = enable,
     disable = disable,
+    -- The next tooltip draws with it.
+    onConfigChanged = function(config)
+        readSettings(config)
+        return ns.CONFIG_RESULT.APPLIED
+    end,
 })
 
 ns.NPCQuests = {

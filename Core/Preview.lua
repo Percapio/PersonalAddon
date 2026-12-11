@@ -2,7 +2,7 @@
 -- This addon's windows on screen with sample contents, so their settings can be
 -- adjusted and the result seen at once (Phase 13 section 2).
 --
--- TWO TABLES WITH DIFFERENT LIFETIMES. `WINDOWS` is static: it names the five
+-- TWO TABLES WITH DIFFERENT LIFETIMES. `WINDOWS` is static: it names the six
 -- windows, the place on screen each is drawn in, and the feature that owns it.
 -- A REGISTRATION is transient -- a feature adds one at its enable and drops it
 -- at its disable, because the frames a registration points at are built at
@@ -58,16 +58,20 @@ local WINDOWS = {
     -- samples instead of taking turns with them.
     [PANEL.UPKEEP] =
         { group = GROUP.UPKEEP, featureId = "upkeep", order = 1 },
+    -- Phase 27 section 6.6: the quest list, in a group of its own for the same reason.
+    [PANEL.QUEST_LIST] =
+        { group = GROUP.QUEST_LIST, featureId = "questList", order = 1 },
 }
 
--- The order SetEnabled and /pa preview report in. Upkeep is appended, so no older
--- window's position moves.
+-- The order SetEnabled and /pa preview report in. Upkeep and the quest list are
+-- appended, so no older window's position moves.
 local WINDOW_ORDER = {
     PANEL.THREAT_PANEL,
     PANEL.DAMAGE_BREAKDOWN,
     PANEL.EQUIPPED_SKILLS,
     PANEL.TOASTS,
     PANEL.UPKEEP,
+    PANEL.QUEST_LIST,
 }
 
 local GROUP_MEMBERS = {}
@@ -99,6 +103,7 @@ state.focus[GROUP.PLAYER_FRAME] = ns.PREVIEW_INITIAL_FOCUS
 state.focus[GROUP.BAGS] = PANEL.EQUIPPED_SKILLS
 state.focus[GROUP.SCREEN] = PANEL.TOASTS
 state.focus[GROUP.UPKEEP] = PANEL.UPKEEP
+state.focus[GROUP.QUEST_LIST] = PANEL.QUEST_LIST
 
 -- Reporting -------------------------------------------------------------------
 

@@ -1,13 +1,13 @@
 {
- "acceptedAt": 1796489776.277631,
+ "acceptedAt": 1796919082.4417698,
  "acceptedBy": "Accepted",
  "client": {
-  "binaryModifiedAt": 1796432349.5663064,
-  "build": "1.60.1.71309"
+  "binaryModifiedAt": 1796789586.7012587,
+  "build": "1.60.1.71346"
  },
- "exportDigest": "245d975a7706fb592701367466afd224f4ef408e0ce60fa3c8d6450ff0d80067",
- "exportedAt": 1796489416.1317685,
- "report": "2026-12-05-1.60.1.71309.md",
+ "exportDigest": "c611e1557c02af0553c555b79f2ba86cd1dcf6793c3175201719f9a3057c83a9",
+ "exportedAt": 1796914153.8024173,
+ "report": "2026-12-10-1.60.1.71346.md",
  "surfaceDefinitions": {
   "C_CVar.GetCVar": [
    "Blizzard_APIDocumentationGenerated/CVarDocumentation.lua"
@@ -57,6 +57,9 @@
   "C_Item.GetItemInfoInstant": [
    "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua"
   ],
+  "C_Item.GetItemNameByID": [
+   "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua"
+  ],
   "C_Item.GetItemQualityByID": [
    "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua"
   ],
@@ -67,6 +70,9 @@
    "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua"
   ],
   "C_Item.GetWeaponEnchantInfo": [
+   "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua"
+  ],
+  "C_Item.IsItemDataCachedByID": [
    "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua"
   ],
   "C_MerchantFrame.GetNumJunkItems": [
@@ -150,6 +156,12 @@
   "CursorHasItem": [
    "Blizzard_APIDocumentationGenerated/GameCursorDocumentation.lua"
   ],
+  "DurationTextBindingObjectAPI:Disable": [
+   "Blizzard_APIDocumentationGenerated/DurationTextBindingObjectAPIDocumentation.lua"
+  ],
+  "DurationTextBindingObjectAPI:Enable": [
+   "Blizzard_APIDocumentationGenerated/DurationTextBindingObjectAPIDocumentation.lua"
+  ],
   "DurationTextBindingObjectAPI:SetEnabled": [
    "Blizzard_APIDocumentationGenerated/DurationTextBindingObjectAPIDocumentation.lua"
   ],
@@ -168,6 +180,9 @@
   "FrameAPIModelSceneFrameActorBase:Show": [
    "Blizzard_APIDocumentationGenerated/FrameAPIModelSceneFrameActorBaseDocumentation.lua"
   ],
+  "FrameAPISimpleCheckout:ClearFocus": [
+   "Blizzard_APIDocumentationGenerated/FrameAPISimpleCheckoutDocumentation.lua"
+  ],
   "FrameAPITooltip:SetText": [
    "Blizzard_APIDocumentationGenerated/FrameAPITooltipDocumentation.lua"
   ],
@@ -177,13 +192,25 @@
   "GetMoney": [
    "Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua"
   ],
+  "GetRealmName": [
+   "Blizzard_APIDocumentationGenerated/ConnectionDocumentation.lua"
+  ],
   "GetTime": [
    "Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua"
   ],
   "LuaDurationClockObjectAPI:GetTime": [
    "Blizzard_APIDocumentationGenerated/LuaDurationClockAPIDocumentation.lua"
   ],
+  "LuaDurationObjectAPI:Reset": [
+   "Blizzard_APIDocumentationGenerated/LuaDurationObjectAPIDocumentation.lua"
+  ],
+  "SecondsFormatterAPI:Reset": [
+   "Blizzard_APIDocumentationGenerated/SecondsFormatterAPIDocumentation.lua"
+  ],
   "SimpleAnimAPI:GetScript": [
+   "Blizzard_APIDocumentationGenerated/SimpleAnimAPIDocumentation.lua"
+  ],
+  "SimpleAnimAPI:SetParent": [
    "Blizzard_APIDocumentationGenerated/SimpleAnimAPIDocumentation.lua"
   ],
   "SimpleAnimAPI:SetScript": [
@@ -198,6 +225,18 @@
   "SimpleAnimScaleAPI:SetScale": [
    "Blizzard_APIDocumentationGenerated/SimpleAnimScaleAPIDocumentation.lua"
   ],
+  "SimpleBrowserAPI:ClearFocus": [
+   "Blizzard_APIDocumentationGenerated/SimpleBrowserAPIDocumentation.lua"
+  ],
+  "SimpleButtonAPI:Disable": [
+   "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
+  ],
+  "SimpleButtonAPI:Enable": [
+   "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
+  ],
+  "SimpleButtonAPI:GetText": [
+   "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
+  ],
   "SimpleButtonAPI:RegisterForClicks": [
    "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
   ],
@@ -210,10 +249,31 @@
   "SimpleButtonAPI:SetText": [
    "Blizzard_APIDocumentationGenerated/SimpleButtonAPIDocumentation.lua"
   ],
+  "SimpleCheckboxAPI:SetChecked": [
+   "Blizzard_APIDocumentationGenerated/SimpleCheckboxAPIDocumentation.lua"
+  ],
+  "SimpleControlPointAPI:SetParent": [
+   "Blizzard_APIDocumentationGenerated/SimpleControlPointAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:ClearFocus": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:Disable": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:Enable": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
   "SimpleEditBoxAPI:GetFont": [
    "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
   ],
   "SimpleEditBoxAPI:GetJustifyH": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:GetText": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:SetAutoFocus": [
    "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
   ],
   "SimpleEditBoxAPI:SetEnabled": [
@@ -222,7 +282,16 @@
   "SimpleEditBoxAPI:SetFont": [
    "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
   ],
+  "SimpleEditBoxAPI:SetFontObject": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
   "SimpleEditBoxAPI:SetJustifyH": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:SetJustifyV": [
+   "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
+  ],
+  "SimpleEditBoxAPI:SetMaxLetters": [
    "Blizzard_APIDocumentationGenerated/SimpleEditBoxAPIDocumentation.lua"
   ],
   "SimpleEditBoxAPI:SetText": [
@@ -243,7 +312,13 @@
   "SimpleFontAPI:SetFont": [
    "Blizzard_APIDocumentationGenerated/SimpleFontAPIDocumentation.lua"
   ],
+  "SimpleFontAPI:SetFontObject": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontAPIDocumentation.lua"
+  ],
   "SimpleFontAPI:SetJustifyH": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontAPIDocumentation.lua"
+  ],
+  "SimpleFontAPI:SetJustifyV": [
    "Blizzard_APIDocumentationGenerated/SimpleFontAPIDocumentation.lua"
   ],
   "SimpleFontAPI:SetTextColor": [
@@ -255,13 +330,22 @@
   "SimpleFontStringAPI:GetJustifyH": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
+  "SimpleFontStringAPI:GetText": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
+  ],
   "SimpleFontStringAPI:SetFont": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
+  ],
+  "SimpleFontStringAPI:SetFontObject": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
   "SimpleFontStringAPI:SetFormattedText": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
   "SimpleFontStringAPI:SetJustifyH": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
+  ],
+  "SimpleFontStringAPI:SetJustifyV": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
   "SimpleFontStringAPI:SetText": [
@@ -297,6 +381,9 @@
   "SimpleFrameAPI:RegisterEvent": [
    "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
   ],
+  "SimpleFrameAPI:RegisterForDrag": [
+   "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
+  ],
   "SimpleFrameAPI:SetAlpha": [
    "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
   ],
@@ -306,10 +393,22 @@
   "SimpleFrameAPI:SetFrameStrata": [
    "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
   ],
+  "SimpleFrameAPI:SetMovable": [
+   "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
+  ],
   "SimpleFrameAPI:SetScale": [
    "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
   ],
+  "SimpleFrameAPI:SetUserPlaced": [
+   "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
+  ],
   "SimpleFrameAPI:Show": [
+   "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
+  ],
+  "SimpleFrameAPI:StartMoving": [
+   "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
+  ],
+  "SimpleFrameAPI:StopMovingOrSizing": [
    "Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua"
   ],
   "SimpleFrameAPI:UnregisterAllEvents": [
@@ -330,7 +429,13 @@
   "SimpleHTMLAPI:SetFont": [
    "Blizzard_APIDocumentationGenerated/SimpleHTMLAPIDocumentation.lua"
   ],
+  "SimpleHTMLAPI:SetFontObject": [
+   "Blizzard_APIDocumentationGenerated/SimpleHTMLAPIDocumentation.lua"
+  ],
   "SimpleHTMLAPI:SetJustifyH": [
+   "Blizzard_APIDocumentationGenerated/SimpleHTMLAPIDocumentation.lua"
+  ],
+  "SimpleHTMLAPI:SetJustifyV": [
    "Blizzard_APIDocumentationGenerated/SimpleHTMLAPIDocumentation.lua"
   ],
   "SimpleHTMLAPI:SetText": [
@@ -354,7 +459,13 @@
   "SimpleMessageFrameAPI:SetFont": [
    "Blizzard_APIDocumentationGenerated/SimpleMessageFrameAPIDocumentation.lua"
   ],
+  "SimpleMessageFrameAPI:SetFontObject": [
+   "Blizzard_APIDocumentationGenerated/SimpleMessageFrameAPIDocumentation.lua"
+  ],
   "SimpleMessageFrameAPI:SetJustifyH": [
+   "Blizzard_APIDocumentationGenerated/SimpleMessageFrameAPIDocumentation.lua"
+  ],
+  "SimpleMessageFrameAPI:SetJustifyV": [
    "Blizzard_APIDocumentationGenerated/SimpleMessageFrameAPIDocumentation.lua"
   ],
   "SimpleMessageFrameAPI:SetTextColor": [
@@ -378,6 +489,12 @@
   "SimpleScriptRegionAPI:EnableMouse": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
+  "SimpleScriptRegionAPI:EnableMouseWheel": [
+   "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
+  ],
+  "SimpleScriptRegionAPI:GetCenter": [
+   "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
+  ],
   "SimpleScriptRegionAPI:GetHeight": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
@@ -394,6 +511,9 @@
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
   "SimpleScriptRegionAPI:IsShown": [
+   "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
+  ],
+  "SimpleScriptRegionAPI:SetParent": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
   "SimpleScriptRegionAPI:SetScript": [
@@ -420,19 +540,46 @@
   "SimpleScriptRegionResizingAPI:SetWidth": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionResizingAPIDocumentation.lua"
   ],
+  "SimpleScrollFrameAPI:SetScrollChild": [
+   "Blizzard_APIDocumentationGenerated/SimpleScrollFrameAPIDocumentation.lua"
+  ],
+  "SimpleScrollFrameAPI:SetVerticalScroll": [
+   "Blizzard_APIDocumentationGenerated/SimpleScrollFrameAPIDocumentation.lua"
+  ],
+  "SimpleSliderAPI:Disable": [
+   "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
+  ],
+  "SimpleSliderAPI:Enable": [
+   "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
+  ],
   "SimpleSliderAPI:SetEnabled": [
    "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
   ],
   "SimpleSliderAPI:SetMinMaxValues": [
    "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
   ],
+  "SimpleSliderAPI:SetObeyStepOnDrag": [
+   "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
+  ],
+  "SimpleSliderAPI:SetOrientation": [
+   "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
+  ],
+  "SimpleSliderAPI:SetThumbTexture": [
+   "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
+  ],
   "SimpleSliderAPI:SetValue": [
+   "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
+  ],
+  "SimpleSliderAPI:SetValueStep": [
    "Blizzard_APIDocumentationGenerated/SimpleSliderAPIDocumentation.lua"
   ],
   "SimpleStatusBarAPI:GetStatusBarColor": [
    "Blizzard_APIDocumentationGenerated/SimpleStatusBarAPIDocumentation.lua"
   ],
   "SimpleStatusBarAPI:SetMinMaxValues": [
+   "Blizzard_APIDocumentationGenerated/SimpleStatusBarAPIDocumentation.lua"
+  ],
+  "SimpleStatusBarAPI:SetOrientation": [
    "Blizzard_APIDocumentationGenerated/SimpleStatusBarAPIDocumentation.lua"
   ],
   "SimpleStatusBarAPI:SetStatusBarColor": [
@@ -485,6 +632,9 @@
   ],
   "UnitHasEffectivelyTankAura": [
    "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua"
+  ],
+  "UnitHealPredictionCalculatorAPI:Reset": [
+   "Blizzard_APIDocumentationGenerated/UnitHealPredictionCalculatorAPIDocumentation.lua"
   ],
   "UnitHealth": [
    "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua"
@@ -627,6 +777,12 @@
   "event QUEST_LOG_UPDATE": [
    "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
   ],
+  "event REPLICATE_ITEM_LIST_UPDATE": [
+   "Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua"
+  ],
+  "event TRADE_SKILL_LIST_UPDATE": [
+   "Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua"
+  ],
   "event UNIT_AURA": [
    "Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua"
   ],
@@ -657,6 +813,9 @@
   "lua AddonList": [
    "Blizzard_AddOnList/AddonList.xml"
   ],
+  "lua AuctionHouseFrame": [
+   "Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml"
+  ],
   "lua BackdropTemplate": [
    "Blizzard_SharedXML/Backdrop.xml"
   ],
@@ -683,9 +842,6 @@
   ],
   "lua ContainerFrameCombinedBags": [
    "Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
-  ],
-  "lua CreateSettingsListSectionHeaderInitializer": [
-   "Blizzard_Settings_Shared/Blizzard_SettingControls.lua"
   ],
   "lua DEFAULT_CHAT_FRAME": [
    "Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
@@ -714,6 +870,9 @@
   "lua GameMenuFrame": [
    "Blizzard_GameMenu/Shared/GameMenuFrame.xml"
   ],
+  "lua GameTooltip": [
+   "Blizzard_GameTooltip/Mainline/GameTooltip.xml"
+  ],
   "lua GameTooltip_AddBlankLineToTooltip": [
    "Blizzard_SharedXML/SharedTooltipTemplates.lua"
   ],
@@ -738,14 +897,14 @@
   "lua InsetFrameTemplate3": [
    "Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
   ],
+  "lua ItemRefTooltip": [
+   "Blizzard_UIPanels_Game/Mainline/ItemRef.xml"
+  ],
   "lua LAST_ACTIVE_CHAT_EDIT_BOX": [
    "Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
   ],
   "lua MacroFrame": [
    "Blizzard_MacroUI/Blizzard_MacroUI.xml"
-  ],
-  "lua MinimalSliderWithSteppersMixin": [
-   "Blizzard_SharedXML/Shared/Slider/MinimalSlider.lua"
   ],
   "lua NUM_BAG_SLOTS": [
    "Blizzard_FrameXMLBase/Constants.lua"
@@ -762,6 +921,9 @@
   "lua PlayerFrame": [
    "Blizzard_UnitFrame/Mainline/PlayerFrame.xml"
   ],
+  "lua ProfessionsFrame": [
+   "Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.xml"
+  ],
   "lua ReloadUI": [
    "Blizzard_SharedXML/InterfaceUtil.lua"
   ],
@@ -773,9 +935,6 @@
   ],
   "lua SetCVar": [
    "Blizzard_SharedXMLBase/CvarUtil.lua"
-  ],
-  "lua Settings": [
-   "Blizzard_Settings_Shared/Blizzard_Settings.lua"
   ],
   "lua SettingsPanel": [
    "Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml"
@@ -800,6 +959,34 @@
   ],
   "registry OnClick": [
    "Blizzard_SharedXML/Shared/Frame/EventButton.lua"
+  ],
+  "registry OnEditFocusLost": [
+   "Blizzard_SharedXML/Shared/Frame/EventEditBox.lua"
+  ],
+  "registry OnEnterPressed": [
+   "Blizzard_SharedXML/Shared/Frame/EventEditBox.lua",
+   "Blizzard_SharedXML/Shared/Scroll/ScrollTemplates.lua"
+  ],
+  "registry OnEscapePressed": [
+   "Blizzard_SharedXML/Shared/Frame/EventEditBox.lua",
+   "Blizzard_SharedXML/Shared/Scroll/ScrollTemplates.lua"
+  ],
+  "registry OnMouseWheel": [
+   "Blizzard_SharedXML/Shared/Frame/EventScrollFrame.lua"
+  ],
+  "registry Professions.ProfessionSelected": [
+   "Blizzard_FrameXML/Mainline/AlertFrameSystems.lua",
+   "Blizzard_FrameXMLUtil/ProfessionsUtil.lua",
+   "Blizzard_Professions/Blizzard_ProfessionsFrame.lua"
+  ],
+  "registry Professions.RecipeSelected": [
+   "Blizzard_Professions/Blizzard_ProfessionsCrafting.lua"
+  ],
+  "registry ProfessionsFrame.Hide": [
+   "Blizzard_Professions/Blizzard_ProfessionsFrame.lua"
+  ],
+  "registry ProfessionsFrame.Show": [
+   "Blizzard_Professions/Blizzard_ProfessionsFrame.lua"
   ]
  },
  "usedFlags": {
@@ -1006,6 +1193,13 @@
    "Returns.subClassID.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "C_Item.GetItemNameByID": {
+   "Arguments.itemInfo.Nilable": "false",
+   "Arguments.itemInfo.Type": "\"ItemInfo\"",
+   "Returns.itemName.Nilable": "true",
+   "Returns.itemName.Type": "\"string\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "C_Item.GetItemQualityByID": {
    "Arguments.itemInfo.Nilable": "false",
    "Arguments.itemInfo.Type": "\"ItemInfo\"",
@@ -1042,6 +1236,13 @@
    "Returns.enchants.InnerType": "\"WeaponEnchantInfo\"",
    "Returns.enchants.Nilable": "false",
    "Returns.enchants.Type": "\"table\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_Item.IsItemDataCachedByID": {
+   "Arguments.itemInfo.Nilable": "false",
+   "Arguments.itemInfo.Type": "\"ItemInfo\"",
+   "Returns.isCached.Nilable": "false",
+   "Returns.isCached.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "C_MerchantFrame.GetNumJunkItems": {
@@ -1280,6 +1481,8 @@
    "Returns.result.Nilable": "false",
    "Returns.result.Type": "\"bool\""
   },
+  "DurationTextBindingObjectAPI:Disable": {},
+  "DurationTextBindingObjectAPI:Enable": {},
   "DurationTextBindingObjectAPI:SetEnabled": {
    "Arguments.enabled.Nilable": "false",
    "Arguments.enabled.Type": "\"bool\"",
@@ -1302,6 +1505,7 @@
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "FrameAPIModelSceneFrameActorBase:Show": {},
+  "FrameAPISimpleCheckout:ClearFocus": {},
   "FrameAPITooltip:SetText": {
    "Arguments.alpha.ConditionalSecret": "true",
    "Arguments.alpha.Default": "1",
@@ -1341,6 +1545,10 @@
    "Returns.result.Nilable": "false",
    "Returns.result.Type": "\"number\""
   },
+  "GetRealmName": {
+   "Returns.realmName.Nilable": "false",
+   "Returns.realmName.Type": "\"cstring\""
+  },
   "GetTime": {
    "Returns.time.Nilable": "false",
    "Returns.time.Type": "\"number\""
@@ -1349,6 +1557,8 @@
    "Returns.time.Nilable": "false",
    "Returns.time.Type": "\"FrameTime\""
   },
+  "LuaDurationObjectAPI:Reset": {},
+  "SecondsFormatterAPI:Reset": {},
   "SimpleAnimAPI:GetScript": {
    "Arguments.bindingType.Default": "\"Extrinsic\"",
    "Arguments.bindingType.Nilable": "false",
@@ -1360,6 +1570,15 @@
    "RequiresSupportedScript": "true",
    "Returns.script.Nilable": "false",
    "Returns.script.Type": "\"LuaFunctionReference\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleAnimAPI:SetParent": {
+   "Arguments.order.Nilable": "true",
+   "Arguments.order.Type": "\"number\"",
+   "Arguments.parent.Nilable": "false",
+   "Arguments.parent.Type": "\"SimpleAnimGroup\"",
+   "CheckAllowChangeParent": "true",
+   "ChecksForbiddenAspects": "{ { Argument = \"parent\", Aspect = Enum.ForbiddenAspect.AddAnimations } }",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleAnimAPI:SetScript": {
@@ -1400,6 +1619,18 @@
    "Arguments.scaleY.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleBrowserAPI:ClearFocus": {},
+  "SimpleButtonAPI:Disable": {
+   "IsProtectedFunction": "true"
+  },
+  "SimpleButtonAPI:Enable": {
+   "IsProtectedFunction": "true"
+  },
+  "SimpleButtonAPI:GetText": {
+   "Returns.text.Nilable": "false",
+   "Returns.text.Type": "\"cstring\"",
+   "SecretReturnsForAspect": "{ Enum.SecretAspect.Text }"
+  },
   "SimpleButtonAPI:RegisterForClicks": {
    "Arguments.buttons.Nilable": "false",
    "Arguments.buttons.StrideIndex": "1",
@@ -1428,6 +1659,25 @@
    "SecretArguments": "\"AllowedWhenUntainted\"",
    "SecretArgumentsAddAspect": "{ Enum.SecretAspect.Text }"
   },
+  "SimpleCheckboxAPI:SetChecked": {
+   "Arguments.checked.Default": "false",
+   "Arguments.checked.Nilable": "false",
+   "Arguments.checked.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleControlPointAPI:SetParent": {
+   "Arguments.order.Nilable": "true",
+   "Arguments.order.Type": "\"number\"",
+   "Arguments.parent.Nilable": "false",
+   "Arguments.parent.Type": "\"SimplePathAnim\"",
+   "CheckAllowChangeParent": "true",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleEditBoxAPI:ClearFocus": {
+   "ChecksForbiddenAspects": "{ { Argument = \"self\", Aspect = Enum.ForbiddenAspect.ScriptedInput } }"
+  },
+  "SimpleEditBoxAPI:Disable": {},
+  "SimpleEditBoxAPI:Enable": {},
   "SimpleEditBoxAPI:GetFont": {
    "Returns.flags.Nilable": "false",
    "Returns.flags.Type": "\"TBFFlags\"",
@@ -1439,6 +1689,17 @@
   "SimpleEditBoxAPI:GetJustifyH": {
    "Returns.justifyH.Nilable": "false",
    "Returns.justifyH.Type": "\"JustifyHorizontal\""
+  },
+  "SimpleEditBoxAPI:GetText": {
+   "Returns.text.Nilable": "false",
+   "Returns.text.Type": "\"cstring\"",
+   "SecretReturnsForAspect": "{ Enum.SecretAspect.Text }"
+  },
+  "SimpleEditBoxAPI:SetAutoFocus": {
+   "Arguments.autoFocus.Default": "false",
+   "Arguments.autoFocus.Nilable": "false",
+   "Arguments.autoFocus.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleEditBoxAPI:SetEnabled": {
    "Arguments.enabled.Default": "false",
@@ -1459,9 +1720,24 @@
    "Returns.success.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleEditBoxAPI:SetFontObject": {
+   "Arguments.font.Nilable": "false",
+   "Arguments.font.Type": "\"SimpleFont\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleEditBoxAPI:SetJustifyH": {
    "Arguments.justifyH.Nilable": "false",
    "Arguments.justifyH.Type": "\"JustifyHorizontal\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleEditBoxAPI:SetJustifyV": {
+   "Arguments.justifyV.Nilable": "false",
+   "Arguments.justifyV.Type": "\"JustifyVertical\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleEditBoxAPI:SetMaxLetters": {
+   "Arguments.maxLetters.Nilable": "false",
+   "Arguments.maxLetters.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleEditBoxAPI:SetText": {
@@ -1509,9 +1785,19 @@
    "RequiresValidFontHeight": "true",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleFontAPI:SetFontObject": {
+   "Arguments.font.Nilable": "false",
+   "Arguments.font.Type": "\"SimpleFont\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleFontAPI:SetJustifyH": {
    "Arguments.justifyH.Nilable": "false",
    "Arguments.justifyH.Type": "\"JustifyHorizontal\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleFontAPI:SetJustifyV": {
+   "Arguments.justifyV.Nilable": "false",
+   "Arguments.justifyV.Type": "\"JustifyVertical\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleFontAPI:SetTextColor": {
@@ -1537,6 +1823,11 @@
    "Returns.justifyH.Nilable": "false",
    "Returns.justifyH.Type": "\"JustifyHorizontal\""
   },
+  "SimpleFontStringAPI:GetText": {
+   "Returns.text.Nilable": "false",
+   "Returns.text.Type": "\"cstring\"",
+   "SecretReturnsForAspect": "{ Enum.SecretAspect.Text }"
+  },
   "SimpleFontStringAPI:SetFont": {
    "Arguments.flags.Nilable": "true",
    "Arguments.flags.Type": "\"TBFFlags\"",
@@ -1550,6 +1841,11 @@
    "Returns.success.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleFontStringAPI:SetFontObject": {
+   "Arguments.font.Nilable": "false",
+   "Arguments.font.Type": "\"SimpleFont\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleFontStringAPI:SetFormattedText": {
    "Arguments.text.Nilable": "false",
    "Arguments.text.Type": "\"cstring\"",
@@ -1559,6 +1855,11 @@
   "SimpleFontStringAPI:SetJustifyH": {
    "Arguments.justifyH.Nilable": "false",
    "Arguments.justifyH.Type": "\"JustifyHorizontal\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleFontStringAPI:SetJustifyV": {
+   "Arguments.justifyV.Nilable": "false",
+   "Arguments.justifyV.Type": "\"JustifyVertical\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleFontStringAPI:SetText": {
@@ -1640,6 +1941,12 @@
    "Returns.registered.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleFrameAPI:RegisterForDrag": {
+   "Arguments.buttons.Nilable": "false",
+   "Arguments.buttons.StrideIndex": "1",
+   "Arguments.buttons.Type": "\"MouseButton\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleFrameAPI:SetAlpha": {
    "Arguments.alpha.Nilable": "false",
    "Arguments.alpha.Type": "\"SingleColorValue\"",
@@ -1659,6 +1966,11 @@
    "SecretArguments": "\"AllowedWhenUntainted\"",
    "SecretArgumentsAddAspect": "{ Enum.SecretAspect.FrameStrata }"
   },
+  "SimpleFrameAPI:SetMovable": {
+   "Arguments.movable.Nilable": "false",
+   "Arguments.movable.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleFrameAPI:SetScale": {
    "Arguments.scale.Nilable": "false",
    "Arguments.scale.Type": "\"number\"",
@@ -1666,7 +1978,22 @@
    "SecretArguments": "\"AllowedWhenUntainted\"",
    "SecretArgumentsAddAspect": "{ Enum.SecretAspect.Scale }"
   },
+  "SimpleFrameAPI:SetUserPlaced": {
+   "Arguments.userPlaced.Nilable": "false",
+   "Arguments.userPlaced.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleFrameAPI:Show": {
+   "IsProtectedFunction": "true"
+  },
+  "SimpleFrameAPI:StartMoving": {
+   "Arguments.alwaysStartFromMouse.Default": "false",
+   "Arguments.alwaysStartFromMouse.Nilable": "false",
+   "Arguments.alwaysStartFromMouse.Type": "\"bool\"",
+   "IsProtectedFunction": "true",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleFrameAPI:StopMovingOrSizing": {
    "IsProtectedFunction": "true"
   },
   "SimpleFrameAPI:UnregisterAllEvents": {
@@ -1720,9 +2047,23 @@
    "RequiresValidFontHeight": "true",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleHTMLAPI:SetFontObject": {
+   "Arguments.font.Nilable": "false",
+   "Arguments.font.Type": "\"SimpleFont\"",
+   "Arguments.textType.Nilable": "false",
+   "Arguments.textType.Type": "\"HTMLTextType\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleHTMLAPI:SetJustifyH": {
    "Arguments.justifyH.Nilable": "false",
    "Arguments.justifyH.Type": "\"JustifyHorizontal\"",
+   "Arguments.textType.Nilable": "false",
+   "Arguments.textType.Type": "\"HTMLTextType\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleHTMLAPI:SetJustifyV": {
+   "Arguments.justifyV.Nilable": "false",
+   "Arguments.justifyV.Type": "\"JustifyVertical\"",
    "Arguments.textType.Nilable": "false",
    "Arguments.textType.Type": "\"HTMLTextType\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
@@ -1790,9 +2131,19 @@
    "RequiresValidFontHeight": "true",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleMessageFrameAPI:SetFontObject": {
+   "Arguments.font.Nilable": "false",
+   "Arguments.font.Type": "\"SimpleFont\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleMessageFrameAPI:SetJustifyH": {
    "Arguments.justifyH.Nilable": "false",
    "Arguments.justifyH.Type": "\"JustifyHorizontal\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleMessageFrameAPI:SetJustifyV": {
+   "Arguments.justifyV.Nilable": "false",
+   "Arguments.justifyV.Type": "\"JustifyVertical\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleMessageFrameAPI:SetTextColor": {
@@ -1859,6 +2210,21 @@
    "IsProtectedFunction": "true",
    "SecretArguments": "\"NotAllowed\""
   },
+  "SimpleScriptRegionAPI:EnableMouseWheel": {
+   "Arguments.enable.Default": "false",
+   "Arguments.enable.Nilable": "false",
+   "Arguments.enable.Type": "\"bool\"",
+   "IsProtectedFunction": "true",
+   "SecretArguments": "\"NotAllowed\""
+  },
+  "SimpleScriptRegionAPI:GetCenter": {
+   "MayReturnNothing": "true",
+   "Returns.x.Nilable": "false",
+   "Returns.x.Type": "\"uiUnit\"",
+   "Returns.y.Nilable": "false",
+   "Returns.y.Type": "\"uiUnit\"",
+   "SecretWhenAnchoringSecret": "true"
+  },
   "SimpleScriptRegionAPI:GetHeight": {
    "Arguments.ignoreRect.Default": "false",
    "Arguments.ignoreRect.Nilable": "false",
@@ -1902,6 +2268,13 @@
    "Returns.isShown.Nilable": "false",
    "Returns.isShown.Type": "\"bool\"",
    "SecretReturnsForAspect": "{ Enum.SecretAspect.Shown }"
+  },
+  "SimpleScriptRegionAPI:SetParent": {
+   "Arguments.parent.Nilable": "true",
+   "Arguments.parent.Type": "\"SimpleFrame\"",
+   "CheckAllowChangeParent": "true",
+   "IsProtectedFunction": "true",
+   "SecretArguments": "\"NotAllowed\""
   },
   "SimpleScriptRegionAPI:SetScript": {
    "Arguments.script.Nilable": "true",
@@ -1961,6 +2334,22 @@
    "IsProtectedFunction": "true",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleScrollFrameAPI:SetScrollChild": {
+   "Arguments.scrollChild.Nilable": "false",
+   "Arguments.scrollChild.Type": "\"SimpleFrame\"",
+   "CheckAllowChangeParent": "true",
+   "IsProtectedFunction": "true",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleScrollFrameAPI:SetVerticalScroll": {
+   "Arguments.offset.Nilable": "false",
+   "Arguments.offset.Type": "\"uiUnit\"",
+   "IsProtectedFunction": "true",
+   "SecretArguments": "\"AllowedWhenUntainted\"",
+   "SecretArgumentsAddAspect": "{ Enum.SecretAspect.ScrollOffset }"
+  },
+  "SimpleSliderAPI:Disable": {},
+  "SimpleSliderAPI:Enable": {},
   "SimpleSliderAPI:SetEnabled": {
    "Arguments.enabled.Nilable": "false",
    "Arguments.enabled.Type": "\"bool\"",
@@ -1973,12 +2362,33 @@
    "Arguments.minValue.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "SimpleSliderAPI:SetObeyStepOnDrag": {
+   "Arguments.obeyStepOnDrag.Nilable": "false",
+   "Arguments.obeyStepOnDrag.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleSliderAPI:SetOrientation": {
+   "Arguments.orientation.Nilable": "false",
+   "Arguments.orientation.Type": "\"Orientation\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleSliderAPI:SetThumbTexture": {
+   "Arguments.asset.Nilable": "false",
+   "Arguments.asset.Type": "\"TextureAsset\"",
+   "CheckAllowChangeParent": "true",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "SimpleSliderAPI:SetValue": {
    "Arguments.treatAsMouseEvent.Default": "false",
    "Arguments.treatAsMouseEvent.Nilable": "false",
    "Arguments.treatAsMouseEvent.Type": "\"bool\"",
    "Arguments.value.Nilable": "false",
    "Arguments.value.Type": "\"number\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleSliderAPI:SetValueStep": {
+   "Arguments.valueStep.Nilable": "false",
+   "Arguments.valueStep.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleStatusBarAPI:GetStatusBarColor": {
@@ -2003,6 +2413,11 @@
    "Arguments.minValue.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenTainted\"",
    "SecretArgumentsAddAspect": "{ Enum.SecretAspect.BarValue }"
+  },
+  "SimpleStatusBarAPI:SetOrientation": {
+   "Arguments.orientation.Nilable": "false",
+   "Arguments.orientation.Type": "\"Orientation\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleStatusBarAPI:SetStatusBarColor": {
    "Arguments.a.Nilable": "true",
@@ -2190,6 +2605,7 @@
    "SecretArguments": "\"AllowedWhenUntainted\"",
    "SecretWhenUnitIdentityRestricted": "true"
   },
+  "UnitHealPredictionCalculatorAPI:Reset": {},
   "UnitHealth": {
    "Arguments.unit.Nilable": "false",
    "Arguments.unit.Type": "\"UnitTokenPvPRestrictedForAddOns\"",
@@ -2606,6 +3022,12 @@
   "event QUEST_LOG_UPDATE": {
    "UniqueEvent": "true"
   },
+  "event REPLICATE_ITEM_LIST_UPDATE": {
+   "SynchronousEvent": "true"
+  },
+  "event TRADE_SKILL_LIST_UPDATE": {
+   "UniqueEvent": "true"
+  },
   "event UNIT_AURA": {
    "Payload.unitTarget.Nilable": "false",
    "Payload.unitTarget.Type": "\"UnitTokenVariant\"",
@@ -2681,7 +3103,6 @@
   "Blizzard_NamePlates/Blizzard_NamePlateBase.lua": "3221e4b6d770dbfbeb58d2a0707341a205531b13654516cf76b5b271ded65729",
   "Blizzard_NamePlates/Blizzard_NamePlateUnitFrame.lua": "10c76a56d5b5f35ef2cb2cd6de753647cfc4fa07bec374f6bc57f630afabc60b",
   "Blizzard_NamePlates/Blizzard_NamePlates.xml": "f7bc75866a5c24b4ad9cc237836d62608b0bd9c966e4561c8d87adcfea5834fd",
-  "Blizzard_Settings_Shared/Blizzard_Settings.lua": "daa9b9b36519ad4dfe28bfde040544ed84cc717faedfa80f1e17e3e73a31b4a0",
   "Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua": "27f6db7d502104ad26d2893519fd810b4769616398a0ebb3fb08632f7745f4a7",
   "Blizzard_SharedXMLBase/FrameUtil.lua": "61de9061104e83dbd7e704ca129e9784143bade0437b2acbd337a604656bfdd1",
   "Blizzard_StaticPopup/StaticPopupGamepad.lua": "7e62842fdc76289fe8366241838b97ed39d2b999d85e51a8fa7cad9612454bba",

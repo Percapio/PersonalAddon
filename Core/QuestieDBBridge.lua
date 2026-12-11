@@ -3,10 +3,10 @@
 --
 -- QuestieDB is a separate addon that ships the database Questie consumes, and it
 -- loads without Questie: its src/api.lua says so outright ("Questie is the first
--- consumer, but nothing here assumes it"). On this machine it is 1.0.10, supporting
--- contracts 1 to 4, baked mode, Forever flavour (Architecture/20261104-Patch02.md
--- section 4.2). It is a separate install: the live launch's addon update removed it,
--- and Questie 12.6.0 does not bundle it.
+-- consumer, but nothing here assumes it"). Its version and contract are in its own TOC,
+-- QuestieDB/QuestieDB_Forever.toc (## Version, ## X-Contract-Version), which is where to read
+-- them (Architecture/PROJECT.md; Phase 27 section 13). It is a separate install: the live
+-- launch's addon update removed it, and Questie 12.6.0 does not bundle it.
 --
 -- WHY A BRIDGE RATHER THAN CALLS FROM EACH FEATURE.
 --
@@ -58,6 +58,18 @@ local state = {
     -- Phase 20 section 7.4: npcId -> role text, or false for "QuestieDB says none".
     rolesByNpc = {},
     rolesCount = 0,
+    -- Phase 27 section 5.3: where quests, creatures, objects and item drops are, and the
+    -- areas of each instance visited.
+    placesByQuest = {},
+    placesCount = 0,
+    areasByNpc = {},
+    npcAreasCount = 0,
+    areasByObject = {},
+    objectAreasCount = 0,
+    sourcesByItem = {},
+    sourcesCount = 0,
+    areasByInstance = {},
+    instancesCount = 0,
 
     -- Patch 02 section 4.4: the features that asked for QuestieDB and did not get it,
     -- in the order they asked. Ids are this addon's own constants, so the list is
@@ -858,6 +870,430 @@ function QuestieDBBridge.NpcRole(npcId)
     return ROLE.PLAIN, text
 end
 
+-- Phase 27: where quests and instances are (Architecture/20261210-Phase27.md section 5) ------
+--
+-- The quest list's dungeon rule asks whether a quest's work lies inside the instance the
+-- player is in. QuestieDB answers in its AreaTable numbering: the instance's areas come from
+-- its Support data (ZoneDB), a quest's places from its own fields, and a creature's or an
+-- object's areas from its spawn lists. Only ids leave these reads, never a QuestieDB string.
+--
+-- SUPPORT IS GATED HERE, NOT BY CONTRACT (D20). LibQuestieDB.Support is documented public and
+-- read-only by contract (Types/LibQuestieDB.t.lua), and its own comment names
+-- Support.Get("ZoneDB") as the way in (src/support/data.lua). The changelog does not say which
+-- contract added it, so QUESTIE_REQUIRED_CONTRACT stays 3 and each read checks its shape. Its
+-- tables are plain and any addon can change them (PROJECT.md, Hazards): every value is read
+-- through ClientRead, every walk is bounded, and nothing is kept by reference.
+--
+-- ANSWERS AND NON-ANSWERS, as Phase 18 section 5 has them: an answer is cached, a nil answer
+-- means "none" and is cached too, and a read that did not answer is not cached, so the next
+-- visit asks again.
+
+QuestieDBBridge.AREAS = { LISTED = "Listed", UNLISTED = "Unlisted", UNAVAILABLE = "Unavailable" }
+local AREAS = QuestieDBBridge.AREAS
+
+local function bumpBridge(name)
+    ns.Diagnostics.Bump(counters(), name)
+end
+
+-- A QuestieDB table, or nil, and whether the read answered: a nil value is an answer
+-- ("none"); an absent getter, a raise, or a value that is not a plain table is not.
+local function readTable(entity, getterName, id)
+    local getter = type(entity) == "table" and entity[getterName] or nil
+    if type(getter) ~= "function" then
+        return nil, false
+    end
+    local ok, value = pcall(getter, id)
+    if not ok then
+        return nil, false
+    end
+    if value == nil then
+        return nil, true
+    end
+    if ClientRead.Classify(value, "table") ~= ClientRead.PLAIN then
+        return nil, false
+    end
+    return value, true
+end
+
+-- A bounded id list of our own. take() keeps a plain positive number once; a list that
+-- would pass the bound marks it capped and takes no more. Every entry looked at counts
+-- against the bound, a skipped one included, so a long list of junk costs no more than
+-- a long list of ids.
+local function newBoundedIds(bound)
+    local ids = { list = {}, seen = {}, looked = 0, bound = bound, capped = false }
+    function ids.take(id)
+        if ids.looked >= ids.bound then
+            ids.capped = true
+            return false
+        end
+        ids.looked = ids.looked + 1
+        if ClientRead.Classify(id, "number") == ClientRead.PLAIN and id > 0 and not ids.seen[id] then
+            ids.seen[id] = true
+            ids.list[#ids.list + 1] = id
+        end
+        return true
+    end
+    return ids
+end
+
+-- The plain-number keys of a QuestieDB spawn list ({[areaId] = coordinates}), into ids.
+local function takeSpawnAreas(spawnList, ids)
+    if type(spawnList) ~= "table" then
+        return
+    end
+    for areaId in pairs(spawnList) do
+        if not ids.take(areaId) then
+            return
+        end
+    end
+end
+
+-- ZoneDB, through Support. Returns it, or nil and why not.
+local function zoneSupport()
+    local supportKind, support = ClientRead.Field(_G.LibQuestieDB, "Support", "table")
+    if supportKind ~= ClientRead.PLAIN then
+        return nil, "this QuestieDB publishes no Support"
+    end
+    local getKind, get = ClientRead.Field(support, "Get", "function")
+    if getKind ~= ClientRead.PLAIN then
+        return nil, "QuestieDB's Support has no Get"
+    end
+    local zoneKind, zoneDB = ClientRead.Call(get, "table", "ZoneDB")
+    if zoneKind ~= ClientRead.PLAIN then
+        return nil, "QuestieDB's Support gave no ZoneDB"
+    end
+    local mapKind, map = ClientRead.Field(zoneDB, "instanceIdToAreaId", "table")
+    if mapKind ~= ClientRead.PLAIN then
+        return nil, "QuestieDB's ZoneDB has no instanceIdToAreaId"
+    end
+    return zoneDB, map
+end
+
+-- Why the bridge cannot answer, in our own words: Describe() can carry QuestieDB's contract
+-- message, and no QuestieDB string leaves these reads (section 5.3).
+local function unavailableReason()
+    return "QuestieDB is " .. tostring((QuestieDBBridge.State()))
+end
+
+-- Whether the dungeon rule can use QuestieDB's places: for /pa quests and the list's one line.
+-- post: true; or false and the reason, the bridge's own state first
+function QuestieDBBridge.ZoneSupport()
+    if not QuestieDBBridge.IsAvailable() then
+        return false, unavailableReason()
+    end
+    local zoneDB, detail = zoneSupport()
+    if not zoneDB then
+        return false, detail
+    end
+    return true
+end
+
+-- An entry of ZoneDB.private.dungeons: { name, alternativeAreaIds, parentZone, locations }.
+local function addAlternatives(entry, ids)
+    local alternativesKind, alternatives = ClientRead.Field(entry, 2, "table")
+    if alternativesKind ~= ClientRead.PLAIN then
+        return
+    end
+    for index = 1, #alternatives do
+        if not ids.take(alternatives[index]) then
+            return
+        end
+    end
+end
+
+-- The areas one instance covers (section 5.2). Cached per instance id while answered.
+-- post: { kind = Unavailable, reason }, not cached, when the bridge is not Available or Support
+--       does not lead to ZoneDB.instanceIdToAreaId (supportMissing);
+--       { kind = Unlisted, areas = {}, set = {} } when the map holds no plain number for the id
+--       (instanceUnlisted);
+--       otherwise { kind = Listed, areas, set }: that area, its entry's alternatives, and every
+--       entry of the same name with its alternatives, at most QUEST_LIST_INSTANCE_AREAS_MAXIMUM
+--       (areasCapped past it)
+function QuestieDBBridge.InstanceAreas(instanceId)
+    if type(instanceId) ~= "number" then
+        return { kind = AREAS.UNAVAILABLE, reason = "no instance id" }
+    end
+    if not QuestieDBBridge.IsAvailable() then
+        return { kind = AREAS.UNAVAILABLE, reason = unavailableReason() }
+    end
+    local cached = state.areasByInstance[instanceId]
+    if cached then
+        noteHit()
+        return cached
+    end
+    noteRead()
+    local zoneDB, map = zoneSupport()
+    if not zoneDB then
+        bumpBridge("supportMissing")
+        return { kind = AREAS.UNAVAILABLE, reason = map }
+    end
+    roomFor("areasByInstance", "instancesCount", ns.QUEST_LIST_INSTANCE_CACHE_CAPACITY)
+    local areaKind, areaId = ClientRead.Field(map, instanceId, "number")
+    if areaKind ~= ClientRead.PLAIN or areaId <= 0 then
+        bumpBridge("instanceUnlisted")
+        local unlisted = { kind = AREAS.UNLISTED, areas = {}, set = {} }
+        state.areasByInstance[instanceId] = unlisted
+        state.instancesCount = state.instancesCount + 1
+        return unlisted
+    end
+
+    local ids = newBoundedIds(ns.QUEST_LIST_INSTANCE_AREAS_MAXIMUM)
+    ids.take(areaId)
+    local privateKind, private = ClientRead.Field(zoneDB, "private", "table")
+    local dungeonsKind, dungeons = ClientRead.Field(privateKind == ClientRead.PLAIN and private or nil,
+        "dungeons", "table")
+    if dungeonsKind == ClientRead.PLAIN then
+        local entryKind, entry = ClientRead.Field(dungeons, areaId, "table")
+        if entryKind == ClientRead.PLAIN then
+            addAlternatives(entry, ids)
+            -- Dire Maul's wings are entries of their own under one name (section 5.2). The walk
+            -- stops at QUEST_BRIDGE_CACHE_CAPACITY entries; Forever's table holds about 130.
+            local nameKind, name = ClientRead.Field(entry, 1, "string")
+            if nameKind == ClientRead.PLAIN then
+                local walked = 0
+                for otherAreaId, other in pairs(dungeons) do
+                    walked = walked + 1
+                    if walked > ns.QUEST_BRIDGE_CACHE_CAPACITY or ids.capped then
+                        ids.capped = true
+                        break
+                    end
+                    if other ~= entry and ClientRead.Classify(other, "table") == ClientRead.PLAIN then
+                        local otherKind, otherName = ClientRead.Field(other, 1, "string")
+                        if otherKind == ClientRead.PLAIN and otherName == name then
+                            ids.take(otherAreaId)
+                            addAlternatives(other, ids)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if ids.capped then
+        bumpBridge("areasCapped")
+    end
+    local listed = { kind = AREAS.LISTED, areas = ids.list, set = ids.seen }
+    state.areasByInstance[instanceId] = listed
+    state.instancesCount = state.instancesCount + 1
+    return listed
+end
+
+local EMPTY_PLACES = {
+    zones = ns.EMPTY_LIST, creatures = ns.EMPTY_LIST, objects = ns.EMPTY_LIST,
+    finisherNpcs = ns.EMPTY_LIST, finisherObjects = ns.EMPTY_LIST, items = ns.EMPTY_LIST,
+    answered = false, capped = false,
+}
+
+-- Where a quest's work is, as ids QuestieDB holds (section 5.3). Cached when every read answered.
+-- post: zoneOrSort, when a plain number; zones, the keys of each extraObjectives row's spawn
+--       list ([1]) and of triggerEnd's [2]; creatures, objectives slot 1 and slot 5's npc lists
+--       and credit ids; objects, slot 2; items, slot 3; finisherNpcs and finisherObjects,
+--       finishedBy's [1] and [2]. At most QUEST_TARGETS_PER_QUEST_MAXIMUM ids looked at in all,
+--       capped past it. A getter absent or raising, or a value of the wrong shape, clears answered
+function QuestieDBBridge.QuestPlaces(questId)
+    if not QuestieDBBridge.IsAvailable() or type(questId) ~= "number" then
+        return EMPTY_PLACES
+    end
+    local cached = state.placesByQuest[questId]
+    if cached then
+        noteHit()
+        return cached
+    end
+    noteRead()
+    roomFor("placesByQuest", "placesCount", ns.QUEST_BRIDGE_CACHE_CAPACITY)
+
+    local quests = _G.QuestDB
+    local SLOT = ns.QUEST_OBJECTIVE_SLOT
+    local answered = true
+    local budget = { looked = 0, capped = false }
+    -- One budget across every list: each list's take() draws on it.
+    local function list()
+        local ids = newBoundedIds(ns.QUEST_TARGETS_PER_QUEST_MAXIMUM)
+        local take = ids.take
+        function ids.take(id)
+            if budget.looked >= ns.QUEST_TARGETS_PER_QUEST_MAXIMUM then
+                budget.capped = true
+                return false
+            end
+            budget.looked = budget.looked + 1
+            return take(id)
+        end
+        return ids
+    end
+    local zones, creatures, objects = list(), list(), list()
+    local finisherNpcs, finisherObjects, items = list(), list(), list()
+
+    local zoneOrSort
+    local zoneGetter = type(quests) == "table" and quests.zoneOrSort or nil
+    if type(zoneGetter) ~= "function" then
+        answered = false
+    else
+        local kind, value = ClientRead.Call(zoneGetter, "number", questId)
+        if kind == ClientRead.PLAIN then
+            zoneOrSort = value
+        elseif kind ~= ClientRead.ABSENT then
+            answered = false
+        end
+    end
+
+    local extras, extrasAnswered = readTable(quests, "extraObjectives", questId)
+    answered = answered and extrasAnswered
+    for index = 1, #(extras or ns.EMPTY_LIST) do
+        local row = extras[index]
+        if type(row) == "table" then
+            takeSpawnAreas(row[1], zones)
+        end
+    end
+    local trigger, triggerAnswered = readTable(quests, "triggerEnd", questId)
+    answered = answered and triggerAnswered
+    if trigger then
+        takeSpawnAreas(trigger[2], zones)
+    end
+
+    local objectives, objectivesAnswered = readTable(quests, "objectives", questId)
+    answered = answered and objectivesAnswered
+    if objectives then
+        local function takeRows(slot, target)
+            local rows = objectives[slot]
+            if type(rows) ~= "table" then
+                return
+            end
+            for row = 1, #rows do
+                local entry = rows[row]
+                if type(entry) == "table" and not target.take(entry[1]) then
+                    return
+                end
+            end
+        end
+        takeRows(SLOT.CREATURE_KILL, creatures)
+        takeRows(SLOT.OBJECT, objects)
+        takeRows(SLOT.ITEM, items)
+        local credits = objectives[SLOT.KILL_CREDIT]
+        if type(credits) == "table" then
+            for row = 1, #credits do
+                local entry = credits[row]
+                if type(entry) == "table" then
+                    local npcIds = entry[1]
+                    if type(npcIds) == "table" then
+                        for position = 1, #npcIds do
+                            creatures.take(npcIds[position])
+                        end
+                    end
+                    creatures.take(entry[2])
+                end
+            end
+        end
+    end
+
+    local finishers, finishersAnswered = readTable(quests, "finishedBy", questId)
+    answered = answered and finishersAnswered
+    if finishers then
+        for slot, target in pairs({ [1] = finisherNpcs, [2] = finisherObjects }) do
+            local ids = finishers[slot]
+            if type(ids) == "table" then
+                for index = 1, #ids do
+                    if not target.take(ids[index]) then
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    local places = {
+        zoneOrSort = zoneOrSort,
+        zones = zones.list, creatures = creatures.list, objects = objects.list,
+        finisherNpcs = finisherNpcs.list, finisherObjects = finisherObjects.list, items = items.list,
+        answered = answered, capped = budget.capped,
+    }
+    if budget.capped then
+        ns.Diagnostics.Bump(counters(), "questTargetsCapped")
+    end
+    if not answered then
+        noteReadFailed()
+        return places
+    end
+    state.placesByQuest[questId] = places
+    state.placesCount = state.placesCount + 1
+    return places
+end
+
+-- The areas an entity spawns in, from a spawns getter. Shared by NpcAreas and ObjectAreas.
+local function spawnAreasOf(entity, id, cacheField, countField)
+    if not QuestieDBBridge.IsAvailable() or type(id) ~= "number" then
+        return { areas = ns.EMPTY_LIST, answered = false, capped = false }
+    end
+    local cached = state[cacheField][id]
+    if cached then
+        noteHit()
+        return cached
+    end
+    noteRead()
+    local spawns, answered = readTable(entity, "spawns", id)
+    local ids = newBoundedIds(ns.QUEST_TARGETS_PER_QUEST_MAXIMUM)
+    takeSpawnAreas(spawns, ids)
+    local areaList = { areas = ids.list, set = ids.seen, answered = answered, capped = ids.capped }
+    if not answered then
+        noteReadFailed()
+        return areaList
+    end
+    roomFor(cacheField, countField, ns.QUEST_BRIDGE_CACHE_CAPACITY)
+    state[cacheField][id] = areaList
+    state[countField] = state[countField] + 1
+    return areaList
+end
+
+-- The areas a creature spawns in: the plain number keys of NpcDB.spawns. A nil answer is
+-- "none", and is cached.
+function QuestieDBBridge.NpcAreas(npcId)
+    return spawnAreasOf(_G.NpcDB, npcId, "areasByNpc", "npcAreasCount")
+end
+
+-- The same for ObjectDB.spawns. An absent ObjectDB does not answer.
+function QuestieDBBridge.ObjectAreas(objectId)
+    return spawnAreasOf(_G.ObjectDB, objectId, "areasByObject", "objectAreasCount")
+end
+
+-- What drops an item: ItemDB.npcDrops and ItemDB.objectDrops, at most
+-- QUEST_TARGETS_PER_QUEST_MAXIMUM each, capped when either list was cut. A getter absent or
+-- raising, or a value of the wrong shape, clears answered; a nil answer means none.
+function QuestieDBBridge.ItemSources(itemId)
+    if not QuestieDBBridge.IsAvailable() or type(itemId) ~= "number" then
+        return { npcs = ns.EMPTY_LIST, objects = ns.EMPTY_LIST, answered = false, capped = false }
+    end
+    local cached = state.sourcesByItem[itemId]
+    if cached then
+        noteHit()
+        return cached
+    end
+    noteRead()
+    local npcDrops, npcsAnswered = readTable(_G.ItemDB, "npcDrops", itemId)
+    local objectDrops, objectsAnswered = readTable(_G.ItemDB, "objectDrops", itemId)
+    local npcs = newBoundedIds(ns.QUEST_TARGETS_PER_QUEST_MAXIMUM)
+    local objects = newBoundedIds(ns.QUEST_TARGETS_PER_QUEST_MAXIMUM)
+    for index = 1, #(npcDrops or ns.EMPTY_LIST) do
+        if not npcs.take(npcDrops[index]) then
+            break
+        end
+    end
+    for index = 1, #(objectDrops or ns.EMPTY_LIST) do
+        if not objects.take(objectDrops[index]) then
+            break
+        end
+    end
+    local sources = {
+        npcs = npcs.list, objects = objects.list,
+        answered = npcsAnswered and objectsAnswered, capped = npcs.capped or objects.capped,
+    }
+    if not sources.answered then
+        noteReadFailed()
+        return sources
+    end
+    roomFor("sourcesByItem", "sourcesCount", ns.QUEST_BRIDGE_CACHE_CAPACITY)
+    state.sourcesByItem[itemId] = sources
+    state.sourcesCount = state.sourcesCount + 1
+    return sources
+end
+
 function QuestieDBBridge.Inspect()
     local kind, detail = resolveState()
     return {
@@ -873,6 +1309,11 @@ function QuestieDBBridge.Inspect()
         cachedQuests = state.factsCount,
         cachedTargets = state.claimsCount,
         cachedRoles = state.rolesCount,
+        cachedPlaces = state.placesCount,
+        cachedNpcAreas = state.npcAreasCount,
+        cachedObjectAreas = state.objectAreasCount,
+        cachedItemSources = state.sourcesCount,
+        cachedInstances = state.instancesCount,
         -- Patch 02 section 4.4: who asked and did not get it, as a copy.
         unmetConsumers = (function()
             local copy = {}
@@ -893,6 +1334,11 @@ function QuestieDBBridge.Reset()
     state.factsByQuest, state.factsCount = {}, 0
     state.claimsByQuest, state.claimsCount = {}, 0
     state.rolesByNpc, state.rolesCount = {}, 0
+    state.placesByQuest, state.placesCount = {}, 0
+    state.areasByNpc, state.npcAreasCount = {}, 0
+    state.areasByObject, state.objectAreasCount = {}, 0
+    state.sourcesByItem, state.sourcesCount = {}, 0
+    state.areasByInstance, state.instancesCount = {}, 0
     -- Audit finding 9: a session that resets the provider starts with no consumers.
     state.unmetConsumers = {}
     state.reads, state.hits = 0, 0

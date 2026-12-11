@@ -451,8 +451,9 @@ class RealExportTests(unittest.TestCase):
         # 139-140: 134 - 7 + 2 (Patch 04 section 7). Its revision 2 added four, 141-144, so
         # that each check verifies its whole statement (Patch 04 section 7, audit finding 2).
         # Phase 25 added eleven, premises 145-155 (Phase 25 section 9). Phase 26 added two,
-        # premises 156 and 157 (Phase 26 section 7).
-        self.assertEqual(len(register), 146)
+        # premises 156 and 157 (Phase 26 section 7). Phase 27 added nineteen, premises 158-176
+        # (Phase 27 section 10).
+        self.assertEqual(len(register), 165)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -711,6 +712,29 @@ class RealExportTests(unittest.TestCase):
             self.assertIn(check["file"], current.load_set.files)
             text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
             self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t36_the_phase27_premises_hold_on_the_current_export(self):
+        # Architecture/20261210-Phase27.md section 10. As T34: what keeps Blizzard's tracker empty
+        # for the quest list (158-161, 175, 176) and the reads the list relies on. Each Pattern must
+        # match exactly once, in a file that loads; the Callers check finds the six watch adders.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        phase27 = ("TRACKER-HIDES-WHEN-EMPTY", "QUEST-WATCH-ADDERS", "AUTO-WATCH-TRACKER-NEEDS-CVAR",
+                   "AUTO-WATCH-MAP-NEEDS-CVAR", "QUEST-TEXT-BY-INDEX", "COMPLETION-TEXT-BY-INDEX",
+                   "PROGRESS-BAR-PERCENT", "QUEST-TITLE-PREFIX-CAMELOT", "QUEST-DIFFICULTY-COLOUR-SOURCE",
+                   "DIFFICULTY-COLOUR-IS-QUEST-COLOURS", "CAMELOT-NO-TRACKER-TIMER", "COLLAPSED-HEADERS-HIDE-QUESTS",
+                   "INSTANCE-ID-EIGHTH", "QUEST-INFO-FIELDS", "QUEST-TAG-NAME", "OBJECTIVE-COUNTS",
+                   "STANDARD-FONT-FRIZ", "DPAD-UP-NEEDS-SHOWN-TRACKER", "HEADER-UNTRACK-ALL")
+        self.assertEqual(len(phase27), 19)
+        for premise_id in phase27:
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if check["kind"] == "Pattern":
+                self.assertIn(check["file"], current.load_set.files)
+                text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+                self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
 
     def test_t15_every_file_in_running_stacks_is_in_the_load_set(self):
         loaded = {name.lower() for name in load_set.resolve_load_set(paths.EXPORT).files}
