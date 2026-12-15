@@ -54,6 +54,11 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Settings Window
 
+| Boxes beside the bags | Settings window: General tab |
+| :---: | :---: |
+| ![Options button, skills window, threat role switch and auction scan box beside the bags](Images/menu_bar.png) | ![Settings window on the General tab](Images/settings_window_general.png) |
+| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), and the auction scan box.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, and a Defaults button for the tab.* |
+
 - **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
   Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. There is one tab per group: General, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. Each lists its features' switches, each feature's options indented under its switch, and every description in grey under its label. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
   - **Colours:** click a colour's swatch for red, green and blue sliders from 0 to 255 and a hex box, which takes `ff4040` or `#FF4040`. Enter applies the hex; Esc puts the stored colour back.
@@ -61,17 +66,16 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Defaults:** each tab's **Defaults** button asks for a second click within four seconds, then puts that tab's settings back.
   - **Position:** drag the title bar, and the window opens where you left it. `/pa options reset` centres it again, on the General tab.
   - **Mouse only, and no Esc:** the controller's cursor never reaches the window or the Options button, on purpose (see [Tried and Not Possible](#tried-and-not-possible)). Esc does not close it, because that needs an entry in Blizzard's `UISpecialFrames`, which rule 2 forbids; its **x** button and `/pa options` close it. `/pa set settingsWindow showLauncher false` hides the Options button.
-  - The settings screenshots below show the Options pages from before [Patch 04](Architecture/20261205-Patch04.md). The window's tab of the same name holds the same settings.
 
 ### Combat
 
-| Damage breakdown after a fight | Five-second rule and damage breakdown settings |
+| Five-second rule indicator | Damage breakdown after a fight |
 | :---: | :---: |
-| ![Damage breakdown](Images/damage_breakdown_window.png) | ![Combat settings: five-second rule and damage breakdown](Images/combat_settings_fsr_damage_breakdown.png) |
-| *Ten seconds at 29 DPS: each spell's DPS and share, and a "+2" row for the two spells past the row limit. The shares add up to 100%.* | *The five-second rule's line and regen ticks; the damage breakdown's whole-session switch, rows, placement, and hiding in combat.* |
-| **Threat panel settings** | **Upkeep settings** |
-| ![Combat settings: threat panel](Images/combat_settings_threat_panel.png) | ![Combat settings: Upkeep](Images/combat_settings_upkeep.png) |
-| *Rows, width, placement, the level and elite tag, and the target mark.* | *The warning window, the short-buff rule, weapon enchants, ammo and shards, the low-supply toast, and placement beside the damage and threat panels.* |
+| ![Five-second rule indicator on the player mana bar](Images/mana_tick.png) | ![Damage breakdown](Images/damage_breakdown_window.png) |
+| *The white line sweeping from left to right across the mana bar over the five-second window until spirit regeneration resumes.* | *Ten seconds at 29 DPS: each spell's DPS and share, and a "+2" row for the two spells past the row limit. The shares add up to 100%.* |
+| **Five-second rule and damage breakdown settings** | **Threat panel and Upkeep settings** |
+| ![Combat settings: five-second rule and damage breakdown](Images/settings_window_combat_fsr_damage_breakdown.png) | ![Combat settings: threat panel and Upkeep](Images/settings_window_combat_threat_panel_upkeep.png) |
+| *The five-second rule's line and regen ticks; the damage breakdown's whole-session switch, rows, placement, and hiding in combat.* | *Threat panel rows, width, placement, the level and elite tag, and the target mark; Upkeep's warning window and short-buff rule.* |
 
 - **Five-Second Rule ([`Features/FiveSecondRule.lua`](Features/FiveSecondRule.lua)):**
   For mana users, a calibrated indicator sweeps across the player mana bar displaying the elapsed time until spirit-based mana regeneration resumes. A cast that spends mana restarts the sweep; a cast that costs no mana — a wand shot, Auto Shot, a potion — leaves the sweep alone. After the window, a gold line keeps WoW Classic's two-second regen rhythm until your next mana-costing cast or the end of the fight. It is a rhythm for the Classic habit, not the game's own ticks: mana stays masked from addons. Its own switch turns it off.
@@ -103,7 +107,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 | Nameplates settings | Colours, player names and rare alerts |
 | :---: | :---: |
-| ![Nameplates settings](Images/nameplate_settings_nameplates.png) | ![Nameplates settings: colours and rare alerts](Images/nameplate_settings_threat_colors_rare_alerts.png) |
+| ![Nameplates settings](Images/settings_window_nameplates.png) | ![Nameplates settings: colours and rare alerts](Images/settings_window_nameplates_colors_rare_alerts.png) |
 | *Colouring, bar height, name alignment, guild names, NPC roles, player name colours, and your target's colour.* | *The six threat colours, highest priority first; the two player name colours; rare alerts' sound and repeat time.* |
 
 - **Nameplate Threat Colors ([`Features/Nameplates.lua`](Features/Nameplates.lua)):**
@@ -144,12 +148,9 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Bags & Loot
 
-| Skills window | Tank / DPS / Auto switch |
+| Equipped skills and toasts settings | Toasts, tidy bags and sell junk settings |
 | :---: | :---: |
-| ![Skills window](Images/skills_window.png) | ![Tank, DPS and Auto switch](Images/nameplate_threat_mode_selector.png) |
-| *Professions, weapon skills and Defense, as rank / maximum.* | *Under the skills window. Auto is selected and shows what the game's tank test answers: DPS.* |
-| **Equipped skills and toasts settings** | **Toasts, tidy bags and sell junk settings** |
-| ![Bags & loot settings: equipped skills and toasts](Images/bags_and_loot_settings_equipped_skills.png) | ![Bags & loot settings: toasts, tidy bags and sell junk](Images/bags_and_loot_settings_toasts_tidy_bag_sell_junk.png) |
+| ![Bags & loot settings: equipped skills and toasts](Images/settings_window_bags_equipped_skills_toasts.png) | ![Bags & loot settings: toasts, tidy bags and sell junk](Images/settings_window_bags_toasts_tidy_sell_junk.png) |
 | *The skills window's width, placement and opacity, the switch's own checkbox, and which toasts show.* | *How long toasts stay and where, the time between bag tidies, and selling junk.* |
 
 - **Equipped Skills Panel ([`Features/EquippedSkills.lua`](Features/EquippedSkills.lua)):**
@@ -165,7 +166,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 | Consumables settings |
 | :---: |
-| ![Consumables settings](Images/consumables_settings_consumables.png) |
+| ![Consumables settings](Images/settings_window_consumables.png) |
 | *A switch per macro, conjured food and water first, and the Well Fed rule.* |
 
 - **Dynamic Consumable Macros ([`Features/ConsumableMacros.lua`](Features/ConsumableMacros.lua)):**
@@ -190,8 +191,11 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 | NPC tooltip | Quests settings |
 | :---: | :---: |
-| ![NPC tooltip listing an available quest](Images/Screenshot%202026-10-11%20223535.png) | ![Quests settings](Images/quests_settings_npc_tooltip_quest_markers.png) |
+| ![NPC tooltip listing an available quest](Images/Screenshot%202026-10-11%20223535.png) | ![Quests settings](Images/settings_window_quests_tooltips_markers.png) |
 | *An NPC's tooltip listing the quest it has for you, coloured by difficulty.* | *Tooltip quests; the quest markers' offsets and size, and whether they stay until the quest leaves your log.* |
+| **Quest list** | **Quest list settings** |
+| ![Quest list below the minimap](Images/quest_list.png) | ![Quests settings: quest list](Images/settings_window_quests_quest_list.png) |
+| *Sorted by level in difficulty colours, with "+" and Elite tags, the mark on quests Forever added, objective bars, and quests ready for turn-in.* | *Sorting, levels, difficulty colours, tags, the Forever mark, hover text, the dungeon rule, objective bars, background and header.* |
 
 - **Available Quests on NPC Tooltips ([`Features/NPCQuests.lua`](Features/NPCQuests.lua)):**
   Lists the quests an NPC offers you on its tooltip, coloured by difficulty. Quests already completed or in your log, and those your level does not allow, are left out. A quest Forever added carries the quest list's mark after its name (setting: *Mark quests new in Forever*). Queries [`Core/QuestieDBBridge.lua`](Core/QuestieDBBridge.lua) without requiring the full Questie addon to be running.
@@ -208,6 +212,11 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Setup, once:** disable Forever Quest Log if you have it. Type `/console autoQuestWatch 0`, so accepted quests are not tracked. In the quest log, open each header's menu and choose *Untrack All*. Blizzard's tracker is then empty, and hides itself. Track a quest when you want its gamepad actions, binding its quest item to the gamepad bar for instance, and untrack it after. Focusing a quest from its map pin tracks it too.
 
 ### Auction & Professions
+
+| Auction scan and item advice settings | Craft panel and gold window settings |
+| :---: | :---: |
+| ![Auction & professions settings: auction scan and item advice](Images/settings_window_auction_scan_item_advice.png) | ![Auction & professions settings: craft panel and gold window](Images/settings_window_auction_craft_panel_gold_window.png) |
+| *The scan box beside the bags; the tooltip's keep, vendor or auction line, scan price, professions, auction house cut, margin and price age limit.* | *The craft panel's placement and reagent zones; the gold window beside the auction house, listing threshold, unlearned recipes and placement.* |
 
 - **Item Advice on Tooltips ([`Features/ItemAdvice.lua`](Features/ItemAdvice.lua)):**
   Adds up to three lines to an item's tooltip. First the advice: **KEEP** when one of your characters still gets skill-ups from a known recipe that uses it; **AUCTION** when the auction price, less the auction house cut, beats the vendor price (by a margin you can set; none by default); otherwise **VENDOR**, with the reason, which names your margin when the margin is what decided it. Then the auction price from the last scan, with its listing count and age, and the professions that use the item, such as "Used in: Alchemy (3 known, 2 to learn)". The auction house cut is what the auction house takes from a sale: 5% of the sale price, which is the setting's default. The deposit for a listing comes back when the item sells, so the advice leaves it out; a margin covers listings that do not sell. Bound items are never advised for the auction house. Auction prices come from the auction scan below; until the first one, VENDOR reads "no auction scan yet".

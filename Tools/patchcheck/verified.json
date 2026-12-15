@@ -1,13 +1,13 @@
 {
- "acceptedAt": 1796919082.4417698,
+ "acceptedAt": 1797314877.1723778,
  "acceptedBy": "Accepted",
  "client": {
-  "binaryModifiedAt": 1796789586.7012587,
-  "build": "1.60.1.71346"
+  "binaryModifiedAt": 1797310130.7149622,
+  "build": "1.60.1.71427"
  },
  "exportDigest": "c611e1557c02af0553c555b79f2ba86cd1dcf6793c3175201719f9a3057c83a9",
- "exportedAt": 1796914153.8024173,
- "report": "2026-12-10-1.60.1.71346.md",
+ "exportedAt": 1797313816.7828703,
+ "report": "2026-12-14-1.60.1.71427.md",
  "surfaceDefinitions": {
   "C_CVar.GetCVar": [
    "Blizzard_APIDocumentationGenerated/CVarDocumentation.lua"
@@ -93,13 +93,28 @@
   "C_PaperDollInfo.GetInventorySlotInfoForInvSlot": [
    "Blizzard_APIDocumentationGenerated/PaperDollInfoDocumentation.lua"
   ],
+  "C_PlayerInfo.GetContentDifficultyQuestForPlayer": [
+   "Blizzard_APIDocumentationGenerated/PlayerInfoDocumentation.lua"
+  ],
   "C_PlayerInteractionManager.IsInteractingWithNpcOfType": [
    "Blizzard_APIDocumentationGenerated/PlayerInteractionManagerDocumentation.lua"
+  ],
+  "C_QuestLog.GetInfo": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
   ],
   "C_QuestLog.GetLogIndexForQuestID": [
    "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
   ],
+  "C_QuestLog.GetMaxNumQuestsCanAccept": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.GetNextWaypointText": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
   "C_QuestLog.GetNumQuestLogEntries": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.GetQuestDifficultyLevel": [
    "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
   ],
   "C_QuestLog.GetQuestIDForLogIndex": [
@@ -108,7 +123,25 @@
   "C_QuestLog.GetQuestObjectives": [
    "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
   ],
+  "C_QuestLog.GetQuestTagInfo": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.GetRequiredMoney": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.GetTimeAllowed": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.GetTitleForQuestID": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
   "C_QuestLog.IsComplete": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.IsEliteQuest": [
+   "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
+  ],
+  "C_QuestLog.IsFailed": [
    "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua"
   ],
   "C_QuestLog.IsQuestFlaggedCompleted": [
@@ -188,6 +221,9 @@
   ],
   "GetBuildInfo": [
    "Blizzard_APIDocumentationGenerated/BuildDocumentation.lua"
+  ],
+  "GetInstanceInfo": [
+   "Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua"
   ],
   "GetMoney": [
    "Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua"
@@ -330,6 +366,12 @@
   "SimpleFontStringAPI:GetJustifyH": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
+  "SimpleFontStringAPI:GetStringHeight": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
+  ],
+  "SimpleFontStringAPI:GetStringWidth": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
+  ],
   "SimpleFontStringAPI:GetText": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
@@ -346,6 +388,9 @@
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
   "SimpleFontStringAPI:SetJustifyV": [
+   "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
+  ],
+  "SimpleFontStringAPI:SetMaxLines": [
    "Blizzard_APIDocumentationGenerated/SimpleFontStringAPIDocumentation.lua"
   ],
   "SimpleFontStringAPI:SetText": [
@@ -510,6 +555,9 @@
   "SimpleScriptRegionAPI:Hide": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
+  "SimpleScriptRegionAPI:IsMouseOver": [
+   "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
+  ],
   "SimpleScriptRegionAPI:IsShown": [
    "Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua"
   ],
@@ -598,6 +646,9 @@
    "Blizzard_APIDocumentationGenerated/SimpleTextureBaseAPIDocumentation.lua"
   ],
   "SimpleTextureBaseAPI:SetDesaturated": [
+   "Blizzard_APIDocumentationGenerated/SimpleTextureBaseAPIDocumentation.lua"
+  ],
+  "SimpleTextureBaseAPI:SetGradient": [
    "Blizzard_APIDocumentationGenerated/SimpleTextureBaseAPIDocumentation.lua"
   ],
   "SimpleTextureBaseAPI:SetTexCoord": [
@@ -843,6 +894,9 @@
   "lua ContainerFrameCombinedBags": [
    "Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
   ],
+  "lua CreateColor": [
+   "Blizzard_SharedXMLBase/Color.lua"
+  ],
   "lua DEFAULT_CHAT_FRAME": [
    "Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
   ],
@@ -879,6 +933,9 @@
   "lua GetCVar": [
    "Blizzard_SharedXMLBase/CvarUtil.lua"
   ],
+  "lua GetDifficultyColor": [
+   "Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua"
+  ],
   "lua GetQuestDifficultyColor": [
    "Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua"
   ],
@@ -896,6 +953,9 @@
   ],
   "lua InsetFrameTemplate3": [
    "Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+  ],
+  "lua Item": [
+   "Blizzard_ObjectAPI/Mainline/Item.lua"
   ],
   "lua ItemRefTooltip": [
    "Blizzard_UIPanels_Game/Mainline/ItemRef.xml"
@@ -917,6 +977,9 @@
   ],
   "lua NumberFontNormal": [
    "Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+  ],
+  "lua Object": [
+   "middleclass/middleclass.lua"
   ],
   "lua PlayerFrame": [
    "Blizzard_UnitFrame/Mainline/PlayerFrame.xml"
@@ -1283,11 +1346,25 @@
    "Returns.slotTexture.Type": "\"fileID\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "C_PlayerInfo.GetContentDifficultyQuestForPlayer": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.difficulty.Nilable": "false",
+   "Returns.difficulty.Type": "\"RelativeContentDifficulty\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "C_PlayerInteractionManager.IsInteractingWithNpcOfType": {
    "Arguments.type.Nilable": "false",
    "Arguments.type.Type": "\"PlayerInteractionType\"",
    "Returns.interacting.Nilable": "false",
    "Returns.interacting.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_QuestLog.GetInfo": {
+   "Arguments.questLogIndex.Nilable": "false",
+   "Arguments.questLogIndex.Type": "\"luaIndex\"",
+   "Returns.info.Nilable": "true",
+   "Returns.info.Type": "\"QuestInfo\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "C_QuestLog.GetLogIndexForQuestID": {
@@ -1297,11 +1374,30 @@
    "Returns.questLogIndex.Type": "\"luaIndex\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "C_QuestLog.GetMaxNumQuestsCanAccept": {
+   "Returns.maxNumQuestsCanAccept.Nilable": "false",
+   "Returns.maxNumQuestsCanAccept.Type": "\"number\""
+  },
+  "C_QuestLog.GetNextWaypointText": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "MayReturnNothing": "true",
+   "Returns.waypointText.Nilable": "false",
+   "Returns.waypointText.Type": "\"string\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "C_QuestLog.GetNumQuestLogEntries": {
    "Returns.numQuests.Nilable": "false",
    "Returns.numQuests.Type": "\"number\"",
    "Returns.numShownEntries.Nilable": "false",
    "Returns.numShownEntries.Type": "\"number\""
+  },
+  "C_QuestLog.GetQuestDifficultyLevel": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.level.Nilable": "false",
+   "Returns.level.Type": "\"number\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "C_QuestLog.GetQuestIDForLogIndex": {
    "Arguments.questLogIndex.Nilable": "false",
@@ -1319,11 +1415,56 @@
    "Returns.objectives.Type": "\"table\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
+  "C_QuestLog.GetQuestTagInfo": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.info.Nilable": "true",
+   "Returns.info.Type": "\"QuestTagInfo\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_QuestLog.GetRequiredMoney": {
+   "Arguments.questID.Nilable": "true",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.requiredMoney.Nilable": "false",
+   "Returns.requiredMoney.Type": "\"number\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_QuestLog.GetTimeAllowed": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "MayReturnNothing": "true",
+   "Returns.elapsedTime.Nilable": "false",
+   "Returns.elapsedTime.Type": "\"number\"",
+   "Returns.totalTime.Nilable": "false",
+   "Returns.totalTime.Type": "\"number\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_QuestLog.GetTitleForQuestID": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.title.Nilable": "true",
+   "Returns.title.Type": "\"cstring\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
   "C_QuestLog.IsComplete": {
    "Arguments.questID.Nilable": "false",
    "Arguments.questID.Type": "\"number\"",
    "Returns.isComplete.Nilable": "false",
    "Returns.isComplete.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_QuestLog.IsEliteQuest": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.isEliteQuest.Nilable": "false",
+   "Returns.isEliteQuest.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "C_QuestLog.IsFailed": {
+   "Arguments.questID.Nilable": "false",
+   "Arguments.questID.Type": "\"number\"",
+   "Returns.isFailed.Nilable": "false",
+   "Returns.isFailed.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "C_QuestLog.IsQuestFlaggedCompleted": {
@@ -1540,6 +1681,31 @@
    "Returns.interfaceVersion.Type": "\"number\"",
    "Returns.localizedVersion.Nilable": "false",
    "Returns.localizedVersion.Type": "\"cstring\""
+  },
+  "GetInstanceInfo": {
+   "Returns.difficultyID.Nilable": "false",
+   "Returns.difficultyID.Type": "\"number\"",
+   "Returns.difficultyName.Nilable": "false",
+   "Returns.difficultyName.Type": "\"cstring\"",
+   "Returns.dynamicDifficulty.Nilable": "false",
+   "Returns.dynamicDifficulty.Type": "\"number\"",
+   "Returns.hasWorldTier.Default": "false",
+   "Returns.hasWorldTier.Nilable": "false",
+   "Returns.hasWorldTier.Type": "\"bool\"",
+   "Returns.instanceGroupSize.Nilable": "false",
+   "Returns.instanceGroupSize.Type": "\"number\"",
+   "Returns.instanceID.Nilable": "false",
+   "Returns.instanceID.Type": "\"number\"",
+   "Returns.instanceType.Nilable": "false",
+   "Returns.instanceType.Type": "\"cstring\"",
+   "Returns.isDynamic.Nilable": "true",
+   "Returns.isDynamic.Type": "\"bool\"",
+   "Returns.lfgDungeonID.Nilable": "true",
+   "Returns.lfgDungeonID.Type": "\"number\"",
+   "Returns.maxPlayers.Nilable": "false",
+   "Returns.maxPlayers.Type": "\"number\"",
+   "Returns.name.Nilable": "false",
+   "Returns.name.Type": "\"cstring\""
   },
   "GetMoney": {
    "Returns.result.Nilable": "false",
@@ -1823,6 +1989,16 @@
    "Returns.justifyH.Nilable": "false",
    "Returns.justifyH.Type": "\"JustifyHorizontal\""
   },
+  "SimpleFontStringAPI:GetStringHeight": {
+   "Returns.height.Nilable": "false",
+   "Returns.height.Type": "\"uiUnit\"",
+   "SecretWhenAnchoringSecret": "true"
+  },
+  "SimpleFontStringAPI:GetStringWidth": {
+   "Returns.width.Nilable": "false",
+   "Returns.width.Type": "\"uiUnit\"",
+   "SecretWhenAnchoringSecret": "true"
+  },
   "SimpleFontStringAPI:GetText": {
    "Returns.text.Nilable": "false",
    "Returns.text.Type": "\"cstring\"",
@@ -1860,6 +2036,11 @@
   "SimpleFontStringAPI:SetJustifyV": {
    "Arguments.justifyV.Nilable": "false",
    "Arguments.justifyV.Type": "\"JustifyVertical\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
+  },
+  "SimpleFontStringAPI:SetMaxLines": {
+   "Arguments.maxLines.Nilable": "false",
+   "Arguments.maxLines.Type": "\"number\"",
    "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleFontStringAPI:SetText": {
@@ -2264,6 +2445,25 @@
    "SecretWhenAnchoringSecret": "true"
   },
   "SimpleScriptRegionAPI:Hide": {},
+  "SimpleScriptRegionAPI:IsMouseOver": {
+   "Arguments.offsetBottom.Default": "0",
+   "Arguments.offsetBottom.Nilable": "false",
+   "Arguments.offsetBottom.Type": "\"uiUnit\"",
+   "Arguments.offsetLeft.Default": "0",
+   "Arguments.offsetLeft.Nilable": "false",
+   "Arguments.offsetLeft.Type": "\"uiUnit\"",
+   "Arguments.offsetRight.Default": "0",
+   "Arguments.offsetRight.Nilable": "false",
+   "Arguments.offsetRight.Type": "\"uiUnit\"",
+   "Arguments.offsetTop.Default": "0",
+   "Arguments.offsetTop.Nilable": "false",
+   "Arguments.offsetTop.Type": "\"uiUnit\"",
+   "ConstSecretAccessor": "true",
+   "Returns.isMouseOver.Nilable": "false",
+   "Returns.isMouseOver.Type": "\"bool\"",
+   "SecretArguments": "\"AllowedWhenUntainted\"",
+   "SecretWhenAnchoringSecret": "true"
+  },
   "SimpleScriptRegionAPI:IsShown": {
    "Returns.isShown.Nilable": "false",
    "Returns.isShown.Type": "\"bool\"",
@@ -2488,6 +2688,17 @@
    "Arguments.desaturated.Type": "\"bool\"",
    "SecretArguments": "\"AllowedWhenTainted\"",
    "SecretArgumentsAddAspect": "{ Enum.SecretAspect.Desaturation }"
+  },
+  "SimpleTextureBaseAPI:SetGradient": {
+   "Arguments.maxColor.Mixin": "\"ColorMixin\"",
+   "Arguments.maxColor.Nilable": "false",
+   "Arguments.maxColor.Type": "\"colorRGBA\"",
+   "Arguments.minColor.Mixin": "\"ColorMixin\"",
+   "Arguments.minColor.Nilable": "false",
+   "Arguments.minColor.Type": "\"colorRGBA\"",
+   "Arguments.orientation.Nilable": "false",
+   "Arguments.orientation.Type": "\"Orientation\"",
+   "SecretArguments": "\"AllowedWhenUntainted\""
   },
   "SimpleTextureBaseAPI:SetTexCoord": {
    "Arguments.bottom.Nilable": "false",
