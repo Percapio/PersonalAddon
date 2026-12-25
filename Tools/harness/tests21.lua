@@ -1067,8 +1067,8 @@ HARNESS.badTextures[AMMO_ICON] = nil
 clearToasts()
 
 local outcomes = ns.Toasts.PostSamples()
-check("X5 PostSamples returns Shown, Shown, Shown, Queued, Queued, Queued",
-    table.concat(outcomes, ", ") == "Shown, Shown, Shown, Queued, Queued, Queued", table.concat(outcomes, ", "))
+check("X5 PostSamples returns Shown, Shown, Shown, Queued, Queued, Queued, Queued",
+    table.concat(outcomes, ", ") == "Shown, Shown, Shown, Queued, Queued, Queued, Queued", table.concat(outcomes, ", "))
 clearToasts()
 clearToasts()
 

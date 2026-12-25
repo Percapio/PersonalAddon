@@ -159,9 +159,10 @@ else
     -- Phase 23 section 4.2: the auction scan box follows both as well.
     -- Phase 24 section 5.3: so does the Options button.
     -- Phase 26 section 4.2: and the gold window.
+    -- Phase 28 section 6.2: and the share box.
     check("registry holds one owner per subscription",
-        HARNESS.callbackCount("ContainerFrame.OpenBag") == 4
-        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 5,
+        HARNESS.callbackCount("ContainerFrame.OpenBag") == 5
+        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 6,
         HARNESS.callbackCount("ContainerFrame.CloseBag"))
 
     local panel = _G.PersonalAddonEquippedSkills
@@ -306,8 +307,8 @@ else
     slash("off equippedSkills")
     check("disable: no subscriptions", ns.Dispatch.SubscriptionCount("equippedSkills") == 0)
     check("disable: its callbacks released; the other features' kept",
-        HARNESS.callbackCount("ContainerFrame.OpenBag") == 3
-        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 4)
+        HARNESS.callbackCount("ContainerFrame.OpenBag") == 4
+        and HARNESS.callbackCount("ContainerFrame.CloseBag") == 5)
     check("disable: hidden, no poll", panel.shown == false and ns.EquippedSkills.Inspect().pollRunning == false)
     -- Enabling while the bag is open shows at once, in our own execution.
     slash("on equippedSkills")

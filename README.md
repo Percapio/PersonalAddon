@@ -57,7 +57,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | Boxes beside the bags | Settings window: General tab |
 | :---: | :---: |
 | ![Options button, skills window, threat role switch and auction scan box beside the bags](Images/menu_bar.png) | ![Settings window on the General tab](Images/settings_window_general.png) |
-| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), and the auction scan box.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, and a Defaults button for the tab.* |
+| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), and the auction scan box. In a party, the share box hangs under it.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, and a Defaults button for the tab.* |
 
 - **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
   Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. There is one tab per group: General, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. Each lists its features' switches, each feature's options indented under its switch, and every description in grey under its label. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
@@ -210,6 +210,15 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Read-only:** clicks pass through the list to the world. Over it the mouse wheel scrolls it instead of zooming the camera. Quests under a header collapsed in the quest log are counted, not listed.
   - **The look** (background, the gold line and gradient under the header, text size and outline, the bars' height, colour and empty part), the place and the size are on the Quests tab. *Show all windows for adjusting* shows sample quests in the list's place.
   - **Setup, once:** disable Forever Quest Log if you have it. Type `/console autoQuestWatch 0`, so accepted quests are not tracked. In the quest log, open each header's menu and choose *Untrack All*. Blizzard's tracker is then empty, and hides itself. Track a quest when you want its gamepad actions, binding its quest item to the gamepad bar for instance, and untrack it after. Focusing a quest from its map pin tracks it too.
+- **Quest Sharing ([`Features/QuestShare.lua`](Features/QuestShare.lua)):**
+  Offers the quests of a quest log zone to your party, one at a time, and says who took which. While you are in a party, a small box hangs under the auction scan box beside your open bags.
+  - **Share** lists your quest log's zones, the one you are in first, each with how many of its quests can be shared, then *All zones*. Click one, and its quests go out, at least a second apart. A zone you pick during a run joins it.
+  - **Stop** ends the run. It does not take back an offer already open on someone's screen.
+  - **While it runs,** the box reads "3 of 8", and "at most 1:45" while someone has an offer open: the longest the rest can take if nobody answers, not an estimate.
+  - **Nobody holds it up.** A quest nobody can take passes in about a second. An offer waits 20 seconds (a setting) for an answer, and then the next quest goes out. At the end, a quest someone was too busy, too far away, dead or slow for is offered once more, unless somebody declined it: every offer goes to the whole party.
+  - **At the end,** a toast (its own switch), and in chat a line per member: what they took, declined or left unanswered, and what they could not take, with the reason.
+  - **In a party only,** not alone or in a raid, **and outside dungeons and raids,** where the game hides the replies. A run goes on with the bags closed, and waits for a fight to end before the next quest.
+  - Quests under a header collapsed in the quest log are counted, not shared. Clicked with the mouse: the controller cannot reach it, by design. `/pa share` typed in chat does the same.
 
 ### Auction & Professions
 
@@ -248,13 +257,14 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa options`, `/pa options status`, `/pa options reset` | Opens or closes the settings window; `status` reports its tab, controls, skipped keys, pending changes, position and the Options button's anchor; `reset` centres it again on the General tab |
 | `/pa skills` | Dumps current skills panel layout and tracked values to chat |
 | `/pa role`, `/pa role tank\|dps\|auto` | Shows or sets whose threat colours the nameplates and threat panel use, stored per account, and whether the Tank / DPS / Auto box is showing; under Auto, also what the game's tank test answers |
-| `/pa toasts`, `/pa toasts test` | Summarizes toast metrics and the merchant visit in progress; emits one synthetic toast of each of the six kinds, merchant visit, rare and low supply included |
+| `/pa toasts`, `/pa toasts test` | Summarizes toast metrics and the merchant visit in progress; emits one synthetic toast of each of the seven kinds, merchant visit, rare, low supply and quests shared included |
 | `/pa upkeep`, `/pa upkeep test` | Reports what Upkeep shows and why: whether buffs and enchants could be read, the ammo and shard counts, the anchor, and its counters; `test` posts a sample low-supply toast |
 | `/pa rares`, `/pa rares test` | Reports the map reading, whether enemy nameplates are on, the rares announced this session, and the counters; `test` posts a sample rare toast and plays the sound |
 | `/pa bags`, `/pa vend` | Reports last container sort or vendor event, including skip reasons and what holds a sort back |
 | `/pa consumables` | Summarizes active consumable bindings and assignment diagnostics |
 | `/pa quests` | Displays QuestieDB bridge status, offered NPC quests, and marker targets, which features are waiting for QuestieDB, and whether the quest list's dungeon rule can use it |
 | `/pa questlist` | Reports the quest list: how many quests it lists of those in the log, and how many are under collapsed headers; the place, the instance's areas and the dungeon rule's state; each quest's level, colour source, tag, mark and verdict; and its counters |
+| `/pa share`, `/pa share <number\|zone>`, `/pa share all`, `/pa share stop` | Lists your quest log's zones, numbered, with how many quests can be shared from each, the last run's summary and the counters. With a number from that list, a zone's name or part of it, or `all`, shares those quests with your party; `stop` ends the run. Typed only: do not put it in a macro on a controller bar |
 | `/pa scan` | Scans the auction house now, as the scan box's button does; says why when it cannot |
 | `/pa prices`, `/pa prices <item>`, `/pa prices clear` | Reports the last auction scan, the scan's state and counters, or one item's stored price; `clear` empties the stored prices |
 | `/pa recipes`, `/pa recipes forget <number\|name>`, `/pa recipes clear` | Lists each character's professions and recipes, numbered; `forget` removes one character by its number or name, `clear` removes all |
@@ -317,6 +327,26 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 - **Mechanism:** No quest matched the instance, or QuestieDB is missing and only the quest log's headers were compared.
 - **Fix:** `/pa questlist` says which, with the instance's areas and each quest's verdict.
+
+### The Share Box Is Not There
+
+- **Mechanism:** The share box shows beside the open bags only while you are in a party: not alone, and not in a raid.
+- **Fix:** Join a party. If you are in one, check *Show the share box by the bags* on the settings window's Quests tab. `/pa share` says what is in the way.
+
+### Share Outside
+
+- **Mechanism:** In dungeons and raids, and during an encounter or a PvP match, the game hides the text of the replies from addons, so PersonalAddon could not tell a refusal from an offer still open.
+- **Fix:** Share before you go in. A run still going when you enter ends, and says so.
+
+### A Quest Is Missing from the Zone List
+
+- **Mechanism:** Its header is collapsed in the quest log, or the game does not let that quest be shared.
+- **Fix:** Expand the header in the quest log: the list counts the quests hidden that way. `/pa share` counts the ones that cannot be shared.
+
+### Someone Missed a Quest
+
+- **Mechanism:** They had another offer or window open, were too far away or dead, or did not click in time. The run offers it once more at the end, unless somebody declined it.
+- **Fix:** Share the zone again. Anyone who already has a quest, or has done it, gets a line in their chat instead of an offer.
 
 ### The Scan Button Stays Grey
 
@@ -384,6 +414,7 @@ To eliminate redundant execution overhead, PersonalAddon intentionally omits fea
 - Full window navigation using controller sticks and panel switching via `L2` / `R2`.
 - Quest acceptance, dialogue progression, and reward selection.
 - Automatic distance-based sorting of tracked quests upon zone transitions.
+- Sharing one quest with your group: **Share** in the quest log, and in the objective tracker's menu. Quest sharing does it for a whole zone, and says who could not take what.
 - Underlying combat damage meter infrastructure (which [`Features/DamageBreakdown.lua`](Features/DamageBreakdown.lua) reads directly).
 - Strafing and backpedaling in combat: **Options → Gamepad → Camera** → the combat face-movement angle. At 0 you always turn to face where the stick points; at 180 you never do, so you strafe and backpedal. The live default, 105, strafes but turns you around when you pull back. The backpedal threshold beside it sets how hard a pull turns you instead. PersonalAddon never changes these; they are yours to set.
 - A rarity icon on enemy nameplates: **Options → Nameplates → Rarity Icon**. Forever turned it on in build 1.60.1.70790, and PersonalAddon's rare/elite ring was retired for it ([`Architecture/20261104-Patch02.md`](Architecture/20261104-Patch02.md) §5).
@@ -413,6 +444,8 @@ Architectural decisions and experiments evaluated across development phases and 
 | Level-Sorted Quest Tracker | Re-ordering watches fires tracker updates synchronously inside the call, spreading taint into quest tracking. A list of our own sorts by level instead | [Phase 7](Architecture/20260926-Phase07.md) §6.4, [Phase 27](Architecture/20261210-Phase27.md) |
 | Clickable Quest Rows | Opening a quest's details or its map from addon code is a `ShowUIPanel` in our name (rule 3), the G1 path. The quest list is read-only | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
 | Quest Item Buttons | Secure action buttons, and out of the pad's reach by design. Blizzard's tracker binds a tracked quest's item to the gamepad bar | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
+| Quest Sharing in Dungeons | The text of a system message, which is what a reply to a shared quest is, is secret there, so a refusal cannot be told from an open offer: every quest would cost the full wait, and nothing could say why one was not taken | [Phase 28](Architecture/20261225-Phase28.md) §3.4, build 1.60.1.71619 |
+| Skipping Quests the Party Already Has | `C_QuestLog.IsUnitOnQuest` answered `false` for nine of eleven quests a party member was on. Each quest is offered, and the game's own reply says who has it | [Phase 28](Architecture/20261225-Phase28.md) §3.3, build 1.60.1.71619 |
 | Hiding Blizzard's Tracker | A write to a Blizzard frame beside the protected boss and arena frames, which D-pad up and HUD mode would still select. The game hides an empty tracker itself | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
 | Blizzard Native Loot Toasts | Blizzard loot alerts never trigger for normal inventory items in this UI mode; implemented via custom toast frames | [Phase 8](Architecture/20260927-Phase08.md) |
 | Raid Markers on Threat HUD | Client masks raid target markers from insecure addon inspection | [Phase 11](Architecture/20261005-Phase11.md), build 1.60.1.70235 |
@@ -473,7 +506,7 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 - [`Core/Log.lua`](Core/Log.lua) falls back to native `print()` only when chat frames are uninitialized.
 - Chat output routes through `AddMessage`, which enters Blizzard's message history and `FADEFRAMES` list.
 - The NPC quest tooltip block, the item tooltip lines and the craft panel's zone line execute inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua), [`Features/ItemAdvice.lua`](Features/ItemAdvice.lua), [`Features/CraftPanel.lua`](Features/CraftPanel.lua)).
-- The role switch's three buttons, the auction scan button, the Options button and the settings window's controls are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4).
+- The role switch's three buttons, the auction scan button, the share box's two buttons and its zone list, the Options button and the settings window's controls are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5).
 - Nameplate restyling post-hooks execute inside Blizzard's draw call to prevent single-frame color flickers; the bar height, the name's left alignment and the player name colour are re-asserted on the same hooks, and the name colour also on `CompactUnitFrame_UpdateName` ([`Features/Nameplates.lua`](Features/Nameplates.lua)).
 
 ### To Trace How Taint Reached a Refusal
@@ -511,7 +544,7 @@ python Tools/patchcheck/patch_check.py status
 
 ## Credits
 
-Inspired by architectural principles and features from Leatrix Plus, FiveSecondRule, Threat Plates, AutoPotion, and Forever Quest Log. None of Forever Quest Log's code or art is used.
+Inspired by architectural principles and features from Leatrix Plus, FiveSecondRule, Threat Plates, AutoPotion, Forever Quest Log, and SimplySharing, for the idea of sharing a zone's quests at once. None of Forever Quest Log's code or art is used, and none of SimplySharing's code is used.
 
 ---
 

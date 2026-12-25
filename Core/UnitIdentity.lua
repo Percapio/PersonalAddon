@@ -1,4 +1,9 @@
 -- Core/UnitIdentity.lua
+-- Who a unit is, in two readers: the NPC id behind it, and a character's full name.
+--
+-- FullNameFor, at the end, is the name as the game's own lines write it (Architecture/
+-- 20261225-Phase28.md section 7.2). The rest of this header is the other reader's.
+--
 -- The NPC id behind a unit, from its GUID (Architecture/20261021-Phase20.md section 9; read
 -- by position since Architecture/20261223-Patch06.md section 4).
 --
@@ -89,4 +94,36 @@ function UnitIdentity.NpcIdFor(unitToken)
         return READING.UNPARSED
     end
     return READING.RESOLVED, npcId
+end
+
+-- A character's first name and surname, joined by a space, as the game's own lines write them:
+-- on this client UnitName returns the surname where others return the realm (premise
+-- UNIT-NAME-SURNAME), and two characters can share the first (Phase 26 D18). Moved out of
+-- Features/RecipeIndex.lua, whose reader it was, when quest sharing became the second caller.
+--
+-- Returns a ClientRead reading: Withheld and the reason when either name is withheld, since half
+-- a name could be somebody else's; Absent for a unit with no first name, or an empty one, or
+-- still UNKNOWNOBJECT, the client's word for a unit it has no data for (premise
+-- UNIT-NAME-PLACEHOLDER), which is tested before anything is joined to it; otherwise Plain and
+-- the name, without a surname when that is absent or "".
+function UnitIdentity.FullNameFor(unitToken)
+    local firstKind, first = ClientRead.Call(_G.UnitName, "string", unitToken)
+    if firstKind == ClientRead.WITHHELD then
+        return firstKind, first
+    end
+    local surnameKind, surname = ClientRead.CallNth(_G.UnitName, 2, "string", unitToken)
+    if surnameKind == ClientRead.WITHHELD then
+        return surnameKind, surname
+    end
+    if firstKind ~= ClientRead.PLAIN or first == "" then
+        return ClientRead.ABSENT
+    end
+    local placeholderKind, placeholder = ClientRead.Classify(_G.UNKNOWNOBJECT, "string")
+    if placeholderKind == ClientRead.PLAIN and first == placeholder then
+        return ClientRead.ABSENT
+    end
+    if surnameKind == ClientRead.PLAIN and surname ~= "" then
+        return ClientRead.PLAIN, first .. " " .. surname
+    end
+    return ClientRead.PLAIN, first
 end

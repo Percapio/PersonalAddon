@@ -28,7 +28,7 @@ local ADDON_NAME, ns = ...
 local FEATURE_ID = "toasts"
 
 local format, pcall, type, tostring, tonumber = string.format, pcall, type, tostring, tonumber
-local concat, remove, floor, min = table.concat, table.remove, math.floor, math.min
+local remove, min = table.remove, math.min
 
 -- The container's strata, named because the preview has to put it back after
 -- raising it over Blizzard's Options window, which is HIGH too (section 3.1).
@@ -54,6 +54,8 @@ local KIND = {
     -- feature that posts it, so Toasts gains no setting.
     RARE_SPOTTED = "RareSpotted",
     SUPPLY_LOW = "SupplyLow",
+    -- Phase 28 section 8.3: posted by QuestShare, whose endToast switches it.
+    QUESTS_SHARED = "QuestsShared",
 }
 
 -- The kinds post accepts, for the whitelist below.
@@ -356,6 +358,13 @@ local function paint(toast, request)
         local red = ns.UPKEEP_RED
         toast.text:SetTextColor(red[1], red[2], red[3])
         toast.iconBorder:SetVertexColor(red[1], red[2], red[3])
+    elseif request.kind == KIND.QUESTS_SHARED then
+        -- Phase 28 section 8.3: how a run of shared quests ended. Chat says who took which.
+        toast.label:SetText(request.stopped and "Sharing stopped" or "Quests shared")
+        setIcon(toast.icon, ns.QUEST_MARKER_TEXTURE, QUESTION_ICON)
+        local taken, sent = tonumber(request.taken) or 0, tonumber(request.sent) or 0
+        toast.text:SetText(format("%s of %d taken", taken > 0 and tostring(taken) or "None", sent))
+        toast.text:SetTextColor(1, 1, 1)
     end
 end
 
@@ -892,68 +901,11 @@ local function registerPreview()
 end
 
 -- Loot patterns (section 6.3) -----------------------------------------------------
+--
+-- The builder is Core/ClientFormat.lua since quest sharing became its second caller
+-- (Architecture/20261225-Phase28.md section 7.1).
 
-local MAGIC = "^$()%.[]*+-?"
-
-local function escapeChar(char)
-    if MAGIC:find(char, 1, true) then
-        return "%" .. char
-    end
-    return char
-end
-
--- Converts one client format string into a Lua pattern. Returns the pattern and the
--- argument index of each capture, in capture order, so a locale that reorders its
--- arguments with %1$s still maps each capture to its meaning. Returns nil for a
--- placeholder this does not handle.
-local function formatToPattern(formatString, anchored)
-    local parts, order = {}, {}
-    if anchored then
-        parts[1] = "^"
-    end
-    local position, length, nextArgument = 1, #formatString, 1
-    while position <= length do
-        local char = formatString:sub(position, position)
-        if char ~= "%" then
-            parts[#parts + 1] = escapeChar(char)
-            position = position + 1
-        else
-            local rest = formatString:sub(position + 1)
-            local index, specifier = rest:match("^(%d+)%$([sd])")
-            local consumed
-            if index then
-                consumed = #index + 2
-                index = tonumber(index)
-            else
-                specifier = rest:match("^([sd])")
-                if specifier then
-                    consumed = 1
-                    index = nextArgument
-                    nextArgument = nextArgument + 1
-                elseif rest:sub(1, 1) == "%" then
-                    specifier = "%"
-                    consumed = 1
-                else
-                    return nil
-                end
-            end
-            if specifier == "s" then
-                parts[#parts + 1] = "(.+)"
-                order[#order + 1] = index
-            elseif specifier == "d" then
-                parts[#parts + 1] = "(%d+)"
-                order[#order + 1] = index
-            else
-                parts[#parts + 1] = "%%"
-            end
-            position = position + 1 + consumed
-        end
-    end
-    if anchored then
-        parts[#parts + 1] = "$"
-    end
-    return { pattern = concat(parts), order = order }
-end
+local extract = ns.ClientFormat.Extract
 
 local PATTERN_SOURCES = {
     { key = "itemSelfMultiple", global = "LOOT_ITEM_SELF_MULTIPLE", anchored = true },
@@ -974,25 +926,13 @@ local function buildLootPatterns()
         if not isPlain(formatString, "string") then
             return nil, source.global
         end
-        local entry = formatToPattern(formatString, source.anchored)
+        local entry = ns.ClientFormat.Compile(formatString, source.anchored)
         if not entry then
             return nil, source.global
         end
         patterns[source.key] = entry
     end
     return patterns
-end
-
-local function extract(text, entry)
-    local captures = { text:match(entry.pattern) }
-    if #captures == 0 then
-        return nil
-    end
-    local arguments = {}
-    for index = 1, #entry.order do
-        arguments[entry.order[index]] = captures[index]
-    end
-    return arguments
 end
 
 local function coinAmount(coins, patterns)
@@ -1430,8 +1370,8 @@ ns.Toasts = {
     OUTCOME = OUTCOME,
     Post = post,
 
-    -- One of each kind, for placing the toasts and checking the art. Six kinds since
-    -- Phase 21: at the default maximumVisible of 3 the last three queue and appear as
+    -- One of each kind, for placing the toasts and checking the art. Seven kinds since
+    -- Phase 28: at the default maximumVisible of 3 the last four queue and appear as
     -- the first ones fade (Phase 20 audit finding 11). The junk sample is posted past
     -- the merchant visit's hold, so a test run at a merchant leaves the real visit
     -- alone (Phase 20 audit finding 10).
@@ -1456,6 +1396,9 @@ ns.Toasts = {
         }, false)
         outcomes[#outcomes + 1] = postRequest({
             kind = KIND.SUPPLY_LOW, supply = "Ammo", count = 45, icon = QUESTION_ICON,
+        }, false)
+        outcomes[#outcomes + 1] = postRequest({
+            kind = KIND.QUESTS_SHARED, taken = 3, sent = 8, stopped = false,
         }, false)
         return outcomes
     end,

@@ -121,8 +121,8 @@ for key, value in pairs(DEFAULTS) do
     state.settings[key] = value
 end
 
-local function bump(name)
-    ns.Diagnostics.Bump(state.counters, name)
+local function bump(name, amount)
+    ns.Diagnostics.Bump(state.counters, name, amount)
 end
 
 local function clientString(name, fallback)
@@ -362,45 +362,34 @@ local function readCapacity(api)
 end
 
 -- Every quest the log enumerates, in log order (section 4.1). Nil when the count does not read:
--- the caller keeps its last snapshot.
+-- the caller keeps its last snapshot. The walk itself is Core/QuestLog.lua since quest sharing
+-- became its second caller (Architecture/20261225-Phase28.md section 7.3).
 local function readLog(now)
     local api = _G.C_QuestLog
-    local countKind, entriesShown, inLog = ClientRead.CallMany(api and api.GetNumQuestLogEntries, 2, "number")
-    if countKind ~= PLAIN then
+    local entries = {}
+    local tally = ns.QuestLog.Walk(function(questAt)
+        if #entries >= ns.QUEST_LIST_ROW_CAPACITY then
+            bump("rowsCapped")
+            return
+        end
+        entries[#entries + 1] = readEntry(api, questAt.info, questAt.logIndex, questAt.header, questAt.questId, now)
+    end)
+    if not tally then
         bump("logUnreadable")
         return nil
     end
-    local entries, seen, header = {}, 0, nil
-    local last = min(entriesShown, ns.QUEST_LOG_INDEX_MAXIMUM)
-    for index = 1, last do
-        local infoKind, info = ClientRead.Call(api.GetInfo, "table", index)
-        if infoKind ~= PLAIN then
-            seen = seen + 1
-            bump("entriesUnreadable")
-        elseif flagTrue(info, "isHeader") then
-            local titleKind, title = ClientRead.Field(info, "title", "string")
-            header = titleKind == PLAIN and title or nil
-        else
-            seen = seen + 1
-            if flagTrue(info, "isHidden") or flagTrue(info, "isTask") or flagTrue(info, "isBounty") then
-                bump("entriesSkipped")
-            else
-                local idKind, questId = ClientRead.Field(info, "questID", "number")
-                if idKind ~= PLAIN or questId <= 0 then
-                    bump("entriesUnreadable")
-                elseif #entries >= ns.QUEST_LIST_ROW_CAPACITY then
-                    bump("rowsCapped")
-                else
-                    entries[#entries + 1] = readEntry(api, info, index, header, questId, now)
-                end
-            end
-        end
+    if tally.unreadable > 0 then
+        bump("entriesUnreadable", tally.unreadable)
     end
-    local collapsedUnseen = max(0, inLog - seen)
-    if collapsedUnseen > 0 then
+    if tally.skipped > 0 then
+        bump("entriesSkipped", tally.skipped)
+    end
+    if tally.collapsed > 0 then
         bump("collapsedSeen")
     end
-    return { entries = entries, inLog = inLog, capacity = readCapacity(api), collapsedUnseen = collapsedUnseen }
+    return {
+        entries = entries, inLog = tally.inLog, capacity = readCapacity(api), collapsedUnseen = tally.collapsed,
+    }
 end
 
 -- Ascending level; an entry without one after every entry with one; ties in log order. Pure.

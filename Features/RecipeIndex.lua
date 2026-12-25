@@ -156,23 +156,17 @@ local function readRecipeIds()
     return list
 end
 
--- The character's name as the game shows it: on this client a first name and a surname, which
--- UnitName returns where others return the realm (premise UNIT-NAME-SURNAME). Characters can
--- share the first (Phase 26 D18).
+-- The character's name as the game shows it, first name and surname: Core/UnitIdentity.lua's
+-- FullNameFor since quest sharing reads party members' the same way (Architecture/20261225-
+-- Phase28.md section 7.2). Characters can share the first (Phase 26 D18).
 --
--- UnitName is SecretWhenUnitNameIdentityRestricted: any read may come back other than Plain, and
--- the store then keeps what it had (audit finding 9a).
+-- Any read may come back other than Plain, and the store then keeps what it had (audit finding 9a).
+-- That includes the client's "Unknown", which it answers before a unit's data has loaded.
 --
 -- No realm is read: on Forever GetRealmName answers "", and the surname already tells characters
 -- apart (Architecture/20261223-Patch06.md D1).
 local function readIdentity()
-    local nameKind, name = ClientRead.Call(_G.UnitName, "string", "player")
-    local surnameKind, surname = ClientRead.CallNth(_G.UnitName, 2, "string", "player")
-    if surnameKind == ClientRead.WITHHELD then
-        nameKind = surnameKind
-    elseif nameKind == PLAIN and surnameKind == PLAIN and surname ~= "" then
-        name = name .. " " .. surname
-    end
+    local nameKind, name = ns.UnitIdentity.FullNameFor("player")
     return { nameKind = nameKind, name = name }
 end
 

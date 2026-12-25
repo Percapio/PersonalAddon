@@ -444,7 +444,7 @@ check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex 
 id = "GUILD-LABEL-FONT-TEMPLATE"
 statement = "The font the nameplate guild label inherits is still defined"
 source = "Phase 18 section 2"
-consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either. Re-read Phase 15 section 3 and Phase 18 section 2 (Features/Nameplates.lua)"
+consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box and its zone list have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2 and Phase 28 section 6.1 (Features/Nameplates.lua, Features/QuestShare.lua)"
 check = { kind = "Defined", name = "GameFontHighlightSmall" }
 
 [[premise]]
@@ -816,21 +816,21 @@ check = { kind = "FlagAbsent", entry = "UnitFactionGroup", flag = "SecretWhenUni
 id = "UNIT-AFFECTING-COMBAT-READABLE"
 statement = "Whether the player is in combat is never secret"
 source = "Patch 03 section 4.3"
-consequence = "Every window ends with ticksSkippedCombatUnread and no tick line is ever drawn; the five-second window is unaffected (Features/FiveSecondRule.lua)"
+consequence = "Every window ends with ticksSkippedCombatUnread and no tick line is ever drawn; the five-second window is unaffected. A run of shared quests stops holding for a fight, and counts combatUnread. Re-read Phase 28 section 4.5 (Features/FiveSecondRule.lua, Features/QuestShare.lua)"
 check = { kind = "FlagAbsent", entry = "UnitAffectingCombat", flag = "SecretReturns" }
 
 [[premise]]
 id = "PAD-NAV-PANEL-DESCENDANTS-ONLY"
 statement = "The pad cursor collects buttons only from the tracked panel's descendants and its extra panels"
 source = "Patch 03 section 6.3, GAPBugs01 section 2.9"
-consequence = "The Tank/DPS box's buttons, the scan button, the Options button and the settings window's controls may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice and showLauncher off, and re-read Patch 03 section 6.3 and Phase 24 section 5.4 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua)"
+consequence = "The Tank/DPS box's buttons, the scan button, the Options button, the settings window's controls, and the share box's buttons and zone rows may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice, showLauncher and showShareBox off, and re-read Patch 03 section 6.3, Phase 24 section 5.4 and Phase 28 section 6.5 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSmartNavigation/Utility.lua", regex = 'function Utility\.FindButtons\(inFrame, extraPanels, includeInFrame\)[\s\S]{0,1600}?local children = \{ frame:GetChildren\(\) \};[\s\S]{0,700}?FindButtons\(inFrame, buttonsFound\);\s*if extraPanels then\s*for _, panel in pairs\(extraPanels\) do\s*FindButtons\(panel, buttonsFound\);', expect = "Present" }
 
 [[premise]]
 id = "PAD-MOUSE-FOCUS-MANAGED-ONLY"
 statement = "A mouse click moves pad focus only to a frame the Gamepad UI is managing"
 source = "Patch 03 section 6.3"
-consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button or the settings window may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3 and Phase 24 section 5.4 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua)"
+consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button, the settings window, the share box or its zone list may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3, Phase 24 section 5.4 and Phase 28 section 6.5 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSharedUtility/FrameControlsManager.lua", regex = 'function GamepadFrameControlsManagerMixin:FocusFrame\(frame\)\s*local index = ArrayIndexOf\(self\.shownFrames, frame\);\s*if \(index == 0\) then\s*return false;', expect = "Present" }
 
 [[premise]]
@@ -1130,7 +1130,7 @@ check = { kind = "Pattern", file = "Blizzard_AuctionHouseUI/Shared/Blizzard_Auct
 id = "UNIT-NAME-SURNAME"
 statement = "On Camelot, UnitName returns a unit's name and then its surname, where other clients return the realm"
 source = "Phase 26 D18"
-consequence = "The recipe index joins something else to a character's name, or stores the first name alone, which characters can share. Re-read D18 (Features/RecipeIndex.lua, Features/GoldWindow.lua)"
+consequence = "The recipe index joins something else to a character's name, or stores the first name alone, which characters can share; and a shared quest's replies match no member, so every quest waits 3 seconds and reads as no reply. Re-read D18 and Phase 28 section 7.2 (Core/UnitIdentity.lua, Features/RecipeIndex.lua, Features/GoldWindow.lua, Features/QuestShare.lua)"
 check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Camelot/NameUtil.lua", regex = 'function NameUtil\.FormatUnitNameForDisplay\(unit\)\s*\n\s*local name, surname = UnitName\(unit\);', expect = "Present" }
 
 # Phase 27 (Architecture/20261210-Phase27.md section 10). Premises 158-176: what keeps Blizzard's
@@ -1217,7 +1217,7 @@ check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Camelot/Blizzard_Q
 id = "COLLAPSED-HEADERS-HIDE-QUESTS"
 statement = "The game's own quest search expands collapsed headers before it reads the log"
 source = "Phase 27 D16"
-consequence = "Collapsed quests may now enumerate, and the collapsed line stays at 0, which is harmless. Re-read D16 and the README (Features/QuestList.lua)"
+consequence = "Collapsed quests may now enumerate, and the collapsed line of the quest list and of the share box's zone list stays at 0, which is harmless. Re-read D16, Phase 28 section 7.3 and the README (Core/QuestLog.lua, Features/QuestList.lua, Features/QuestShare.lua)"
 check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua", regex = 'function QuestSearcher:SaveHeaderStates\(\)[\s\S]{0,400}?if info\.isCollapsed then\s*\n\s*ExpandQuestHeader\(info\.questLogIndex\);', expect = "Present" }
 
 [[premise]]
@@ -1231,7 +1231,7 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InstanceD
 id = "QUEST-INFO-FIELDS"
 statement = "A quest log entry carries its title, quest id, and its header, task, bounty, hidden and auto-complete flags"
 source = "Phase 27 section 4.1"
-consequence = "Entries, headers or skipped kinds are not told apart. Re-read section 4.1 (Features/QuestList.lua)"
+consequence = "Entries, headers or skipped kinds are not told apart, in the quest list and in the zones quests are shared from. Re-read section 4.1 and Phase 28 section 7.3 (Core/QuestLog.lua, Features/QuestList.lua, Features/QuestShare.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua", regex = 'Name = "QuestInfo",\s*\n\s*Type = "Structure",\s*\n\s*Fields =\s*\n\s*\{\s*\n\s*\{ Name = "title", Type = "string", Nilable = false \},\s*\n\s*\{ Name = "questLogIndex"[^\n]*\n\s*\{ Name = "questID", Type = "number", Nilable = false \},[\s\S]{0,900}?\{ Name = "isHeader", Type = "bool", Nilable = false \},[\s\S]{0,300}?\{ Name = "isTask", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "isBounty", Type = "bool", Nilable = false \},[\s\S]{0,400}?\{ Name = "isHidden", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "isAutoComplete", Type = "bool", Nilable = false \}', expect = "Present" }
 
 [[premise]]
@@ -1268,3 +1268,48 @@ statement = "A quest log header's menu offers Untrack All"
 source = "Phase 27 section 3.2"
 consequence = "The setup's third step names a menu item that is gone. Re-read section 3 and the README's setup (Features/QuestList.lua, README)"
 check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua", regex = 'rootDescription:CreateButton\(QUEST_LOG_UNTRACK_ALL, function\(\)', expect = "Present" }
+
+# Phase 28 (Architecture/20261225-Phase28.md section 10). Premises 177-182: how the game shares a
+# quest, when it hides the replies, who else raises a system message, and a unit with no name yet.
+
+[[premise]]
+id = "QUEST-PUSH-BY-INDEX"
+statement = "The game's own Share hands QuestLogPushQuest a quest log index, and nothing else"
+source = "Phase 28 section 4.3"
+consequence = "A push may share another quest than the one meant. Re-read section 4.3 (Features/QuestShare.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua", regex = 'function QuestUtil\.ShareQuest\(questID\)\s*\n\s*local questLogIndex = C_QuestLog\.GetLogIndexForQuestID\(questID\);\s*\n\s*QuestLogPushQuest\(questLogIndex\);', expect = "Present" }
+
+[[premise]]
+id = "QUEST-SHARE-GATE"
+statement = "The game enables its Share only for a pushable quest that no quest session disables, in a group"
+source = "Phase 28 section 4.1"
+consequence = "The game's gate has changed, and ours may offer what it refuses, or the reverse. Re-read section 4.1 (Features/QuestShare.lua)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua", regex = 'local isQuestDisabled = C_QuestLog\.IsQuestDisabledForSession\(questID\);[\s\S]{0,1600}?local enableShare = not isQuestDisabled and C_QuestLog\.IsPushableQuest\(questID\) and IsInGroup\(\);', expect = "Present" }
+
+[[premise]]
+id = "SYSTEM-TEXT-LOCKDOWN"
+statement = "A system message's text is secret while chat is locked down"
+source = "Phase 28 section 3.4, D4"
+consequence = "Good news: a shared quest's replies may be readable inside dungeons, which would lift D4 and S12. Re-read section 3.4 and the README's \"Quest Sharing in Dungeons\" row (Features/QuestShare.lua, README)"
+check = { kind = "FlagEquals", entry = "event CHAT_MSG_SYSTEM", flag = "SecretInChatMessagingLockdown", value = "true" }
+
+[[premise]]
+id = "CHAT-LOCKDOWN-COVERS-DUNGEONS"
+statement = "Chat is locked down in dungeons and raids"
+source = "Phase 28 section 3.4, D4"
+consequence = "Good news: a shared quest's replies may be readable inside dungeons, which would lift D4 and S12. Re-read section 3.4 and the README's \"Quest Sharing in Dungeons\" row (Features/QuestShare.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SecretPredicatesDocumentation.lua", regex = 'Name = "SecretInChatMessagingLockdown",[\s\S]{0,80}?Documentation = \{ "[^"\n]*communication-restricted map such as a dungeon or raid\." \}', expect = "Present" }
+
+[[premise]]
+id = "SYSTEM-MESSAGE-SOLE-RAISER"
+statement = "Blizzard's Lua raises a system message itself in one place, /ignore on a Battle.net friend"
+source = "Phase 28 section 5"
+consequence = "Another Blizzard path runs the quest sharing handler inside its call. Re-read section 5 (Features/QuestShare.lua)"
+check = { kind = "Callers", name = "SendSystemMessage", files = ["Blizzard_ChatFrameBase/Shared/SlashCommands.lua"], count = 1 }
+
+[[premise]]
+id = "UNIT-NAME-PLACEHOLDER"
+statement = "UnitName can answer UNKNOWNOBJECT for a unit, and Blizzard's raid window treats that as no name"
+source = "Phase 28 section 7.2"
+consequence = "A party member whose name has not loaded is named something else, and a run of shared quests takes it for a member who then leaves. Re-read section 7.2 (Core/UnitIdentity.lua, Features/QuestShare.lua)"
+check = { kind = "Pattern", file = "Blizzard_RaidUI/Mainline/Blizzard_RaidUI.lua", regex = 'local unitName = UnitName\(unit\);\s*\n\s*if \( unitName and unitName ~= UNKNOWNOBJECT \) then', expect = "Present" }

@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.17.1-patch06"
+ns.VERSION = "1.18.0-phase28"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -746,3 +746,70 @@ ns.QUEST_ORIGIN_TOOLTIP_MARK_SIZE = 12
 -- The list's preview window, in a group of its own (section 6.6).
 ns.PREVIEW_PANEL.QUEST_LIST = "QuestList"
 ns.PREVIEW_GROUP.QUEST_LIST = "QuestList"
+
+-- Phase 28: sharing quests by zone (Architecture/20261225-Phase28.md section 8.1) ------------
+
+-- The run's rhythm. A second between pushes: 0.75 was answered eight times in a row. Three
+-- seconds for a member's first reply: the slowest of 32 took 0.39 (section 3.1). The wait for
+-- an answer to an offer is a setting, answerSeconds.
+ns.QUEST_SHARE_TICK_SECONDS = 0.25
+ns.QUEST_SHARE_SPACING_SECONDS = 1
+ns.QUEST_SHARE_REPLY_SECONDS = 3
+-- party1 to party4: everyone in a party but the player.
+ns.QUEST_SHARE_PARTY_SLOTS = 4
+-- System messages waiting for the next tick. A push draws one line a member.
+ns.QUEST_SHARE_INBOX_CAPACITY = 40
+
+-- The client's result strings and what each says about a push (section 4.4), in the order they
+-- are tried. Every one the build has for the sharer: 23 that name one player, then 5 that name
+-- nobody (whole). The 18 a quest's recipient sees are not here. Names of strings, never their
+-- text, so any locale works.
+ns.QUEST_SHARE_REPLIES = {
+    { global = "ERR_QUEST_PUSH_SUCCESS_S", effect = "Offered" },
+    { global = "ERR_QUEST_PUSH_ACCEPTED_S", effect = "Took" },
+    { global = "ERR_QUEST_PUSH_DECLINED_S", effect = "Declined" },
+    { global = "ERR_QUEST_PUSH_ONQUEST_S", effect = "HasIt" },
+    { global = "ERR_QUEST_PUSH_ALREADY_DONE_S", effect = "DidIt" },
+    { global = "ERR_QUEST_PUSH_BUSY_S", effect = "Later", reason = "Busy" },
+    { global = "ERR_QUEST_PUSH_DEAD_S", effect = "Later", reason = "Dead" },
+    { global = "ERR_QUEST_PUSH_TOO_FAR_S", effect = "Later", reason = "TooFar" },
+    { global = "ERR_QUEST_PUSH_LOW_LEVEL_S", effect = "Cannot", reason = "LowLevel" },
+    { global = "ERR_QUEST_PUSH_HIGH_LEVEL_S", effect = "Cannot", reason = "HighLevel" },
+    { global = "ERR_QUEST_PUSH_PREREQUISITE_S", effect = "Cannot", reason = "Prerequisite" },
+    { global = "ERR_QUEST_PUSH_CLASS_S", effect = "Cannot", reason = "Class" },
+    { global = "ERR_QUEST_PUSH_RACE_S", effect = "Cannot", reason = "Race" },
+    { global = "ERR_QUEST_PUSH_LOW_FACTION_S", effect = "Cannot", reason = "Reputation" },
+    { global = "ERR_QUEST_PUSH_HIGH_FACTION_S", effect = "Cannot", reason = "Reputation" },
+    { global = "ERR_QUEST_PUSH_WRONG_FACTION_S", effect = "Cannot", reason = "Faction" },
+    { global = "ERR_QUEST_PUSH_LOG_FULL_S", effect = "Cannot", reason = "LogFull" },
+    { global = "ERR_QUEST_PUSH_INVALID_S", effect = "Cannot", reason = "NotEligible" },
+    { global = "ERR_QUEST_PUSH_DIFFERENT_SERVER_DAILY_S", effect = "Cannot", reason = "NotEligible" },
+    { global = "ERR_QUEST_PUSH_EXPANSION_S", effect = "Cannot", reason = "NotEligible" },
+    { global = "ERR_QUEST_PUSH_NEW_PLAYER_EXPERIENCE_S", effect = "Cannot", reason = "NotEligible" },
+    { global = "ERR_QUEST_PUSH_NOT_GARRISON_OWNER_S", effect = "Cannot", reason = "NotEligible" },
+    { global = "ERR_QUEST_PUSH_WRONG_COVENANT_S", effect = "Cannot", reason = "NotEligible" },
+    { global = "ERR_QUEST_PUSH_NOT_ALLOWED_S", effect = "QuestRefused", whole = true },
+    { global = "ERR_QUEST_PUSH_NOT_DAILY_S", effect = "QuestRefused", whole = true },
+    { global = "ERR_QUEST_PUSH_NOT_IN_PARTY_S", effect = "PartyRefused", reason = "NotInParty", whole = true },
+    { global = "ERR_QUEST_PUSH_CROSS_FACTION_RESTRICTED_S", effect = "PartyRefused", reason = "CrossFaction",
+        whole = true },
+    { global = "ERR_QUEST_PUSH_TIMER_EXPIRED_S", effect = "Expired", whole = true },
+}
+
+-- The summary in chat: titles a group names before "+n more".
+ns.QUEST_SHARE_TITLES_SHOWN = 5
+
+-- The box by the bags and the zone list beside it (section 6). The padding is both panels'.
+ns.QUEST_SHARE_BOX_WIDTH = 96
+ns.QUEST_SHARE_GAP = 2
+ns.QUEST_SHARE_PADDING = 4
+ns.QUEST_SHARE_BUTTON_HEIGHT = 16
+ns.QUEST_SHARE_LINE_HEIGHT = 12
+-- The box's place with nothing of the group above it: its top right at the bag's top left.
+ns.QUEST_SHARE_OFFSET_X = -4
+ns.QUEST_SHARE_OFFSET_Y = 0
+ns.QUEST_SHARE_ZONE_ROWS = 20
+ns.QUEST_SHARE_ROW_HEIGHT = 16
+ns.QUEST_SHARE_LIST_WIDTH = 180
+ns.QUEST_SHARE_LIST_STRATA = "HIGH"
+ns.QUEST_SHARE_POLL_SECONDS = 1

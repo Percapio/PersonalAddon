@@ -1,7 +1,7 @@
 -- Phase 27 offline checks (Architecture/20261210-Phase27.md section 14.1). Sessions: "phase27",
 -- "phase27-noquestie" (QuestieDB absent) and "phase27-nosupport" (QuestieDB without Support).
 -- Groups: L the log, O order, R rows, D dungeons, B the bridge, H hover, K look and settings,
--- S structure, P preview, C lifecycle, N NPC tooltips, V the version.
+-- S structure, P preview, C lifecycle, N NPC tooltips, V the feature enables and nothing faults it.
 
 local ns = HARNESS_NS
 local SESSION = HARNESS_SESSION
@@ -224,9 +224,9 @@ local function spyDelta(before)
     return table.concat(moved, " ")
 end
 
--- V, and the feature off by default ---------------------------------------------------------------
+-- The feature off by default ----------------------------------------------------------------------
 
-check("V1 the version is Patch 06's", ns.VERSION == "1.17.1-patch06", ns.VERSION)
+-- V1 moved to tests28.lua when Phase 28 bumped the version.
 check("D9 the quest list is off by default", (ns.Registry.State("questList")) == ns.FEATURE_STATE.DISABLED,
     ns.Registry.State("questList"))
 

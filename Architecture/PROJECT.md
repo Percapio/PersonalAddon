@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-25.
+Revised 2026-12-25 (2).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -131,6 +131,12 @@ README rules 1–11 give the detail.
 - A quest under a header collapsed in the quest log does not enumerate by log index; the game's own search expands
   headers first. Expanding one from our code changes the user's log and raises its update inside our call (premise
   `COLLAPSED-HEADERS-HIDE-QUESTS`; Phase 27 D16).
+- `C_QuestLog.IsUnitOnQuest` answered `false` for nine of eleven quests that party members were on, and its two
+  `true`s were right (the user's run, 2026-12-25). Trust a `true`; a `false` is "not known" (Phase 28 §3.3).
+- `QuestLogPushQuest` works from a timer and offers a quest to the whole party. Each other member answers with one
+  `CHAT_MSG_SYSTEM` line, within 0.4 s in the user's run of 2026-12-25, naming the member and never the quest. The
+  text is secret in dungeons and raids (premises `SYSTEM-TEXT-LOCKDOWN` and `CHAT-LOCKDOWN-COVERS-DUNGEONS`, defined
+  in Phase 28 §10; Phase 28 §3).
 - Blizzard's objective tracker is the gamepad's quest surface: D-pad up, HUD mode and its actions, binding quest
   items among them. A list of ours is read-only for the pad, and the game hides an empty tracker itself (premises
   `DPAD-UP-NEEDS-SHOWN-TRACKER`, `TRACKER-HIDES-WHEN-EMPTY`; Phase 7 §6.4; Phase 27 D1).
@@ -210,3 +216,4 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S9 | Decision | PersonalAddon registers nothing in Blizzard's Settings: no pages in Options. While registered, our rows run in our name, and Blizzard's pooled row frames carry that into its Discord rows (its search may too; Patch 04 Appendix A.7, M2), whose restricted `C_Discord.IsUserOAuthed()` is then refused and blamed on us. Settings change in our own window (Phase 24) or by command. A break of `DISCORD-OAUTH-RESTRICTED`, or of a carrier premise (`SETTINGS-ROW-HANDLES-CARRY`, `SETTINGS-ROW-RELEASE-UNREGISTERS`, `HANDLE-CONTAINER-UNREGISTER-REPLACES`, `SETTINGS-SEARCH-READS-PARENT-LINK`, `SCROLLBOX-PROVIDER-SWAP-READS-PREVIOUS`), is a reason to re-examine this, not to reverse it. Pages come back only by the user's call, after a spike shows a search clean with them registered (rule 8) | Patch 04, D1, D12 and Appendix A (user, 2026-12-05; revision 2, 2026-12-06) |
 | S10 | Fact | A recipe turns green halfway between its yellow and grey points, which are the client's own (`SkillLineAbility`), not Classic's. The recipe index's `coloursDiffer` counter re-checks it | Patch 05, D2, D3, §16 and Appendix A |
 | S11 | Decision | A quest is "new in Forever" by Forever Quest Log's rule, a source the user chose: an id above 9665 that is not one of ten Classic event quests above it (`QUEST_ORIGIN_CLASSIC_LAST`, `QUEST_ORIGIN_CLASSIC_EVENTS`, `Core/Constants.lua`). A review must not "correct" it to other data; a wrong mark seen in game is evidence, and goes to the user | Phase 27, D13 (round one, Q2 A; approved 2026-12-10) |
+| S12 | Decision | Quests are shared outside dungeons and raids only: the game hides the replies there, so a refusal cannot be told from an open offer. A break of `SYSTEM-TEXT-LOCKDOWN` or `CHAT-LOCKDOWN-COVERS-DUNGEONS` is a reason to re-examine this | Phase 28, D4 and §10 (user, 2026-12-25) |

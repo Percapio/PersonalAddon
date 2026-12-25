@@ -1536,6 +1536,16 @@ local function commandScan()
     ns.AuctionScan.Start(ns.AuctionScan.ORIGIN.COMMAND)
 end
 
+-- Phase 28 section 9: the typed route to the share box. Typed in chat only, for commandScan's reason.
+-- The argument is everything after "share", so a zone's name can hold spaces.
+local function commandShare(argument)
+    if not ns.QuestShare then
+        ns.Log.Error("quest sharing did not load")
+        return
+    end
+    ns.QuestShare.Command(argument)
+end
+
 local function commandHelp()
     ns.Log.Info("/pa status [all]        feature states; all includes internal ones")
     ns.Log.Info("/pa on / off <feature>  toggle a feature at runtime")
@@ -1554,12 +1564,13 @@ local function commandHelp()
     ns.Log.Info("/pa upkeep [test]       what Upkeep shows and how it read it; test posts a low-supply toast")
     ns.Log.Info("/pa rares [test]        rare alerts: the map, remembered rares, counters; test posts one")
     ns.Log.Info("/pa skills              what the skills window shows, and how each row resolved")
-    ns.Log.Info("/pa toasts [test]       toast and loot counts; test posts one of each of the six toasts")
+    ns.Log.Info("/pa toasts [test]       toast and loot counts; test posts one of each of the seven toasts")
     ns.Log.Info("/pa bags                tidy bags: sorts, skips, and who listens")
     ns.Log.Info("/pa vend                sell junk: the last sale and any skips")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
     ns.Log.Info("/pa questlist           the quest list: what it shows, the dungeon rule and each quest's verdict")
+    ns.Log.Info("/pa share               the quest log's zones, numbered, and the last run; with a number, a zone or all, shares them with your party; stop ends it")
     ns.Log.Info("/pa prices [clear|<item>]  auction prices from the last scan; clear empties them")
     ns.Log.Info("/pa recipes             each character's professions and recipes, numbered")
     ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
@@ -1687,6 +1698,8 @@ local function handler(input)
         commandQuests()
     elseif command == "questlist" then
         commandQuestList()
+    elseif command == "share" then
+        commandShare(concat(words, " ", 2, #words))
     elseif command == "prices" then
         commandPrices(words[2])
     elseif command == "recipes" then

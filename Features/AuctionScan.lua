@@ -646,8 +646,9 @@ local function labelFor(view)
     return "Scan AH", false
 end
 
--- Re-anchored only when the frame it hangs under changes (section 4.2).
-local function anchorBox(box)
+-- What the box hangs under: the lowest frame of the bag-side group above it, or nothing. Written
+-- once, for the box and for what hangs under the box (Architecture/20261225-Phase28.md section 7.4).
+local function frameAbove()
     local skills = ns.EquippedSkills
     local bottom = skills and skills.GroupBottom and skills.GroupBottom() or nil
     -- Phase 24 section 5.2: with the skills window off, the box hangs under the Options button,
@@ -656,6 +657,17 @@ local function anchorBox(box)
         local window = ns.SettingsWindow
         bottom = window and window.LauncherFrame and window.LauncherFrame() or nil
     end
+    return bottom
+end
+
+-- Whether the box belongs on screen now, from state: its own layout may not have run yet.
+local function boxDue()
+    return state.enabled and state.settings.showScanBox and state.bagShown
+end
+
+-- Re-anchored only when the frame it hangs under changes (section 4.2).
+local function anchorBox(box)
+    local bottom = frameAbove()
     local target = bottom or _G.ContainerFrameCombinedBags
     if box.anchoredTo == target then
         return
@@ -677,7 +689,7 @@ local function render()
     if not box then
         return
     end
-    if not (state.enabled and state.settings.showScanBox and state.bagShown) then
+    if not boxDue() then
         box.frame:Hide()
         box.visible = false
         return
@@ -969,6 +981,16 @@ ns.AuctionScan = {
     -- Whether the auction house is open, as a ClientRead reading, whatever this feature's
     -- state: the gold window's read too (Phase 26 D11).
     HouseOpen = readAuctionHouseOpen,
+
+    -- The lowest frame of the bag-side group, for the share box under it (Architecture/20261225-
+    -- Phase28.md section 7.4): the scan box when it is due on screen, else what it would hang
+    -- under itself, else nothing. Answered from state, so the order of the layouts does not matter.
+    GroupBottom = function()
+        if state.box and boxDue() then
+            return state.box.frame
+        end
+        return frameAbove()
+    end,
 
     Inspect = function()
         local box = state.box
