@@ -226,7 +226,7 @@ end
 
 -- V, and the feature off by default ---------------------------------------------------------------
 
-check("V1 the version is Phase 27's", ns.VERSION == "1.17.0-phase27", ns.VERSION)
+check("V1 the version is Patch 06's", ns.VERSION == "1.17.1-patch06", ns.VERSION)
 check("D9 the quest list is off by default", (ns.Registry.State("questList")) == ns.FEATURE_STATE.DISABLED,
     ns.Registry.State("questList"))
 

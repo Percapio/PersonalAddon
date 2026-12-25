@@ -296,17 +296,26 @@ if MAIN then
         HARNESS.addRecipe(9100 + index, "Filler " .. index, false, 100, HARNESS.schematic(8100 + index, { { 7099, 1 } }))
     end
 
+    -- J9 (Architecture/20261223-Patch06.md section 9.1): the session's first pass reads no realm.
+    local realmCalls, realGetRealmName = 0, GetRealmName
+    GetRealmName = function(...)
+        realmCalls = realmCalls + 1
+        return realGetRealmName(...)
+    end
     local infoBefore = HARNESS.trade.calls.GetAllRecipeIDs
     HARNESS.fire("TRADE_SKILL_LIST_UPDATE")
     check("R1 the event reads nothing inline", HARNESS.trade.calls.GetAllRecipeIDs == infoBefore
         and HARNESS.trade.calls.GetBaseProfessionInfo == 0, HARNESS.trade.calls.GetAllRecipeIDs)
     frames(6)
+    GetRealmName = realGetRealmName
+    check("J9 a pass reads no realm", realmCalls == 0, realmCalls)
     local key = HARNESS.guids.player
     local character = PersonalAddonRecipes.characters[key]
     local alchemy = character and character.professions[171]
     check("R1 a pass commits the profession", alchemy ~= nil and alchemy.skillLevel == 240 and alchemy.maxSkillLevel == 300,
         alchemy and alchemy.skillLevel)
-    check("R1 the name and realm are kept", character and character.name == "Tester" and character.realm == "Testrealm")
+    check("R1 the name is kept, and no realm", character and character.name == "Tester" and character.realm == nil,
+        character and tostring(character.realm))
     check("R1 learned and listed sets", alchemy and alchemy.learned[9001] and alchemy.learned[9006]
         and not alchemy.learned[9003] and alchemy.listed[9003] and not alchemy.listed[9004])
     check("R1 the grey point is kept on the recipe record", PersonalAddonRecipes.recipes[9002].maxTrivialLevel == 200)
@@ -589,6 +598,14 @@ if MAIN then
         and PersonalAddonRecipes.characters["Player-1-00000002"] == nil)
     check("R6 the refusal says how to make room", chatHas("/pa recipes forget makes room"))
     HARNESS.guids.player = key
+    -- J10 (Architecture/20261223-Patch06.md section 9.1): a commit takes no realm from its identity
+    -- and drops a stored one. The pass that follows restores the recipe lists.
+    PersonalAddonRecipes.characters[key].realm = "Oldrealm"
+    ns.RecipeStore.CommitProfession(key, { nameKind = ns.ClientRead.PLAIN, name = "Tester",
+        realmKind = ns.ClientRead.PLAIN, realm = "Testrealm" }, 171,
+        { name = "Alchemy", skillLevel = 240, maxSkillLevel = 300, readAt = now }, {}, "99999")
+    check("J10 a commit takes no realm and drops a stored one", PersonalAddonRecipes.characters[key].realm == nil,
+        tostring(PersonalAddonRecipes.characters[key].realm))
     local storedBefore = count("recipeIndex", "passesCommitted")
     HARNESS.fire("TRADE_SKILL_LIST_UPDATE")
     frames(6)
@@ -596,18 +613,49 @@ if MAIN then
 
     mark = chatMark()
     slash("recipes")
-    check("C4 /pa recipes numbers its list", chatSince(mark):find("Tester%-Testrealm: Alchemy 240/300") ~= nil, chatSince(mark))
+    local listedText = chatSince(mark)
+    check("C4 /pa recipes numbers its list", listedText:find("Tester: Alchemy 240/300", 1, true) ~= nil
+        and listedText:find("Tester-", 1, true) == nil, listedText)
+    -- J11: R6's records keep their realms in the store, and none is shown.
+    check("J11 a stored realm is not listed", listedText:find("Twin:", 1, true) ~= nil
+        and listedText:find("Alt3:", 1, true) ~= nil and listedText:find("-Realm", 1, true) == nil, listedText)
+    local shownName = ns.RecipeStore.DisplayName({ name = "Twin", realm = "Realm1" })
+    check("J11 DisplayName shows no realm it is given", shownName == "Twin", shownName)
+    -- J14: the summaries carry no realm, while the store's records keep theirs.
+    local carried, kept = 0, 0
+    for _, entry in ipairs(ns.RecipeStore.Characters()) do
+        if entry.realm ~= nil then
+            carried = carried + 1
+        end
+    end
+    for _, record in pairs(PersonalAddonRecipes.characters) do
+        if record.realm ~= nil then
+            kept = kept + 1
+        end
+    end
+    check("J14 the summaries carry no realm", carried == 0 and kept > 0, carried .. " carried, " .. kept .. " kept")
+    -- J12: a realm that is not a string no longer makes a record malformed (D2).
+    PersonalAddonRecipes.characters["Player-9-4"].realm = 5
+    local recordsMalformedBefore = count("recipeStore", "recordsMalformed")
+    mark = chatMark()
+    slash("recipes")
+    check("J12 a realm that is not a string is not malformed", chatSince(mark):find("Alt4:", 1, true) ~= nil
+        and count("recipeStore", "recordsMalformed") == recordsMalformedBefore, chatSince(mark))
     mark = chatMark()
     slash("recipes forget Twin")
-    check("C4 an ambiguous name asks for a number", chatSince(mark):find("2 characters are named Twin", 1, true) ~= nil,
-        chatSince(mark))
+    check("C4 an ambiguous name asks for a number",
+        chatSince(mark):find("2 characters are named Twin: give its number", 1, true) ~= nil
+        and chatSince(mark):find("name-realm", 1, true) == nil, chatSince(mark))
     mark = chatMark()
     slash("recipes forget Bad|cName")
     check("C4 the argument is neutralized when echoed", chatSince(mark):find("no character matches Bad||cName", 1, true) ~= nil,
         chatSince(mark))
     mark = chatMark()
     slash("recipes forget twin-realm1")
-    check("R7 forget by name-realm, case ignored", chatSince(mark):find("forgot Twin-Realm1", 1, true) ~= nil, chatSince(mark))
+    check("R7 a name-realm is a name like any other",
+        chatSince(mark):find("no character matches twin-realm1", 1, true) ~= nil
+        and PersonalAddonRecipes.characters["Player-9-1"] ~= nil and PersonalAddonRecipes.characters["Player-9-2"] ~= nil,
+        chatSince(mark))
     local list = ns.RecipeStore.Characters()
     local testerNumber
     for index, entry in ipairs(list) do
@@ -618,10 +666,20 @@ if MAIN then
     local recipesBefore = ns.RecipeStore.RecipeCount()
     mark = chatMark()
     slash("recipes forget " .. tostring(testerNumber))
-    check("R7 forget by number", chatSince(mark):find("forgot Tester-Testrealm", 1, true) ~= nil, chatSince(mark))
+    check("R7 forget by number", chatSince(mark):find("forgot Tester:", 1, true) ~= nil, chatSince(mark))
     check("R7 orphan recipes are dropped", ns.RecipeStore.RecipeCount() == 0 and recipesBefore > 0,
         ns.RecipeStore.RecipeCount())
     check("R7 the index is dropped at once", ns.RecipeStore.ReagentUse(7001) == nil)
+    -- J13: the usage names no realm.
+    mark = chatMark()
+    slash("recipes forget")
+    check("J13 the usage", chatSince(mark):find("<number | name>", 1, true) ~= nil
+        and chatSince(mark):find("name-realm", 1, true) == nil, chatSince(mark))
+    -- J15: forgetting by name, case ignored; R7's old check was the only one that did.
+    mark = chatMark()
+    slash("recipes forget alt3")
+    check("J15 forget by name, case ignored", chatSince(mark):find("forgot Alt3:", 1, true) ~= nil
+        and PersonalAddonRecipes.characters["Player-9-3"] == nil, chatSince(mark))
     mark = chatMark()
     slash("recipes clear")
     check("C4 /pa recipes clear empties the store", chatSince(mark):find("cleared the recipe index", 1, true) ~= nil

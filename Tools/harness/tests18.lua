@@ -335,6 +335,22 @@ check("T14 both sliders move a marker already on screen",
         and math.abs(point[5] - (12 / 1.5)) < 0.001,
     point and (tostring(point[4]) .. "," .. tostring(point[5])))
 
+-- J7 (Architecture/20261223-Patch06.md section 9.1): a fresh plate whose GUID has six fields,
+-- which the old suffix pattern read as 5150, T13's quest NPC. Unparsed gets no marker and is
+-- counted apart; nameplate9, which T14 reads, is not touched and keeps its marker.
+local markerCounters = ns.Diagnostics.CountersFor("questMarkers")
+local unparsedJ7 = markerCounters.guidUnparsed or 0
+local unreadableJ7, withheldJ7 = markerCounters.npcIdUnreadable or 0, markerCounters.guidWithheld or 0
+HARNESS.guids["nameplate10"] = "Creature-0-1-2-5150-1"
+addPlate("nameplate10", nil, nil)
+HARNESS.frame()
+check("J7 an unparsed GUID gets no marker", markerAnchoredTo(containers["nameplate10"]) == nil)
+check("J7 and counts guidUnparsed alone", (markerCounters.guidUnparsed or 0) == unparsedJ7 + 1
+    and (markerCounters.npcIdUnreadable or 0) == unreadableJ7 and (markerCounters.guidWithheld or 0) == withheldJ7,
+    "unparsed=" .. tostring(markerCounters.guidUnparsed) .. " unreadable=" .. tostring(markerCounters.npcIdUnreadable)
+        .. " withheld=" .. tostring(markerCounters.guidWithheld))
+check("J7 the quest NPC's own plate keeps its marker", markerAnchoredTo(containers["nameplate9"]) ~= nil)
+
 -- T15: the full symmetric range is accepted. Phase 17's -20..40 encoded "above the
 -- bar", which the new anchor retires: the vertical offset is now measured from the
 -- bar's centre, so negative and positive mean the same distance either way.

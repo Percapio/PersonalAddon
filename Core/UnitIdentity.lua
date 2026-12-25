@@ -1,15 +1,23 @@
 -- Core/UnitIdentity.lua
--- The NPC id behind a unit, from its GUID (Architecture/20261021-Phase20.md section 9).
+-- The NPC id behind a unit, from its GUID (Architecture/20261021-Phase20.md section 9; read
+-- by position since Architecture/20261223-Patch06.md section 4).
 --
 -- One copy of a parse that existed twice -- the NPC tooltip's and the quest marker's --
--- and that the nameplate's role label would have made three. Each caller keeps its own
--- counters and maps the reading onto its own outcomes; this file counts nothing and
--- keeps nothing.
+-- and that the nameplate's role label would have made three; rare alerts read it too. Each
+-- caller keeps its own counters and maps the reading onto its own outcomes; this file
+-- counts nothing and keeps nothing. One thing besides the answer: the first creature GUID
+-- in a UI load that does not parse is said once, in chat and as a diagnostics note, so a
+-- change to the GUID's layout shows (Patch 06 D6). The once-key is Log's.
 --
 -- UnitGUID carries SecretWhenUnitIdentityRestricted, so the GUID is classified
 -- through ClientRead before any string operation touches it: a match on a withheld
 -- value raises in our code (README rule 10), and the secret-read lint exists for this
 -- line.
+--
+-- A server hotfix scrambles a creature GUID's other fields: the third and fifth differ
+-- between two NPCs of one kind (Patch 06 section 2.2). So only the type and the sixth
+-- field are read, the layout is held to its seven fields, and the content of the other
+-- five is never looked at.
 
 local ADDON_NAME, ns = ...
 
@@ -17,22 +25,51 @@ local UnitIdentity = {}
 ns.UnitIdentity = UnitIdentity
 
 local ClientRead = ns.ClientRead
-local tonumber = tonumber
+local tonumber, format = tonumber, string.format
 
 local READING = {
     RESOLVED = "Resolved",
     NOT_AN_NPC = "NotAnNpc",
     WITHHELD = "Withheld",
     ABSENT = "Absent",
+    UNPARSED = "Unparsed",
 }
 UnitIdentity.READING = READING
 
--- Creature-0-<server>-<instance>-<zone>-<npcId>-<spawn>. The first field says what
--- the unit is: a player's GUID carries no NPC id, and a pet's belongs to its owner.
+-- Creature-0-<server>-<instance>-<zone>-<npcId>-<spawn>: the type, then six fields, any of
+-- them possibly empty. The sixth must be decimal digits, and is captured without its
+-- leading zeros. One anchored match, so no table is built (Patch 06 D3).
+local SEVEN_FIELDS = "^%a+%-[^%-]*%-[^%-]*%-[^%-]*%-[^%-]*%-0*(%d+)%-[^%-]*$"
+
+-- The largest id taken, and its digits. Past it an id prints wrong through %d, and past
+-- 2^53 two ids would share a table key; /pa craft bounds an item id the same way. Ten
+-- digits at most keep the conversion exact (Patch 06 D3, audit finding 3).
+local NPC_ID_MAX = 2147483647
+local NPC_ID_DIGITS = 10
+
+local UNPARSED_TEXT = "a creature's GUID did not parse (%s): quest tooltips, quest markers, role labels "
+    .. "and rare alerts skip such NPCs; /pa diag counts them"
+
+-- Says, once per UI load, that a creature's GUID did not parse. The chat line carries the
+-- GUID neutralized; the note is given it as it came, because NoteFault neutralizes its
+-- message itself and a second pass would double every pipe again (Patch 06 section 4.2,
+-- audit finding 1). Log, EscapeGuard and Diagnostics are looked up here, not at load:
+-- EscapeGuard and Diagnostics load after this file (PersonalAddon.toc).
+local function sayUnparsedOnce(guid)
+    local shown = format(UNPARSED_TEXT, ns.EscapeGuard.Neutralize(guid))
+    if ns.Log.Once("identity:unparsed", shown) then
+        ns.Diagnostics.NoteFault("unitIdentity", format(UNPARSED_TEXT, guid))
+    end
+end
+
+-- The first field says what the unit is: a player's GUID carries no NPC id, and a pet's
+-- belongs to its owner.
 --
--- Returns the reading, then: the NPC id for Resolved; for NotAnNpc, whether the unit
--- is a player. Withheld covers a hidden GUID and a call that failed or is missing;
--- Absent covers a unit with no GUID and an id field that does not parse.
+-- Returns the reading, then: the NPC id for Resolved; for NotAnNpc, whether the unit is a
+-- player. Withheld covers a hidden GUID and a call that failed or is missing; Absent, a
+-- unit with no GUID. Unparsed is a Creature or Vehicle GUID without seven fields, or whose
+-- sixth is not an id from 1 to NPC_ID_MAX in decimal digits: tonumber alone would take
+-- "1e3", "0x10" and leading spaces, so the characters are tested first.
 function UnitIdentity.NpcIdFor(unitToken)
     local kind, guid = ClientRead.Call(_G.UnitGUID, "string", unitToken)
     if kind == ClientRead.ABSENT then
@@ -45,9 +82,11 @@ function UnitIdentity.NpcIdFor(unitToken)
     if guidType ~= "Creature" and guidType ~= "Vehicle" then
         return READING.NOT_AN_NPC, guidType == "Player"
     end
-    local npcId = tonumber(guid:match("-(%d+)-%x+$"))
-    if npcId == nil then
-        return READING.ABSENT
+    local digits = guid:match(SEVEN_FIELDS)
+    local npcId = digits and #digits <= NPC_ID_DIGITS and tonumber(digits)
+    if not npcId or npcId < 1 or npcId > NPC_ID_MAX then
+        sayUnparsedOnce(guid)
+        return READING.UNPARSED
     end
     return READING.RESOLVED, npcId
 end

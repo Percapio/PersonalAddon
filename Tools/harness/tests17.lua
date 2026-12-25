@@ -293,6 +293,20 @@ HARNESS.hoverUnit("mouseover")
 check("Q25 a player GUID draws nothing",
     HARNESS.tooltipText():find("Available Quests", 1, true) == nil, HARNESS.tooltipText())
 
+-- J6 (Architecture/20261223-Patch06.md section 9.1): six fields, which the old suffix pattern
+-- read as 1, Dughan, who offers quests. Unparsed draws nothing and is counted apart.
+local npcCounters = ns.Diagnostics.CountersFor("npcQuests")
+local unparsedBefore = npcCounters.guidUnparsed or 0
+local resolvedBefore, withheldBefore = npcCounters.npcsResolved or 0, npcCounters.guidWithheld or 0
+HARNESS.guids.mouseover = "Creature-0-1-2-1-1"
+HARNESS.hoverUnit("mouseover")
+check("J6 an unparsed GUID draws nothing",
+    HARNESS.tooltipText():find("Available Quests", 1, true) == nil, HARNESS.tooltipText())
+check("J6 and counts guidUnparsed alone", (npcCounters.guidUnparsed or 0) == unparsedBefore + 1
+    and (npcCounters.npcsResolved or 0) == resolvedBefore and (npcCounters.guidWithheld or 0) == withheldBefore,
+    format("unparsed %s, resolved %s, withheld %s", tostring(npcCounters.guidUnparsed),
+        tostring(npcCounters.npcsResolved), tostring(npcCounters.guidWithheld)))
+
 GameTooltip.unit = nil
 HARNESS.hoverUnit(nil)
 check("Q26 no unit at all draws nothing and does not raise",

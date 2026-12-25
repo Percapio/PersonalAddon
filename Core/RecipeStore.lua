@@ -78,11 +78,12 @@ local function validProfession(record)
         and type(record.readAt) == "number"
 end
 
+-- A record is judged by what is read from it. A realm a record still holds is not looked at:
+-- nothing reads it since Architecture/20261223-Patch06.md D1 (D2).
 local function validCharacter(record)
     return type(record) == "table" and type(record.professions) == "table"
         and type(record.seenAt) == "number"
         and (record.name == nil or type(record.name) == "string")
-        and (record.realm == nil or type(record.realm) == "string")
 end
 
 local function count(map)
@@ -143,7 +144,8 @@ function RecipeStore.NeedsSchematic(recipeId, build)
 end
 
 -- All or nothing.
--- pre:  identity = { nameKind, name, realmKind, realm } as ClientRead answered them;
+-- pre:  identity = { nameKind, name } as ClientRead answered them; any other field is ignored,
+--       and a realm the record holds is removed (Architecture/20261223-Patch06.md D1);
 --       profession = { name, skillLevel, maxSkillLevel, readAt }; each update =
 --       { recipeId, name, learned, maxTrivialLevel?, schematic? }, schematic =
 --       { outputItemId?, quantityMin, quantityMax, reagents = { { itemId, quantity }, ... } }
@@ -197,9 +199,7 @@ function RecipeStore.CommitProfession(characterKey, identity, professionId, prof
     if identity and identity.nameKind == ns.ClientRead.PLAIN then
         character.name = identity.name
     end
-    if identity and identity.realmKind == ns.ClientRead.PLAIN then
-        character.realm = identity.realm
-    end
+    character.realm = nil
     character.seenAt = profession.readAt
     character.professions[professionId] = {
         name = profession.name,
@@ -213,10 +213,8 @@ function RecipeStore.CommitProfession(characterKey, identity, professionId, prof
     return COMMIT.COMMITTED
 end
 
+-- The name alone: Forever answers "" for a realm, so none is shown (Patch 06 D1).
 local function displayName(entry)
-    if entry.name and entry.realm then
-        return entry.name .. "-" .. entry.realm
-    end
     return entry.name or "(name unread)"
 end
 RecipeStore.DisplayName = displayName
@@ -244,8 +242,7 @@ function RecipeStore.Characters()
             end
             sort(professions, function(a, b) return a.name < b.name end)
             list[#list + 1] = {
-                key = key, name = character.name, realm = character.realm,
-                seenAt = character.seenAt, professions = professions,
+                key = key, name = character.name, seenAt = character.seenAt, professions = professions,
             }
         else
             bump("recordsMalformed")
@@ -285,7 +282,9 @@ local function pruneRecipes(store)
     return removed
 end
 
--- selector: the list number, a name (case ignored) or name-realm.
+-- selector: the list number, or a stored name, case ignored. A "name-realm" text is a name like
+-- any other, and "(name unread)" matches nothing: a character with no name is reached by its
+-- number (Architecture/20261223-Patch06.md D1, section 3.3).
 -- post: Forgot, displayName, professions: the character and its orphan recipes removed,
 --       the index dropped, the generation advanced. NoMatch, or Ambiguous and the count:
 --       nothing changed
@@ -299,8 +298,7 @@ function RecipeStore.Forget(selector)
         local wanted = lower(selector)
         for index = 1, #list do
             local entry = list[index]
-            local full = entry.name and entry.realm and lower(entry.name .. "-" .. entry.realm)
-            if (entry.name and lower(entry.name) == wanted) or full == wanted then
+            if entry.name and lower(entry.name) == wanted then
                 matches[#matches + 1] = entry
             end
         end

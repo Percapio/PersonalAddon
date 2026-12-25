@@ -464,9 +464,9 @@ local function commandPlates()
         ns.Log.Info(format("    roleCapability=%s%s", tostring(view.roleCapability),
             view.roleCapabilityReason
                 and (" (" .. ns.EscapeGuard.Neutralize(tostring(view.roleCapabilityReason)) .. ")") or ""))
-        ns.Log.Info(format("    reads: plain=%d none=%d withheld=%d notFriendly=%d failed=%d",
+        ns.Log.Info(format("    reads: plain=%d none=%d withheld=%d notFriendly=%d failed=%d unparsed=%d",
             view.roleReadsPlain or 0, view.roleReadsNone or 0, view.roleReadsWithheld or 0,
-            view.roleSkippedNotFriendly or 0, view.roleReadsFailed or 0))
+            view.roleSkippedNotFriendly or 0, view.roleReadsFailed or 0, view.roleReadsUnparsed or 0))
     else
         ns.Log.Info("  roles: off")
     end
@@ -1294,7 +1294,7 @@ local function commandRecipes(subcommand, argument)
     local word = string.lower(subcommand or "")
     if word == "forget" then
         if not argument or argument == "" then
-            ns.Log.Warn("/pa recipes forget <number | name | name-realm>")
+            ns.Log.Warn("/pa recipes forget <number | name>")
             return
         end
         local outcome, detail, professions = ns.RecipeStore.Forget(argument)
@@ -1305,7 +1305,7 @@ local function commandRecipes(subcommand, argument)
                 ns.RecipeIndex.RequestRebuild()
             end
         elseif outcome == ns.RecipeStore.FORGET.AMBIGUOUS then
-            ns.Log.Warn(format("%d characters are named %s: give its number or name-realm", detail, shown))
+            ns.Log.Warn(format("%d characters are named %s: give its number", detail, shown))
         else
             ns.Log.Warn(format("no character matches %s", shown))
         end

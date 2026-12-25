@@ -932,6 +932,23 @@ HARNESS.frame()
 check("R8 a withheld GUID: IdentityUnreadable", rareCounter("identityUnreadable") >= 1
     and rareCounter("alerts") == alerts)
 
+-- J8 (Architecture/20261223-Patch06.md section 9.1): six fields, which the old suffix pattern
+-- read as the rare 900020. Unparsed is skipped, as D7 has it, and counted apart.
+local unparsedJ8, unreadableJ8 = rareCounter("identityUnparsed"), rareCounter("identityUnreadable")
+local alertsJ8 = rareCounter("alerts")
+local tokenJ8 = rarePlate({ npcId = 900020 })
+HARNESS.guids[tokenJ8] = "Creature-0-1-2-900020-1"
+HARNESS.frame()
+check("J8 an unparsed rare: no alert, and identityUnparsed alone",
+    rareCounter("identityUnparsed") == unparsedJ8 + 1 and rareCounter("identityUnreadable") == unreadableJ8
+        and rareCounter("alerts") == alertsJ8,
+    rareCounter("identityUnparsed") .. " unparsed, " .. rareCounter("alerts") .. " alerts")
+local raresMarkJ8 = chatMark()
+slash("rares")
+check("J8 /pa rares lists identityUnparsed",
+    chatSince(raresMarkJ8):find("identityUnparsed=" .. rareCounter("identityUnparsed"), 1, true) ~= nil,
+    chatSince(raresMarkJ8))
+
 local unit = HARNESS.units[rarePlate({ npcId = 900010 })]
 unit.classification = HARNESS.SECRET
 HARNESS.frame()

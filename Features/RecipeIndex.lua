@@ -162,6 +162,9 @@ end
 --
 -- UnitName is SecretWhenUnitNameIdentityRestricted: any read may come back other than Plain, and
 -- the store then keeps what it had (audit finding 9a).
+--
+-- No realm is read: on Forever GetRealmName answers "", and the surname already tells characters
+-- apart (Architecture/20261223-Patch06.md D1).
 local function readIdentity()
     local nameKind, name = ClientRead.Call(_G.UnitName, "string", "player")
     local surnameKind, surname = ClientRead.CallNth(_G.UnitName, 2, "string", "player")
@@ -170,8 +173,7 @@ local function readIdentity()
     elseif nameKind == PLAIN and surnameKind == PLAIN and surname ~= "" then
         name = name .. " " .. surname
     end
-    local realmKind, realm = ClientRead.Call(_G.GetRealmName, "string")
-    return { nameKind = nameKind, name = name, realmKind = realmKind, realm = realm }
+    return { nameKind = nameKind, name = name }
 end
 
 -- The required basic reagents of a schematic. A slot with no plain item (a currency, or

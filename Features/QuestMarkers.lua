@@ -512,6 +512,10 @@ local function npcIdForPlate(plate)
     if reading == IDENTITY.WITHHELD then
         return nil, ClientRead.WITHHELD
     end
+    -- Architecture/20261223-Patch06.md section 4.3: a creature's GUID that does not parse.
+    if reading == IDENTITY.UNPARSED then
+        return nil, IDENTITY.UNPARSED
+    end
     return nil
 end
 
@@ -547,6 +551,11 @@ local function attachMarker(plate)
     local npcId, readKind = npcIdForPlate(plate)
     if npcId == nil then
         detachMarker(plate)
+        -- Before the Withheld test, which takes any read kind but Absent (Patch 06 section 4.3).
+        if readKind == IDENTITY.UNPARSED then
+            bump("guidUnparsed")
+            return READING.NOT_A_TARGET
+        end
         if readKind ~= nil and readKind ~= ClientRead.ABSENT then
             bump("guidWithheld")
             return READING.WITHHELD

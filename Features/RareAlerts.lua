@@ -36,8 +36,8 @@ local CLASS_LABEL = { Rare = "rare", RareElite = "rare elite" }
 local COUNTER_NAMES = {
     "tokensQueued", "tokensUnreadable", "pendingDropped", "flushes", "mapStoodDown",
     "mapUnreadable", "gone", "notRare", "classificationUnreadable", "notAttackable", "dead",
-    "tappedByOthers", "suppressionUnreadable", "identityUnreadable", "nameUnreadable", "repeats",
-    "alerts", "toastUnavailable", "soundUnavailable", "memoryEvictions", "evaluateFaults",
+    "tappedByOthers", "suppressionUnreadable", "identityUnreadable", "identityUnparsed", "nameUnreadable",
+    "repeats", "alerts", "toastUnavailable", "soundUnavailable", "memoryEvictions", "evaluateFaults",
 }
 
 local state = {
@@ -122,8 +122,14 @@ local function evaluatePlate(token, at)
         bump(counters, "suppressionUnreadable")
     end
 
-    -- Without an id there is no "once per creature".
+    -- Without an id there is no "once per creature". A creature's GUID that does not parse
+    -- is counted apart, so a change to its layout shows (Architecture/20261223-Patch06.md
+    -- D7 and section 4.3).
     local identity, npcId = ns.UnitIdentity.NpcIdFor(token)
+    if identity == ns.UnitIdentity.READING.UNPARSED then
+        bump(counters, "identityUnparsed")
+        return nil
+    end
     if identity ~= ns.UnitIdentity.READING.RESOLVED then
         bump(counters, "identityUnreadable")
         return nil

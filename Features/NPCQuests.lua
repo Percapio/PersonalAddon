@@ -275,6 +275,12 @@ local function npcIdForTooltip(tooltip)
         end
         return RESOLUTION.NOT_AN_NPC
     end
+    -- A creature's GUID that does not parse is counted apart, so a change to its layout
+    -- shows (Architecture/20261223-Patch06.md section 4.3).
+    if reading == IDENTITY.UNPARSED then
+        bump("guidUnparsed")
+        return RESOLUTION.ABSENT
+    end
     if reading ~= IDENTITY.RESOLVED then
         return RESOLUTION.ABSENT
     end

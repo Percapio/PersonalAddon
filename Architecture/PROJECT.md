@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-10.
+Revised 2026-12-25.
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -122,6 +122,12 @@ README rules 1–11 give the detail.
   `ITEM-INFO-RECEIVED-SYNCHRONOUS`).
 - A character has a first name and a surname, and two characters can share the first. `UnitName` returns both,
   the surname where other clients return the realm (premise `UNIT-NAME-SURNAME`; Phase 26 D18).
+- `GetRealmName` answers `""` on Forever: our saved data shows it for every character by 2026-12-20. Blizzard's UI
+  developer reported the same change for `GetRealmID`, which answers `0`, and for `C_BattleNet`'s realm fields
+  (2026-11-20); nothing of ours calls those. Nothing keys or labels by realm (Patch 06 D1).
+- A Creature GUID has seven fields, and the third and fifth differ between two NPCs of one kind (the user's `/dump`,
+  2026-12-23). Read only the type and the NPC id, the sixth. `UnitIdentity.NpcIdFor` reads nothing else and says
+  the first GUID in a UI load that does not parse; its four callers count them (Patch 06 D3–D6).
 - A quest under a header collapsed in the quest log does not enumerate by log index; the game's own search expands
   headers first. Expanding one from our code changes the user's log and raises its update inside our call (premise
   `COLLAPSED-HEADERS-HIDE-QUESTS`; Phase 27 D16).
@@ -153,6 +159,9 @@ README rules 1–11 give the detail.
 - `patch_check.py check` writes `Tools/patchcheck/reports/<date>-<build>.md`, replacing a report of the same
   day and build. Run after an `accept`, it records the build against itself, so the committed report of the
   review is lost: restore that one from git, and record the re-check in the plan (Phase 23 §21).
+- A server hotfix changes what the client answers without a new build, so `patch_check.py status` reads `UpToDate`
+  across it. The realm and creature-GUID changes above arrived that way (Patch 06 §2); the diagnostics counters are
+  what catches one.
 
 ## Workload
 - Nameplate sweep: every 0.25 s by default (`defaultSettings.sweepInterval`, `Features/Nameplates.lua`).

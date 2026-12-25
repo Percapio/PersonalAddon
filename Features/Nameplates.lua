@@ -516,6 +516,11 @@ local function wantedRole(unitToken)
         bump(state.counters, "roleReadsWithheld")
         return nil
     end
+    -- A creature's GUID that does not parse (Architecture/20261223-Patch06.md section 4.3).
+    if reading == ns.UnitIdentity.READING.UNPARSED then
+        bump(state.counters, "roleReadsUnparsed")
+        return nil
+    end
     if reading ~= ns.UnitIdentity.READING.RESOLVED then
         -- A pet, a player-controlled vehicle, or a GUID with no id: no role to have.
         return nil
@@ -2682,6 +2687,7 @@ ns.Nameplates = {
             -- Patch 02 section 4.6: the provider's half is the capability, the per-NPC
             -- half is roleReadsFailed. roleBridgeUnavailable is retired.
             roleReadsFailed = counters.roleReadsFailed or 0,
+            roleReadsUnparsed = counters.roleReadsUnparsed or 0,
             roleCapability = state.roleCapability,
             roleCapabilityReason = state.roleCapabilityReason,
             roleCapabilityStoodDown = counters.roleCapabilityStoodDown or 0,

@@ -1296,6 +1296,93 @@ reading = UnitIdentity.NpcIdFor("nobody")
 UnitGUID = realUnitGUID
 check("U3 no GUID at all is Absent", reading == READING.ABSENT, tostring(reading))
 
+-- J: the NPC id by position (Architecture/20261223-Patch06.md section 9.1) ------------------
+
+local function resolvesTo(guids, npcId)
+    for _, guid in ipairs(guids) do
+        local found, value = identityOf(guid)
+        if found ~= READING.RESOLVED or value ~= npcId then
+            return false, guid .. " -> " .. tostring(found) .. " " .. tostring(value)
+        end
+    end
+    return true
+end
+
+local function allUnparsed(guids)
+    for _, guid in ipairs(guids) do
+        local found, value = identityOf(guid)
+        if found ~= READING.UNPARSED or value ~= nil then
+            return false, guid .. " -> " .. tostring(found) .. " " .. tostring(value)
+        end
+    end
+    return true
+end
+
+local function unitIdentityNotes()
+    local sessions = PersonalAddonDiagnostics and PersonalAddonDiagnostics.sessions
+    local current = sessions and sessions[#sessions]
+    local notes = {}
+    for _, note in ipairs(current and current.faults or {}) do
+        if note.featureId == "unitIdentity" then
+            notes[#notes + 1] = note.message
+        end
+    end
+    return notes
+end
+
+check("J1 the live GUIDs resolve", resolvesTo({
+    "Creature-0-48832-1-11768994-3296-1E1645C478",
+    "Creature-0-31253-1-3404373-3296-6BA64DB920",
+}, 3296))
+check("J2 the other fields are not read", resolvesTo({
+    "Creature-0-0-0-0-3296-0000000000",
+    "Creature-0--1--3296-",
+    "Creature-0-1-2-3-3296-ZZ",
+    "Creature-0-1-2-3-03296-0000AB",
+}, 3296))
+
+local lineMark = chatMark()
+check("J3 a broken layout is Unparsed, never an id", allUnparsed({
+    "Creature-0-1-2-3-|cffff0000-0000AB",
+    "Creature-0-1-2-3-3296",
+    "Creature-0-1-2-3-3296-0000AB-9",
+    "Creature-0-1-2-3-1e3-0000AB",
+    "Creature-0-1-2-3-0-0000AB",
+    "Creature-0-1-2-3-00-0000AB",
+    "Creature-0-1-2-3-2147483648-0000AB",
+    "Vehicle-0-1-2-3-890",
+}))
+local saidLines = {}
+for index = lineMark + 1, #HARNESS.chat do
+    if HARNESS.chat[index]:find("did not parse", 1, true) then
+        saidLines[#saidLines + 1] = HARNESS.chat[index]
+    end
+end
+local said, notes = saidLines[1] or "", unitIdentityNotes()
+check("J4 said once, the GUID neutralized once", #saidLines == 1
+    and said:find("(Creature-0-1-2-3-||cffff0000-0000AB)", 1, true) ~= nil and said:find("||||", 1, true) == nil,
+    #saidLines .. " lines: " .. said)
+check("J4 one note, reading as the line does", #notes == 1 and said:find(notes[1], 1, true) ~= nil,
+    #notes .. " notes: " .. tostring(notes[1]))
+
+-- J5: a control plate first, so that "no label" is a test of the parse: roles label here.
+HARNESS.addPlate20("nameplate31", { npcId = INNKEEPER, spawn = 9, friend = true })
+check("J5 roles still label an innkeeper here", labelText("nameplate31") == "Innkeeper",
+    tostring(labelText("nameplate31")))
+local unparsedBefore = plates().roleReadsUnparsed or 0
+local roleWithheldBefore = plates().roleReadsWithheld or 0
+HARNESS.addPlate20("nameplate30", { guid = "Creature-0-1-2-3001-1", friend = true })
+check("J5 an unparsed GUID gives no role label", record("nameplate30") ~= nil and record("nameplate30").label == nil,
+    tostring(labelText("nameplate30")))
+check("J5 and counts roleReadsUnparsed, not roleReadsWithheld",
+    (plates().roleReadsUnparsed or 0) == unparsedBefore + 1 and (plates().roleReadsWithheld or 0) == roleWithheldBefore,
+    tostring(plates().roleReadsUnparsed) .. " / " .. tostring(plates().roleReadsWithheld))
+local platesMark = chatMark()
+slash("plates")
+check("J5 /pa plates prints unparsed=", chatSince(platesMark):find(
+    "unparsed=" .. tostring(plates().roleReadsUnparsed or 0), 1, true) ~= nil and (plates().roleReadsUnparsed or 0) >= 1,
+    chatSince(platesMark))
+
 end -- not NOCOST
 
 -- Report -------------------------------------------------------------------------------
