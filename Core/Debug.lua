@@ -1404,11 +1404,8 @@ local function reportCraftItem(view)
         vendor = "not asked"
     end
     ns.Log.Info(format("  vendor: %s (Kaydee: %s)", vendor, ns.KaydeeBridge.Inspect().status))
-    if view.name then
-        ns.Log.Info("  zones: " .. (view.zones or "none listed"))
-    else
-        ns.Log.Info("  zones: the name is not cached yet")
-    end
+    -- Phase 29 section 4.3: every zone, where it comes from, or why it was not read.
+    ns.Log.Info("  zones: " .. view.zones)
 end
 
 local function commandCraft(argument)
@@ -1445,6 +1442,7 @@ local function commandCraft(argument)
         bridge.reason and (" (" .. bridge.reason .. ")") or "", bridge.cached))
     ns.Log.Info("  counters: " .. ns.CraftPanel.CounterLine(panel.counters))
     ns.Log.Info("  vendor counters: " .. ns.KaydeeBridge.CounterLine())
+    ns.Log.Info("  zone counters: " .. ns.ReagentSources.CounterLine())
 end
 
 -- Phase 26 section 6: the gold window --------------------------------------------------------
@@ -1536,6 +1534,27 @@ local function commandScan()
     ns.AuctionScan.Start(ns.AuctionScan.ORIGIN.COMMAND)
 end
 
+-- Phase 29 section 9: the mailbox's Open All button, and the trinkets. Both read and report; neither
+-- changes anything.
+local function commandMail()
+    if not ns.OpenAllMail then
+        ns.Log.Error("Open All Mail did not load")
+        return
+    end
+    ns.Log.Info("Open All Mail is " .. ns.OpenAllMail.Describe())
+    ns.Log.Info("  counters: " .. ns.OpenAllMail.CounterLine())
+end
+
+local function commandTrinkets()
+    if not ns.TrinketBox then
+        ns.Log.Error("the trinket box did not load")
+        return
+    end
+    for _, line in ipairs(ns.TrinketBox.Report()) do
+        ns.Log.Info(line)
+    end
+end
+
 -- Phase 28 section 9: the typed route to the share box. Typed in chat only, for commandScan's reason.
 -- The argument is everything after "share", so a zone's name can hold spaces.
 local function commandShare(argument)
@@ -1567,6 +1586,8 @@ local function commandHelp()
     ns.Log.Info("/pa toasts [test]       toast and loot counts; test posts one of each of the seven toasts")
     ns.Log.Info("/pa bags                tidy bags: sorts, skips, and who listens")
     ns.Log.Info("/pa vend                sell junk: the last sale and any skips")
+    ns.Log.Info("/pa mail                the mailbox's Open All button: whether PersonalAddon shows it")
+    ns.Log.Info("/pa trinkets            your two trinkets, their cooldowns, and the ones in your bags")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
     ns.Log.Info("/pa questlist           the quest list: what it shows, the dungeon rule and each quest's verdict")
@@ -1575,7 +1596,7 @@ local function commandHelp()
     ns.Log.Info("/pa recipes             each character's professions and recipes, numbered")
     ns.Log.Info("/pa recipes forget <n|name>  forget one character; clear forgets all")
     ns.Log.Info("/pa advice <item>       the tooltip's advice for an item, with its inputs")
-    ns.Log.Info("/pa craft [itemId]      the craft panel and why it is hidden; with an item, its prices and zones")
+    ns.Log.Info("/pa craft [itemId]      the craft panel and why it is hidden; with an item, its prices and every zone")
     ns.Log.Info("/pa gold [status]       show or hide the most profitable crafts; status reports the ranking")
     ns.Log.Info("/pa scan                scan the auction house now, as the scan box's button does")
     ns.Log.Info("/pa blocked             refusals the client blamed on this addon, with their paths")
@@ -1692,6 +1713,10 @@ local function handler(input)
         commandBags()
     elseif command == "vend" then
         commandVend()
+    elseif command == "mail" then
+        commandMail()
+    elseif command == "trinkets" then
+        commandTrinkets()
     elseif command == "consumables" then
         commandConsumables()
     elseif command == "quests" then

@@ -8,8 +8,8 @@ Phase 10's (tests10.lua), Phase 11's (tests11.lua, three variants), Phase 12's
 variants), Patch 02's (testsPatch02.lua, three variants), Phase 21's (tests21.lua,
 three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch03.lua), Phase 23's (tests23.lua,
 three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants), Phase 25's and Patch 05's
-(tests25.lua, two variants), Phase 26's (tests26.lua), Phase 27's (tests27.lua, three variants) and Phase 28's
-(tests28.lua, two variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
+(tests25.lua, two variants), Phase 26's (tests26.lua), Phase 27's (tests27.lua, three variants), Phase 28's
+(tests28.lua, two variants) and Phase 29's (tests29.lua, three variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
 generator must reproduce Media/NewQuestMark.tga byte for byte. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
@@ -89,6 +89,11 @@ SESSIONS = [
     # Phase 28 (Architecture/20261225-Phase28.md section 14.1): with QuestLogPushQuest, and without.
     ("phase28", "tests28.lua"),
     ("phase28-noapi", "tests28.lua"),
+    # Phase 29 (Architecture/20261225-Phase29.md section 14.1): QuestieDB present, absent, and a client without
+    # GetInventoryItemsForSlot, the mailbox's Open All button and IsDataSourceChanging.
+    ("phase29", "tests29.lua"),
+    ("phase29-noquestie", "tests29.lua"),
+    ("phase29-noapi", "tests29.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
@@ -97,7 +102,8 @@ WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSort
            "fiveSecondRule", "questieBridge", "upkeep", "rareAlerts", "Upkeep", "rare alert",
            "recipeIndex", "itemAdvice", "auctionScan", "WorkQueue", "recipe index", "item tooltip",
            "auction scan", "craftPanel", "craft panel", "Kaydee", "goldWindow", "gold window", "questList",
-           "quest list", "questShare", "quest sharing", "share box")
+           "quest list", "questShare", "quest sharing", "share box", "trinketBox", "trinket box",
+           "openAllMail", "Open All", "ReagentSources")
 
 
 def toc_files():
@@ -130,6 +136,7 @@ def run_session(session, tests):
     lua.execute((HERE / "stubs26.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs27.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs28.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs29.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "

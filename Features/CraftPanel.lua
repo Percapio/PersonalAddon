@@ -13,9 +13,15 @@
 -- job the queue refuses draws nothing, and the poll asks again. So Kaydee's vendor lookup never
 -- runs outside a step (D14).
 --
+-- THE SAME JOB THEN LOOKS THE ZONES UP (Architecture/20261225-Phase29.md section 4.5). The panel
+-- draws first; each frame after it reads a few of the creatures that drop a reagent, and the line
+-- comes when that reagent's walk ends. As one job it looks at the view before anything else in every
+-- frame, so no creature is read for a recipe that is no longer on show.
+--
 -- THE POLL COMPARES. While the window is shown, each tick compares what a redraw would draw
 -- with what the last one drew, and asks for one when they differ. That catches what no callback
--- announces: the recipe selected as the window opens, the overview tab, a skill-up, a scan.
+-- announces: the recipe selected as the window opens, the overview tab, a skill-up, a scan. It
+-- stands back only until the recipe is drawn, not while the zones are looked up.
 --
 -- NO ITEM DATA IS REQUESTED (D16; Architecture/PROJECT.md, Hazards). Names and the product's
 -- sell price come from the client's cache, which the window fills for what it shows. What is
@@ -27,7 +33,7 @@ local ADDON_NAME, ns = ...
 local FEATURE_ID = "craftPanel"
 
 local format, type, tostring, pcall, next = string.format, type, tostring, pcall, next
-local floor, min, max, concat = math.floor, math.min, math.max, table.concat
+local floor, min, max, concat, remove = math.floor, math.min, math.max, table.concat, table.remove
 
 local ClientRead = ns.ClientRead
 local PLAIN = ClientRead.PLAIN
@@ -36,6 +42,8 @@ local STEP = WorkQueue.STEP
 local RecipeStore, PriceStore = ns.RecipeStore, ns.PriceStore
 local KaydeeBridge, CraftCost, RecipeColours = ns.KaydeeBridge, ns.CraftCost, ns.RecipeColours
 local SOURCE, SALE = CraftCost.SOURCE, CraftCost.SALE
+local ReagentSources, QuestieDBBridge = ns.ReagentSources, ns.QuestieDBBridge
+local WALK = ReagentSources.WALK
 
 local PANEL_PADDING = 6
 local ROW_HEIGHT = 14
@@ -96,6 +104,8 @@ local state = {
     visible = false,
     poll = nil,
     job = nil,
+    -- Whether the live job has drawn its recipe and is looking the zones up.
+    walking = false,
     redrawWanted = false,
     -- The recipe the index does not hold yet, and since when: { recipeId, since, counted }.
     wait = nil,
@@ -103,7 +113,7 @@ local state = {
     drawn = nil,
     lines = {},
     costing = nil,
-    -- "Found in: ..." by item id, for the recipe on show.
+    -- "Found in: ...", "Fished in: ..." or "Looted in: ..." by item id, for the recipe on show.
     zoneLines = {},
     counters = {},
     settings = { panelOffsetX = 80, panelOffsetY = 0, showZones = true },
@@ -392,21 +402,26 @@ local function linesFor(view, costing, names)
     return lines
 end
 
--- Where each drawn reagent is found, for those App. F names and no friendly vendor sells (D2).
+-- Where the drawn reagents come from: the lines that can be said at once, and a list of the items whose
+-- droppers must be walked first, in the order drawn. Neither with showZones off, nor for a reagent a
+-- friendly vendor keeps in stock (Phase 25 D20; Phase 29 D10).
 local function zoneLinesFor(recipe, names)
-    local zoneLines = {}
+    local zoneLines, unwalked, listed = {}, {}, {}
     if not state.settings.showZones then
-        return zoneLines
+        return zoneLines, unwalked
     end
     for index = 1, min(#recipe.reagents, ns.CRAFT_PANEL_MAX_REAGENTS) do
         local itemId = recipe.reagents[index].itemId
-        local name = names[itemId]
-        local zones = name and ns.REAGENT_ZONES[name] or nil
-        if zones and KaydeeBridge.UnitPrice(itemId) == KaydeeBridge.PRICE.NO_VENDOR then
-            zoneLines[itemId] = "Found in: " .. zones
+        if not listed[itemId] and KaydeeBridge.UnitPrice(itemId) == KaydeeBridge.PRICE.NO_VENDOR then
+            listed[itemId] = true
+            local reading = ReagentSources.Known(itemId, names[itemId])
+            zoneLines[itemId] = ReagentSources.TooltipLine(reading)
+            if ReagentSources.NeedsWalk(reading) then
+                unwalked[#unwalked + 1] = itemId
+            end
         end
     end
-    return zoneLines
+    return zoneLines, unwalked
 end
 
 -- The frame -------------------------------------------------------------------------------------------
@@ -521,10 +536,10 @@ end
 
 local scheduleRedraw
 
--- The one way a job ends, once it has drawn: it notes what it drew, and honours redrawWanted.
-local function endRedraw(view, unread)
-    state.drawn = drawnState(view, unread)
-    state.job = nil
+-- The one way a job ends: it honours redrawWanted. What it drew was noted when it drew it, so a scan
+-- that ends while the zones are looked up still differs from it.
+local function endRedraw()
+    state.job, state.walking = nil, false
     if state.redrawWanted then
         state.redrawWanted = false
         scheduleRedraw()
@@ -556,11 +571,14 @@ local function drawMessage(view)
     drawLines({ { left = MESSAGE[view.kind], right = "", colour = COLOUR.QUIET } })
 end
 
+-- Draws a recipe. Returns the reagents whose droppers are still to be walked.
 local function drawRecipe(view, names)
     local costing = CraftCost.Cost(view.recipe, CraftCost.Inputs())
     state.costing = costing
-    state.zoneLines = zoneLinesFor(view.recipe, names)
+    local zoneLines, unwalked = zoneLinesFor(view.recipe, names)
+    state.zoneLines = zoneLines
     drawLines(linesFor(view, costing, names))
+    return unwalked
 end
 
 local function reagentIds(recipe)
@@ -571,8 +589,40 @@ local function reagentIds(recipe)
     return ids
 end
 
+-- Back to the start of a redraw, whatever stage it was in.
+local function startOver(redraw)
+    redraw.tries, redraw.dataSettled = 0, false
+    redraw.unwalked, redraw.walk = nil, nil
+    state.walking = false
+end
+
+-- One frame of the zones' stage: one step of the walk for the first reagent left. Its line is added
+-- when the walk is done. A walk QuestieDB does not answer adds nothing, and is tried again at the next
+-- redraw; with no QuestieDB to ask, the rest are not tried, and the bridge says so once a UI load.
+local function zoneStep(redraw)
+    local itemId = redraw.unwalked[1]
+    redraw.walk = redraw.walk or ReagentSources.NewWalk(itemId)
+    local outcome, answer = ReagentSources.WalkStep(redraw.walk)
+    if outcome == WALK.CONTINUE then
+        return STEP.CONTINUE
+    end
+    if outcome == WALK.DONE then
+        state.zoneLines[itemId] = ReagentSources.TooltipLine(answer)
+    elseif not QuestieDBBridge.IsAvailable() then
+        QuestieDBBridge.Require(FEATURE_ID)
+        return endRedraw()
+    end
+    redraw.walk = nil
+    remove(redraw.unwalked, 1)
+    if #redraw.unwalked == 0 then
+        return endRedraw()
+    end
+    return STEP.CONTINUE
+end
+
 -- One frame of a redraw (section 5.3). Each begins by reading the view again: one that differs
--- from the frame before starts the redraw over.
+-- from the frame before starts the redraw over. Once the recipe is drawn, a redraw asked for
+-- meanwhile does too.
 local function redrawStep(redraw)
     if redraw.generation ~= state.generation or not state.enabled then
         return STEP.ABANDON, "Stale"
@@ -581,18 +631,27 @@ local function redrawStep(redraw)
     local view = readView(now, state.wait)
     if redraw.view and not sameView(redraw.view, view) then
         bump("redrawsAbandoned")
-        redraw.tries, redraw.dataSettled = 0, false
+        startOver(redraw)
     end
     redraw.view = view
 
     settleWait(view, now)
     if view.kind == VIEW.HIDDEN then
         hidePanel()
-        return endRedraw(view, {})
+        state.drawn = drawnState(view, {})
+        return endRedraw()
     end
     if view.kind ~= VIEW.SHOWN then
         drawMessage(view)
-        return endRedraw(view, {})
+        state.drawn = drawnState(view, {})
+        return endRedraw()
+    end
+    if redraw.unwalked then
+        if not state.redrawWanted then
+            return zoneStep(redraw)
+        end
+        state.redrawWanted = false
+        startOver(redraw)
     end
 
     if not redraw.dataSettled then
@@ -607,11 +666,17 @@ local function redrawStep(redraw)
     if pending > 0 then
         return STEP.CONTINUE
     end
-    drawRecipe(view, redraw.names)
+    local unwalked = drawRecipe(view, redraw.names)
+    state.drawn = drawnState(view, redraw.unread)
     for index = 1, #redraw.unread do
         bump(UNREAD_COUNTER[redraw.unread[index].what])
     end
-    return endRedraw(view, redraw.unread)
+    if #unwalked == 0 then
+        return endRedraw()
+    end
+    redraw.unwalked = unwalked
+    state.walking = true
+    return STEP.CONTINUE
 end
 
 -- One job at a time. A request while one is live makes it run once more when it ends.
@@ -623,7 +688,9 @@ scheduleRedraw = function()
         state.redrawWanted = true
         return
     end
-    local redraw = { generation = state.generation, view = nil, tries = 0, dataSettled = false }
+    -- unwalked is set once the recipe is drawn: the reagents left, and the walk of the first.
+    local redraw = { generation = state.generation, view = nil, tries = 0, dataSettled = false,
+        unwalked = nil, walk = nil }
     local job, refusal = WorkQueue.Start(FEATURE_ID, "craft panel redraw", function()
         return redrawStep(redraw)
     end)
@@ -648,7 +715,7 @@ end
 -- The window hid, or the feature is going off: at once, not queued (section 5.3).
 local function endPanel()
     WorkQueue.Cancel(state.job)
-    state.job = nil
+    state.job, state.walking = nil, false
     state.redrawWanted = false
     hidePanel()
     state.wait = nil
@@ -656,9 +723,10 @@ local function endPanel()
     stopPoll()
 end
 
--- A tick while a job is live compares nothing: the job draws what is current.
+-- A tick before a live job has drawn compares nothing: the job draws what is current. While it only
+-- looks zones up, the tick compares, and the redraw it asks for starts the job over.
 local function pollTick()
-    if WorkQueue.IsLive(state.job) then
+    if WorkQueue.IsLive(state.job) and not state.walking then
         return
     end
     local view = readView(GetTime(), state.wait)
@@ -823,6 +891,12 @@ end
 local function onConfigChanged(config, key)
     readSettings(config)
     if key == "showZones" then
+        -- Off, the lines go at once. What was drawn is forgotten, so the poll asks again for a redraw
+        -- the queue refuses.
+        if not state.settings.showZones then
+            state.zoneLines = {}
+        end
+        state.drawn = nil
         onSelection()
     elseif state.visible then
         placePanel()
@@ -855,7 +929,7 @@ ns.Registry.Register(FEATURE_ID, {
         },
         showZones = {
             kind = ns.ConfigSchema.KIND.TOGGLE, label = "Zones on reagent tooltips", order = 3,
-            description = "Where a reagent is found, unless a vendor keeps it in stock.",
+            description = "Where a reagent is found, fished or looted, unless a vendor keeps it in stock. Looted zones need QuestieDB.",
         },
     },
 }, {
@@ -866,8 +940,8 @@ ns.Registry.Register(FEATURE_ID, {
 
 -- What /pa craft prints and the harness reads ------------------------------------------------------------
 
--- One item's answers, as they stand.
-local function explainItem(itemId)
+-- One item's answers, as they stand, with where it comes from.
+local function explainItem(itemId, source)
     local name = readItemName(itemId)
     local kind, unitBuyout, listings, _, ageSeconds = PriceStore.UnitPrice(itemId)
     local vendorKind, vendorUnit = KaydeeBridge.UnitPrice(itemId)
@@ -880,8 +954,30 @@ local function explainItem(itemId)
         ageSeconds = ageSeconds,
         vendorKind = vendorKind,
         vendorText = vendorUnit and coins(vendorUnit) or nil,
-        zones = name and ns.REAGENT_ZONES[name] or nil,
+        zones = ReagentSources.FullText(source),
     }
+end
+
+-- One frame of a lookup: Kaydee asked in the first, then a step of the item's walk when nothing else
+-- says where it comes from. Returns that, or nil while the walk goes on.
+local function lookupStep(lookup)
+    if not lookup.asked then
+        lookup.asked = true
+        KaydeeBridge.Resolve({ lookup.itemId }, 1)
+    end
+    local source = ReagentSources.Known(lookup.itemId, readItemName(lookup.itemId))
+    if not ReagentSources.NeedsWalk(source) then
+        return source
+    end
+    lookup.walk = lookup.walk or ReagentSources.NewWalk(lookup.itemId)
+    local outcome, answer = ReagentSources.WalkStep(lookup.walk)
+    if outcome == WALK.CONTINUE then
+        return nil
+    end
+    if outcome == WALK.DONE then
+        return answer
+    end
+    return ReagentSources.Unread(ReagentSources.UNREAD.UNAVAILABLE, answer)
 end
 
 ns.CraftPanel = {
@@ -889,20 +985,31 @@ ns.CraftPanel = {
     VIEW = VIEW,
     HIDDEN = HIDDEN,
 
-    -- Hands report one item's answers: from a WorkQueue step that has asked Kaydee first, or at
-    -- once, with nothing asked, when the panel is off or the queue is full (section 8).
+    -- Hands report one item's answers, once: from a WorkQueue job that has asked Kaydee and, when need
+    -- be, walked the item's droppers; or at once, with nothing asked, when the panel is off or the queue
+    -- is full (section 8; Architecture/20261225-Phase29.md section 4.5).
     Lookup = function(itemId, report)
+        local why = "the craft panel is off"
         if state.enabled then
+            local lookup = { itemId = itemId, asked = false, walk = nil }
             local job = WorkQueue.Start(FEATURE_ID, "craft item lookup", function()
-                KaydeeBridge.Resolve({ itemId }, 1)
-                report(explainItem(itemId))
+                local source = lookupStep(lookup)
+                if not source then
+                    return STEP.CONTINUE
+                end
+                report(explainItem(itemId, source))
                 return STEP.DONE
             end)
             if job then
                 return
             end
+            why = "the work queue is full; try again"
         end
-        report(explainItem(itemId))
+        local source = ReagentSources.Known(itemId, readItemName(itemId))
+        if ReagentSources.NeedsWalk(source) then
+            source = ReagentSources.Unread(ReagentSources.UNREAD.UNAVAILABLE, why)
+        end
+        report(explainItem(itemId, source))
     end,
 
     Inspect = function()
@@ -918,6 +1025,7 @@ ns.CraftPanel = {
             zoneLines = state.zoneLines,
             polling = state.poll ~= nil,
             drawing = WorkQueue.IsLive(state.job),
+            walking = state.walking,
             registered = registered,
             counters = state.counters,
         }

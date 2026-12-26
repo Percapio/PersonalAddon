@@ -4,6 +4,9 @@
 --
 -- It is a source the user chose, not a fact about Forever (Architecture/PROJECT.md, S6). Do
 -- not "correct" it to Classic data; a zone the game contradicts goes to the user.
+--
+-- The first of three sources: the fish table and QuestieDB's drops answer for what it does not name
+-- (Core/ReagentSources.lua).
 
 local ADDON_NAME, ns = ...
 

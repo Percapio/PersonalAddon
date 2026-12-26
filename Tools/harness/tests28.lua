@@ -1,7 +1,7 @@
 -- Phase 28 offline checks (Architecture/20261225-Phase28.md section 14.1). Sessions: "phase28" and
 -- "phase28-noapi" (no QuestLogPushQuest). Groups: M the moves to Core, G the gate, Z zones, R replies,
 -- A the run, I inside the call, S the summary, B the box, K commands, C lifecycle, F failures (section
--- 16's that no other group reaches), X never, V the version. The members are invented.
+-- 16's that no other group reaches), X never, V the feature enables. The members are invented.
 
 local ns = HARNESS_NS
 local SESSION = HARNESS_SESSION
@@ -1907,7 +1907,7 @@ local function group(name, body)
     end
 end
 
-check("V1 the version is Phase 28's", ns.VERSION == "1.18.0-phase28", ns.VERSION)
+-- V1 moved to tests29.lua when Phase 29 bumped the version.
 
 if SESSION == "phase28-noapi" then
     check("C4 without QuestLogPushQuest: Unavailable, not faulted", featureState() == STATE.UNAVAILABLE, featureState())

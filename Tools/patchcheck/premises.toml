@@ -361,7 +361,7 @@ check = { kind = "Pattern", file = "Blizzard_ActionBar/Shared/ActionButton.lua",
 id = "RUNMACROTEXT-RESTRICTED"
 statement = "C_Macro.RunMacroText is refused from tainted code"
 source = "Phase 16 section 6; spike S6"
-consequence = "This is why the click path was abandoned for the edit path (Phase 16 section 6.1 and D16): a tainted caller cannot send macrotext. If the flag goes, a click path becomes possible again and is worth re-costing against the macro-editing one (Features/ConsumableMacros.lua)"
+consequence = "This is why the click path was abandoned for the edit path (Phase 16 section 6.1 and D16): a tainted caller cannot send macrotext. If the flag goes, a click path becomes possible again and is worth re-costing against the macro-editing one (Features/ConsumableMacros.lua). And a trinket row's click that ran in our name would no longer be refused, so nothing would show it, and Blizzard's bag code would run in our name: re-read Phase 29 section 3.2 (Features/TrinketBox.lua)"
 check = { kind = "FlagEquals", entry = "C_Macro.RunMacroText", flag = "HasRestrictions", value = "true" }
 
 [[premise]]
@@ -444,7 +444,7 @@ check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex 
 id = "GUILD-LABEL-FONT-TEMPLATE"
 statement = "The font the nameplate guild label inherits is still defined"
 source = "Phase 18 section 2"
-consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box and its zone list have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2 and Phase 28 section 6.1 (Features/Nameplates.lua, Features/QuestShare.lua)"
+consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box and its list have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1 and Phase 29 section 6.1 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua)"
 check = { kind = "Defined", name = "GameFontHighlightSmall" }
 
 [[premise]]
@@ -802,7 +802,7 @@ check = { kind = "FlagEquals", entry = "C_CVar.SetCVar", flag = "RequiresNonSecu
 id = "UNIT-FACTION-GROUP-PVP-READABLE"
 statement = "A unit's faction is not secret in a PvP match"
 source = "Patch 03 section 3.2"
-consequence = "In battlegrounds every player name reads FactionUnreadable and stays the game's white; nameColourFactionUnread climbs (Features/Nameplates.lua)"
+consequence = "In battlegrounds every player name reads FactionUnreadable and stays the game's white; nameColourFactionUnread climbs (Features/Nameplates.lua). And in a PvP match a walk over a reagent's droppers cannot tell whose friends to leave out: re-read Phase 29 section 4.2 (Core/ReagentSources.lua)"
 check = { kind = "FlagAbsent", entry = "UnitFactionGroup", flag = "SecretInActivePvPMatch" }
 
 [[premise]]
@@ -823,14 +823,14 @@ check = { kind = "FlagAbsent", entry = "UnitAffectingCombat", flag = "SecretRetu
 id = "PAD-NAV-PANEL-DESCENDANTS-ONLY"
 statement = "The pad cursor collects buttons only from the tracked panel's descendants and its extra panels"
 source = "Patch 03 section 6.3, GAPBugs01 section 2.9"
-consequence = "The Tank/DPS box's buttons, the scan button, the Options button, the settings window's controls, and the share box's buttons and zone rows may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice, showLauncher and showShareBox off, and re-read Patch 03 section 6.3, Phase 24 section 5.4 and Phase 28 section 6.5 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua)"
+consequence = "The Tank/DPS box's buttons, the scan button, the Options button, the settings window's controls, the share box's buttons and zone rows, and the trinket box's rows and list may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice, showLauncher, showShareBox and trinketBox off, and re-read Patch 03 section 6.3, Phase 24 section 5.4, Phase 28 section 6.5 and Phase 29 section 6.7 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua, Features/TrinketBox.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSmartNavigation/Utility.lua", regex = 'function Utility\.FindButtons\(inFrame, extraPanels, includeInFrame\)[\s\S]{0,1600}?local children = \{ frame:GetChildren\(\) \};[\s\S]{0,700}?FindButtons\(inFrame, buttonsFound\);\s*if extraPanels then\s*for _, panel in pairs\(extraPanels\) do\s*FindButtons\(panel, buttonsFound\);', expect = "Present" }
 
 [[premise]]
 id = "PAD-MOUSE-FOCUS-MANAGED-ONLY"
 statement = "A mouse click moves pad focus only to a frame the Gamepad UI is managing"
 source = "Patch 03 section 6.3"
-consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button, the settings window, the share box or its zone list may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3, Phase 24 section 5.4 and Phase 28 section 6.5 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua)"
+consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button, the settings window, the share box, its zone list, the trinket box or its list may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3, Phase 24 section 5.4, Phase 28 section 6.5 and Phase 29 section 6.7 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua, Features/TrinketBox.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSharedUtility/FrameControlsManager.lua", regex = 'function GamepadFrameControlsManagerMixin:FocusFrame\(frame\)\s*local index = ArrayIndexOf\(self\.shownFrames, frame\);\s*if \(index == 0\) then\s*return false;', expect = "Present" }
 
 [[premise]]
@@ -1313,3 +1313,168 @@ statement = "UnitName can answer UNKNOWNOBJECT for a unit, and Blizzard's raid w
 source = "Phase 28 section 7.2"
 consequence = "A party member whose name has not loaded is named something else, and a run of shared quests takes it for a member who then leaves. Re-read section 7.2 (Core/UnitIdentity.lua, Features/QuestShare.lua)"
 check = { kind = "Pattern", file = "Blizzard_RaidUI/Mainline/Blizzard_RaidUI.lua", regex = 'local unitName = UnitName\(unit\);\s*\n\s*if \( unitName and unitName ~= UNKNOWNOBJECT \) then', expect = "Present" }
+
+# Phase 29 (Architecture/20261225-Phase29.md section 10). Premises 183-205: when a profession's list is the
+# last one's, an area's name, how the mailbox's Open All stops on the pad, what a click on the game's own
+# action button runs, and how trinkets, their places and their timers read.
+
+[[premise]]
+id = "TRADE-SKILL-LIST-YIELDS"
+statement = "On a trade skill list update, the profession window does nothing while the client rebuilds its list"
+source = "Phase 29 section 3.4, D21"
+consequence = "A pass may file one profession's recipes under another, or never run. Re-read section 7 (Features/RecipeIndex.lua)"
+check = { kind = "Pattern", file = "Blizzard_Professions/Blizzard_ProfessionsFrame.lua", regex = 'elseif event == "TRADE_SKILL_LIST_UPDATE" then\s*\n(?:\s*--[^\n]*\n)+\s*if C_TradeSkillUI\.IsDataSourceChanging\(\) then\s*\n\s*return;', expect = "Present" }
+
+[[premise]]
+id = "AREA-INFO-NAME"
+statement = "C_Map.GetAreaInfo gives an area's name for its id"
+source = "Phase 29 section 4.3"
+consequence = "Looted lines name nothing, or the wrong zone. Re-read section 4.3 (Core/ReagentSources.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/MapDocumentation.lua", regex = 'Name = "GetAreaInfo",[\s\S]{0,160}?\{ Name = "areaID", Type = "number", Nilable = false \},[\s\S]{0,80}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "name", Type = "cstring", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "MAIL-PAD-HIDES-OPEN-ALL"
+statement = "With the pad's controls the inbox hides Open All, and shows it again when they go"
+source = "Phase 29 section 3.1, D11"
+consequence = "Good news, most likely: Blizzard has changed X. Try X with Open All Mail off; when it empties the inbox, or takes one on a tap and all on a hold, retire the feature. Re-read section 3.1 (Features/OpenAllMail.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_MailFrame/MailFrame.lua", regex = 'function InboxMixin:InitializeGamepad\(\)\s*\n\s*self\.OpenAllMail:Hide\(\);[\s\S]{0,300}?function InboxMixin:UninitializeGamepad\(\)\s*\n\s*self\.OpenAllMail:Show\(\);', expect = "Present" }
+
+[[premise]]
+id = "MAIL-PAD-OPEN-ALL-BINDING"
+statement = "The inbox binds the left face button to Open All's own click"
+source = "Phase 29 section 3.1, D11"
+consequence = "Good news, most likely: Blizzard has changed X. Try X with Open All Mail off; when it empties the inbox, or takes one on a tap and all on a hold, retire the feature. Re-read section 3.1 (Features/OpenAllMail.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_MailFrame/MailFrame.lua", regex = 'CreatePromptedBinding\(GAMEPAD_FACE_LEFT, GenerateClosure\(self\.OpenAllMail\.OnClick, self\.OpenAllMail\), OPEN_ALL_MAIL_BUTTON\)', expect = "Present" }
+
+[[premise]]
+id = "MAIL-OPEN-ALL-ON-UPDATE"
+statement = "Open All goes on to the next item from its button's OnUpdate"
+source = "Phase 29 section 3.1, D11"
+consequence = "Good news, most likely: Blizzard has changed X. Try X with Open All Mail off; when it empties the inbox, or takes one on a tap and all on a hold, retire the feature. Re-read section 3.1 (Features/OpenAllMail.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_MailFrame/MailFrame.lua", regex = 'function OpenAllMailMixin:OnUpdate\(dt\)\s*\n\s*if self\.timeUntilNextRetrieval then[\s\S]{0,300}?if not C_Mail\.IsCommandPending\(\) then\s*\n\s*self\.timeUntilNextRetrieval = nil;\s*\n\s*self:AdvanceAndProcessNextItem\(\);', expect = "Present" }
+
+[[premise]]
+id = "MAIL-OPEN-ALL-HIDE-STOPS"
+statement = "Hiding the button on screen stops the run and writes its fields"
+source = "Phase 29 section 3.1, D12"
+consequence = "Hiding the button on screen may be harmless, or worse. Re-read section 5.2 (Features/OpenAllMail.lua)"
+check = { kind = "Pattern", file = "Blizzard_MailFrame/MailFrame.lua", regex = 'function OpenAllMailMixin:OnHide\(\)\s*\n\s*self:StopOpening\(\);', expect = "Present" }
+
+[[premise]]
+id = "MAIL-OPEN-ALL-SKIPS"
+statement = "Open All leaves GM and C.O.D. mail"
+source = "Phase 29 section 3.1"
+consequence = "Open All may pay C.O.D. or take GM mail, and our switch makes X do it to the whole inbox. Turn it off by default until section 3.1 is re-read (Features/OpenAllMail.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_MailFrame/MailFrame.lua", regex = 'function OpenAllMailMixin:ShouldSkipCurrentMail\(\)[\s\S]{0,400}?if isGM then\s*\n\s*return true;[\s\S]{0,200}?if CODAmount and CODAmount > 0 then\s*\n\s*return true;', expect = "Present" }
+
+[[premise]]
+id = "PAD-STYLE-CALLBACKS"
+statement = "A frame's pad set-up runs as it registers when the pad's style is on already"
+source = "Phase 29 section 3.1"
+consequence = "The Open All button may be hidden after our enable with no event. Re-read section 5.2 (Features/OpenAllMail.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/InputUtil.lua", regex = 'cbTbl\[subscriber\]\[transitionStyle\]\.Init = callback;[\s\S]{0,200}?if \(transitionStyle == InputUtil\.GetCurrentInterfaceStyle\(\)\) then\s*\n\s*callback\(\);', expect = "Present" }
+
+[[premise]]
+id = "INSECURE-ACTION-BUTTON"
+statement = "InsecureActionButtonTemplate is an unprotected button whose click runs Blizzard's action code out of combat only"
+source = "Phase 29 section 3.2, D15"
+consequence = "A click on a trinket row may run in our name, or in combat, or not at all. Do not ship section 6.4 until Appendix A.2's test 4 passes again (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXML/SecureTemplates.xml", regex = '<Button name="InsecureActionButtonTemplate" virtual="true">\s*<Scripts>[\s\S]{0,200}?<OnClick> if not InCombatLockdown\(\) then SecureActionButton_OnClick\(self, button, down\); end </OnClick>', expect = "Present" }
+
+[[premise]]
+id = "ACTION-BUTTON-RUNS-MACROTEXT"
+statement = "A macro action with no macro runs its macrotext"
+source = "Phase 29 section 3.2, D15"
+consequence = "A click on a trinket row may run in our name, or in combat, or not at all. Do not ship section 6.4 until Appendix A.2's test 4 passes again (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXML/SecureTemplates.lua", regex = 'SECURE_ACTIONS\.macro =[\s\S]{0,500}?local text = SecureButton_GetModifiedAttribute\(self, "macrotext", button\);\s*\n\s*if \( text \) then\s*\n\s*C_Macro\.RunMacroText\(text, button\);', expect = "Present" }
+
+[[premise]]
+id = "ACTION-BUTTON-KEY-UP"
+statement = "An action button acts on the press or the release by its own useOnKeyDown, or by a setting when it has none"
+source = "Phase 29 section 3.2"
+consequence = "A click on a trinket row may do nothing. Re-read section 3.2 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXML/SecureTemplates.lua", regex = 'local useOnKeyDown = SecureButton_GetAttribute\(self, "useOnKeyDown"\);\s*\n\s*\n?\s*if useOnKeyDown == nil then\s*\n\s*useOnKeyDown = GetCVarBool\("ActionButtonUseKeyDown"\);', expect = "Present" }
+
+[[premise]]
+id = "EQUIPMENT-CHANGED-SYNCHRONOUS"
+statement = "A change of worn items is announced inside the call that makes it"
+source = "Phase 29 section 6.6, D19"
+consequence = "Good news: a handler of ours no longer runs inside a swap, and the box could follow the event. Re-read D19 (Features/TrinketBox.lua)"
+check = { kind = "FlagEquals", entry = "event PLAYER_EQUIPMENT_CHANGED", flag = "SynchronousEvent", value = "true" }
+
+[[premise]]
+id = "EQUIP-SLOT-COMMAND"
+statement = "/equipslot equips the item it names in the slot it names"
+source = "Phase 29 section 3.2"
+consequence = "A click may equip in the wrong slot. Re-read section 6.4 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_ChatFrameBase/Shared/SlashCommands.lua", regex = 'SLASH_COMMAND\.EQUIP_TO_SLOT, SLASH_COMMAND_CATEGORY\.EQUIPMENT, function\(msg\)[\s\S]{0,300}?local parsedItem = SecureCmdItemParse\(item\);\s*\n\s*C_Item\.EquipItemByName\(parsedItem, slot\);', expect = "Present" }
+
+[[premise]]
+id = "BAGS-LISTEN-FOR-LOCKS"
+statement = "An open bag listens for item locks"
+source = "Phase 29 section 3.2, D15"
+consequence = "Good news: an equip of our own, and a swap queued for after a fight, may be possible. Re-read section 1.3 (Features/TrinketBox.lua, README)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua", regex = 'function ContainerFrame_OnShow\(self\)[\s\S]{0,600}?self:RegisterEvent\("ITEM_LOCK_CHANGED"\);', expect = "Present" }
+
+[[premise]]
+id = "ITEM-LOCATION-PACKING"
+statement = "An item location is a flag each for the character, the bank and the bags, the bag above eight bits, and the slot"
+source = "Phase 29 section 3.3"
+consequence = "The trinket list is empty, or names the wrong items. Re-read section 6.4 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXML/Shared/EquipmentManager.lua", regex = 'locationData\.isPlayer = \(bit\.band\(location, ITEM_INVENTORY_LOCATION_PLAYER\) ~= 0\);\s*\n\s*locationData\.isBank = \(bit\.band\(location, ITEM_INVENTORY_LOCATION_BANK\) ~= 0\);\s*\n\s*locationData\.isBags = \(bit\.band\(location, ITEM_INVENTORY_LOCATION_BAGS\) ~= 0\);[\s\S]{0,500}?locationData\.slot = locationData\.slot - ITEM_INVENTORY_LOCATION_BAGS;\s*\n\s*locationData\.bag = bit\.rshift\(locationData\.slot, ITEM_INVENTORY_BAG_BIT_OFFSET\);\s*\n\s*locationData\.slot = locationData\.slot - bit\.lshift\(locationData\.bag, ITEM_INVENTORY_BAG_BIT_OFFSET\);', expect = "Present" }
+
+[[premise]]
+id = "SLOT-ITEMS-BY-LOCATION"
+statement = "The game's own equipment flyout fills its list with GetInventoryItemsForSlot"
+source = "Phase 29 section 3.3"
+consequence = "The trinket list is empty, or names the wrong items. Re-read section 6.4 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua", regex = 'function PaperDollFrameItemFlyout_GetItems\(paperDollItemSlot, itemTable\)\s*\n\s*GetInventoryItemsForSlot\(paperDollItemSlot, itemTable\);', expect = "Present" }
+
+[[premise]]
+id = "INVENTORY-COOLDOWN-RETURNS"
+statement = "A worn item's cooldown answers start, length, enabled, and whether it is the global one"
+source = "Phase 29 section 3.3"
+consequence = "The trinket box's timers are wrong. Re-read section 6.3 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_CooldownViewer/CooldownViewer.lua", regex = 'local startTime, duration, enable, isOnGCD = GetInventoryItemCooldown\("player", equipSlot\);', expect = "Present" }
+
+[[premise]]
+id = "TRINKETS-LOCKED-IN-COMBAT"
+statement = "Only the three weapon slots can change in combat"
+source = "Phase 29 section 3.2, D16"
+consequence = "Trinkets may be swappable in combat, which would lift D16 and S14. Re-read section 6.5 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex = 'INVSLOTS_EQUIPABLE_IN_COMBAT = \{\s*\n\[INVSLOT_MAINHAND\] = true,\s*\n\[INVSLOT_OFFHAND\] = true,\s*\n\[INVSLOT_RANGED\] = true,\s*\n\}', expect = "Present" }
+
+[[premise]]
+id = "CONTAINER-ITEM-FIELDS"
+statement = "A bag item's info carries its icon, quality, id and name"
+source = "Phase 29 section 6.4"
+consequence = "The trinket list has no names, icons or ids. Re-read section 6.4 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua", regex = 'Name = "ContainerItemInfo",\s*\n\s*Type = "Structure",\s*\n\s*Fields =\s*\n\s*\{\s*\n\s*\{ Name = "iconFileID", Type = "fileID", Nilable = false \},[\s\S]{0,300}?\{ Name = "quality", Type = "ItemQuality", Nilable = true \},[\s\S]{0,600}?\{ Name = "itemID", Type = "number", Nilable = false \},[\s\S]{0,160}?\{ Name = "itemName", Type = "string", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "PAD-STYLE-EVENT"
+statement = "A change of controls runs each frame's set-up from INPUT_DEVICE_INTERFACE_TRANSITION"
+source = "Phase 29 section 3.1"
+consequence = "A change of controls may hide the Open All button with no event, or show it. Re-read section 5.2 (Features/OpenAllMail.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/InputUtil.lua", regex = 'if \(event == "INPUT_DEVICE_INTERFACE_TRANSITION"\) then\s*\n[^\n]*\n\s*secureexecuterange\(interfaceTransitionCallbacksHighPrio, HandleTransition, newInterfaceType, oldInterfaceType\);\s*\n\s*secureexecuterange\(interfaceTransitionCallbacks, HandleTransition, newInterfaceType, oldInterfaceType\);', expect = "Present" }
+
+[[premise]]
+id = "MAIL-HIDE-CLOSES"
+statement = "Closing the mailbox's window ends the mail session"
+source = "Phase 29 section 3.1"
+consequence = "Open All Mail turned on with the inbox on screen may wait for /reload. Re-read section 5.2 (Features/OpenAllMail.lua)"
+check = { kind = "Pattern", file = "Blizzard_MailFrame/MailFrame.lua", regex = 'function MailMixin:OnHide\(\)\s*\n\s*CloseMail\(\);', expect = "Present" }
+
+[[premise]]
+id = "SLOT-INFO-RETURN-ORDER"
+statement = "A slot's info answers its number, then its empty art"
+source = "Phase 29 section 6.3"
+consequence = "An empty trinket slot has no art. Re-read section 6.3 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/PaperDollInfoDocumentation.lua", regex = 'Name = "GetInventorySlotInfoForInvSlot",[\s\S]{0,500}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "invSlot", Type = "number", Nilable = false \},\s*\n\s*\{ Name = "slotTexture", Type = "fileID", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "ITEM-SPELL-RETURN-ORDER"
+statement = "An item's Use answers its spell's name, then its number"
+source = "Phase 29 section 6.3"
+consequence = "Every trinket, or none, reads as having a Use. Re-read section 6.3 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua", regex = 'Name = "GetItemSpell",[\s\S]{0,300}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "spellName", Type = "cstring", Nilable = false \},\s*\n\s*\{ Name = "spellID", Type = "number", Nilable = false \}', expect = "Present" }

@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-25 (2).
+Revised 2026-12-25 (3).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -140,6 +140,15 @@ README rules 1–11 give the detail.
 - Blizzard's objective tracker is the gamepad's quest surface: D-pad up, HUD mode and its actions, binding quest
   items among them. A list of ours is read-only for the pad, and the game hides an empty tracker itself (premises
   `DPAD-UP-NEEDS-SHOWN-TRACKER`, `TRACKER-HIDES-WHEN-EMPTY`; Phase 7 §6.4; Phase 27 D1).
+- A click on a button of ours made from `InsecureActionButtonTemplate` runs Blizzard's action code, not ours:
+  `/equipslot` from one moved a trinket with the bags open (the user's test, 2026-12-25). It does nothing in combat.
+  Never call an equip function ourselves: open bags listen for the item locks (premises `INSECURE-ACTION-BUTTON` and
+  `BAGS-LISTEN-FOR-LOCKS`, defined in Phase 29 §10; Phase 29 §3.2).
+- `GetInventoryItemsForSlot` keys its table by packed location, not item id, and lists the worn items too (premise
+  `ITEM-LOCATION-PACKING`, defined in Phase 29 §10; Phase 29 §3.3).
+- A trade skill list update can come with the new profession's name and the old one's recipes. Ask
+  `C_TradeSkillUI.IsDataSourceChanging` first, as Blizzard's window does (premise `TRADE-SKILL-LIST-YIELDS`, defined in
+  Phase 29 §10; Phase 29 §3.4).
 - QuestieDB's data is third-party and attacker-reachable: `LibQuestieDB.RegisterCorrection`,
   `RegisterRuntimeCorrection` and `GetRegistrar` are public (`QuestieDB/src/api.lua`).
 - Every QuestieDB table read returns a fresh copy (`QuestieDB/src/read/shared.lua`, "Value ownership"):
@@ -149,6 +158,8 @@ README rules 1–11 give the detail.
   drops it. `BuildNameIndexAsync` splits the pass but needs a coroutine we own.
 - Read QuestieDB's flavour-resolved enums (`LibQuestieDB.Enum.classKeys`, `.npcFlags`), never literal bits
   or a hand-picked `Enum.byExpansion` entry (Patch 02 §4.3).
+- QuestieDB marks neutral creatures, wildlife among them, as friendly to `AH`: they can be fought and looted. Its area
+  ids 9999 to 10999 are its own numbers, for wings and continents: never hand one to the client (Phase 29 §3.5).
 - A probe or diagnostic writes to a SavedVariable that is read off disk after `/reload` or logout. Output
   that exists only in chat is not evidence.
 - Taint follows the write, and shared frames keep it.
@@ -217,3 +228,6 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S10 | Fact | A recipe turns green halfway between its yellow and grey points, which are the client's own (`SkillLineAbility`), not Classic's. The recipe index's `coloursDiffer` counter re-checks it | Patch 05, D2, D3, §16 and Appendix A |
 | S11 | Decision | A quest is "new in Forever" by Forever Quest Log's rule, a source the user chose: an id above 9665 that is not one of ten Classic event quests above it (`QUEST_ORIGIN_CLASSIC_LAST`, `QUEST_ORIGIN_CLASSIC_EVENTS`, `Core/Constants.lua`). A review must not "correct" it to other data; a wrong mark seen in game is evidence, and goes to the user | Phase 27, D13 (round one, Q2 A; approved 2026-12-10) |
 | S12 | Decision | Quests are shared outside dungeons and raids only: the game hides the replies there, so a refusal cannot be told from an open offer. A break of `SYSTEM-TEXT-LOCKDOWN` or `CHAT-LOCKDOWN-COVERS-DUNGEONS` is a reason to re-examine this | Phase 28, D4 and §10 (user, 2026-12-25) |
+| S13 | Decision | The fishing zones are sources the user chose, not facts about Forever: Wowhead's Forever pages for 20 fish, RankedBoost's first five zones for six. A review must not "correct" them to other data; a zone the game contradicts is evidence, and goes to the user | Phase 29, D7 and App. B (user, 2026-12-25) |
+| S14 | Decision | A trinket is swapped by the player's click alone: locked in combat, nothing queued for after it | Phase 29, D16 (user, 2026-12-25) |
+| S15 | Decision | Open All Mail shows the game's own button and goes when Blizzard fixes X. A break of `MAIL-PAD-HIDES-OPEN-ALL`, `MAIL-PAD-OPEN-ALL-BINDING` or `MAIL-OPEN-ALL-ON-UPDATE` is a reason to try X without it | Phase 29, D11 and §10 (user, 2026-12-25) |

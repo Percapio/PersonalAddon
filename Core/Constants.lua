@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.18.0-phase28"
+ns.VERSION = "1.19.0-phase29"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -813,3 +813,37 @@ ns.QUEST_SHARE_ROW_HEIGHT = 16
 ns.QUEST_SHARE_LIST_WIDTH = 180
 ns.QUEST_SHARE_LIST_STRATA = "HIGH"
 ns.QUEST_SHARE_POLL_SECONDS = 1
+
+-- Phase 29: where reagents come from, and the trinket box (Architecture/20261225-Phase29.md section
+-- 8.1) ---------------------------------------------------------------------------------------------
+
+-- Where a reagent comes from (section 4). The zones a tooltip names before "+n more"; the creatures
+-- that may drop an item before it reads "Drops in many zones" and none of them is read; the creatures
+-- read in one frame; the areas read of one creature; and the items whose answer is kept.
+ns.ZONES_SHOWN = 5
+ns.LOOT_CREATURES_MAXIMUM = 300
+ns.LOOT_CREATURES_PER_STEP = 16
+ns.LOOT_AREAS_PER_CREATURE_MAXIMUM = 64
+ns.LOOT_ANSWER_CAPACITY = 256
+-- The area numbers QuestieDB made up, for dungeon wings and continents. The client may use one of
+-- them for a real place, so none is ever handed to it (section 3.5; PROJECT.md, Hazards).
+ns.QUESTIE_OWN_AREA_FIRST = 9999
+ns.QUESTIE_OWN_AREA_LAST = 10999
+
+-- The trinket box by the bags and the list beside it (section 6). The padding is both panels'; the gap
+-- is between neighbours, rows and notes alike, and between the box and the frame it hangs under.
+ns.TRINKET_POLL_SECONDS = 0.2
+ns.TRINKET_LIST_ROWS = 12
+ns.TRINKET_ROW_HEIGHT = 18
+ns.TRINKET_ICON_SIZE = 16
+ns.TRINKET_NOTE_HEIGHT = 12
+ns.TRINKET_PADDING = 4
+ns.TRINKET_GAP = 2
+ns.TRINKET_BOX_WIDTH = 96
+-- The box's place with nothing of the group above it: its top right at the bag's top left.
+ns.TRINKET_OFFSET_X = -4
+ns.TRINKET_OFFSET_Y = 0
+ns.TRINKET_LIST_WIDTH = 220
+ns.TRINKET_LIST_STRATA = "HIGH"
+-- The list's rows in combat, when a click does nothing.
+ns.TRINKET_DIM_ALPHA = 0.4

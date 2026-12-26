@@ -12,12 +12,19 @@
 -- not a guild's and not an NPC's. Withheld is not false (rule 10), so a guard that
 -- cannot be read skips the pass (audit finding 1).
 --
+-- THE LIST MAY STILL BE THE LAST PROFESSION'S. An update can come with the new profession's
+-- name and the old one's recipes, which once filed 263 Enchanting recipes under Tailoring. So
+-- the client must read plainly not rebuilding its list, as Blizzard's window asks it, and the
+-- update that follows the rebuild brings the next pass (Architecture/20261225-Phase29.md
+-- section 7; premise TRADE-SKILL-LIST-YIELDS).
+--
 -- ONE PASS AND ONE REBUILD AT A TIME. An update during a pass sets passWanted, and the
 -- pass queues one more when it ends, by Done or by Abandon (audit finding 9d). A rebuild
 -- requested during a rebuild sets rebuildWanted; a stale rebuild queues exactly one more.
 --
 -- GetAllRecipeIDs has no documentation entry and no Blizzard caller in the export, so the
 -- patch check cannot watch it: enable checks it, and each pass reads it through ClientRead.
+-- IsDataSourceChanging has no entry either, but Blizzard's window calls it.
 --
 -- THE COLOUR CHECK. Core/RecipeColours.lua's points are a copy of the client's data. So each
 -- pass compares the colour they give a learned recipe with the one the client shows, and counts
@@ -41,6 +48,7 @@ local SKIP = {
     LINKED = "Linked",
     GUILD = "Guild",
     NPC = "NpcCrafting",
+    SOURCE_CHANGING = "SourceChanging",
     PROFESSION = "ProfessionUnreadable",
     IDENTITY = "IdentityWithheld",
     WINDOW = "WindowChanged",
@@ -52,6 +60,7 @@ local SKIP = {
 local REQUIRED_API = {
     "GetAllRecipeIDs", "GetRecipeInfo", "GetRecipeSchematic", "GetBaseProfessionInfo",
     "IsTradeSkillReady", "IsTradeSkillLinked", "IsTradeSkillGuild", "IsNPCCrafting",
+    "IsDataSourceChanging",
 }
 
 -- A recipe that is not a craft: skipped only on a plain true.
@@ -59,7 +68,7 @@ local NOT_A_CRAFT = { "isDummyRecipe", "isGatheringRecipe", "isSalvageRecipe", "
 
 local COUNTER_NAMES = {
     "passes", "passesCommitted",
-    "skippedNotReady", "skippedLinked", "skippedGuild", "skippedNpcCrafting",
+    "skippedNotReady", "skippedLinked", "skippedGuild", "skippedNpcCrafting", "skippedSourceChanging",
     "skippedProfessionUnreadable", "skippedIdentityWithheld", "skippedWindowChanged",
     "skippedCharactersFull", "skippedRecipesFull", "skippedApiMissing",
     "recipesRead", "recipesSkipped", "recipesUnreadable", "schematicsRead", "schematicsUnreadable",
@@ -330,6 +339,9 @@ local function beginPass(pass)
     if not readFalse("IsNPCCrafting") then
         return endPass(pass, STEP.ABANDON, SKIP.NPC)
     end
+    if not readFalse("IsDataSourceChanging") then
+        return endPass(pass, STEP.ABANDON, SKIP.SOURCE_CHANGING)
+    end
     local now = time()
     local profession, professionId = readBaseProfession(now)
     if not profession then
@@ -363,6 +375,10 @@ end
 local function readStep(pass)
     if not readTrue("IsTradeSkillReady") then
         return endPass(pass, STEP.ABANDON, SKIP.WINDOW)
+    end
+    -- Again in every step: a change can begin while the pass reads.
+    if not readFalse("IsDataSourceChanging") then
+        return endPass(pass, STEP.ABANDON, SKIP.SOURCE_CHANGING)
     end
     local profession, professionId = readBaseProfession(time())
     if not profession or professionId ~= pass.professionId then

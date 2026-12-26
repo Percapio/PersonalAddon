@@ -452,8 +452,9 @@ class RealExportTests(unittest.TestCase):
         # that each check verifies its whole statement (Patch 04 section 7, audit finding 2).
         # Phase 25 added eleven, premises 145-155 (Phase 25 section 9). Phase 26 added two,
         # premises 156 and 157 (Phase 26 section 7). Phase 27 added nineteen, premises 158-176
-        # (Phase 27 section 10). Phase 28 added six, premises 177-182 (Phase 28 section 10).
-        self.assertEqual(len(register), 171)
+        # (Phase 27 section 10). Phase 28 added six, premises 177-182 (Phase 28 section 10). Phase 29
+        # added twenty-three, premises 183-205 (Phase 29 section 10).
+        self.assertEqual(len(register), 194)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -747,6 +748,32 @@ class RealExportTests(unittest.TestCase):
                    "CHAT-LOCKDOWN-COVERS-DUNGEONS", "SYSTEM-MESSAGE-SOLE-RAISER", "UNIT-NAME-PLACEHOLDER")
         self.assertEqual(len(phase28), 6)
         for premise_id in phase28:
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if check["kind"] == "Pattern":
+                self.assertIn(check["file"], current.load_set.files)
+                text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+                self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t38_the_phase29_premises_hold_on_the_current_export(self):
+        # Architecture/20261225-Phase29.md section 10. As T34: when a profession's list is the last
+        # one's, an area's name, how the mailbox's Open All stops on the pad, what a click on the game's
+        # own action button runs, and how trinkets, their places and their timers read. Each Pattern
+        # must match exactly once, in a file that loads.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        phase29 = ("TRADE-SKILL-LIST-YIELDS", "AREA-INFO-NAME", "MAIL-PAD-HIDES-OPEN-ALL",
+                   "MAIL-PAD-OPEN-ALL-BINDING", "MAIL-OPEN-ALL-ON-UPDATE", "MAIL-OPEN-ALL-HIDE-STOPS",
+                   "MAIL-OPEN-ALL-SKIPS", "PAD-STYLE-CALLBACKS", "INSECURE-ACTION-BUTTON",
+                   "ACTION-BUTTON-RUNS-MACROTEXT", "ACTION-BUTTON-KEY-UP", "EQUIPMENT-CHANGED-SYNCHRONOUS",
+                   "EQUIP-SLOT-COMMAND", "BAGS-LISTEN-FOR-LOCKS", "ITEM-LOCATION-PACKING",
+                   "SLOT-ITEMS-BY-LOCATION", "INVENTORY-COOLDOWN-RETURNS", "TRINKETS-LOCKED-IN-COMBAT",
+                   "CONTAINER-ITEM-FIELDS", "PAD-STYLE-EVENT", "MAIL-HIDE-CLOSES", "SLOT-INFO-RETURN-ORDER",
+                   "ITEM-SPELL-RETURN-ORDER")
+        self.assertEqual(len(phase29), 23)
+        for premise_id in phase29:
             check = by_id[premise_id].check
             outcome = premises.evaluate_premise(by_id[premise_id], current, None)
             self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")

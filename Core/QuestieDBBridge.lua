@@ -70,10 +70,14 @@ local state = {
     sourcesCount = 0,
     areasByInstance = {},
     instancesCount = 0,
+    -- Phase 29 section 4.4: the zone each dungeon area goes by, or false for one with none; nil
+    -- until QuestieDB's Support leads to the dungeon entries. The latch counts that once.
+    zoneByArea = nil,
+    zoneMapMissing = false,
 
     -- Patch 02 section 4.4: the features that asked for QuestieDB and did not get it,
     -- in the order they asked. Ids are this addon's own constants, so the list is
-    -- bounded by the code: three consumers today.
+    -- bounded by the code.
     unmetConsumers = {},
 
     reads = 0,
@@ -949,7 +953,7 @@ local function takeSpawnAreas(spawnList, ids)
 end
 
 -- ZoneDB, through Support. Returns it, or nil and why not.
-local function zoneSupport()
+local function zoneDatabase()
     local supportKind, support = ClientRead.Field(_G.LibQuestieDB, "Support", "table")
     if supportKind ~= ClientRead.PLAIN then
         return nil, "this QuestieDB publishes no Support"
@@ -962,11 +966,31 @@ local function zoneSupport()
     if zoneKind ~= ClientRead.PLAIN then
         return nil, "QuestieDB's Support gave no ZoneDB"
     end
+    return zoneDB
+end
+
+-- ZoneDB with its map from instances to areas, or nil and why not.
+local function zoneSupport()
+    local zoneDB, detail = zoneDatabase()
+    if not zoneDB then
+        return nil, detail
+    end
     local mapKind, map = ClientRead.Field(zoneDB, "instanceIdToAreaId", "table")
     if mapKind ~= ClientRead.PLAIN then
         return nil, "QuestieDB's ZoneDB has no instanceIdToAreaId"
     end
     return zoneDB, map
+end
+
+-- ZoneDB's dungeon entries by area id, or nil. An entry is { name, alternativeAreaIds,
+-- parentZone, locations }.
+local function dungeonEntries(zoneDB)
+    local privateKind, private = ClientRead.Field(zoneDB, "private", "table")
+    if privateKind ~= ClientRead.PLAIN then
+        return nil
+    end
+    local entriesKind, entries = ClientRead.Field(private, "dungeons", "table")
+    return entriesKind == ClientRead.PLAIN and entries or nil
 end
 
 -- Why the bridge cannot answer, in our own words: Describe() can carry QuestieDB's contract
@@ -988,7 +1012,6 @@ function QuestieDBBridge.ZoneSupport()
     return true
 end
 
--- An entry of ZoneDB.private.dungeons: { name, alternativeAreaIds, parentZone, locations }.
 local function addAlternatives(entry, ids)
     local alternativesKind, alternatives = ClientRead.Field(entry, 2, "table")
     if alternativesKind ~= ClientRead.PLAIN then
@@ -1039,10 +1062,8 @@ function QuestieDBBridge.InstanceAreas(instanceId)
 
     local ids = newBoundedIds(ns.QUEST_LIST_INSTANCE_AREAS_MAXIMUM)
     ids.take(areaId)
-    local privateKind, private = ClientRead.Field(zoneDB, "private", "table")
-    local dungeonsKind, dungeons = ClientRead.Field(privateKind == ClientRead.PLAIN and private or nil,
-        "dungeons", "table")
-    if dungeonsKind == ClientRead.PLAIN then
+    local dungeons = dungeonEntries(zoneDB)
+    if dungeons then
         local entryKind, entry = ClientRead.Field(dungeons, areaId, "table")
         if entryKind == ClientRead.PLAIN then
             addAlternatives(entry, ids)
@@ -1294,6 +1315,188 @@ function QuestieDBBridge.ItemSources(itemId)
     return sources
 end
 
+-- Phase 29: what drops an item, and where that is (Architecture/20261225-Phase29.md section 4.4) ---
+--
+-- For the line on a looted reagent's tooltip. ItemSources above answers the quest list's question:
+-- it caps an item's droppers at 64 and says neither how many there are nor how thickly they spawn.
+-- These two keep nothing: Core/ReagentSources.lua reads them once an item and keeps its answer.
+--
+-- While the bridge is not Available none of the three reads or counts anything, as the reads above.
+
+QuestieDBBridge.DROPS = { CREATURES = "Creatures", TOO_MANY = "TooMany", UNANSWERED = "Unanswered" }
+local DROPS = QuestieDBBridge.DROPS
+QuestieDBBridge.SPAWNS = { SPAWNS = "Spawns", UNANSWERED = "Unanswered" }
+local SPAWNS = QuestieDBBridge.SPAWNS
+
+-- "AH" marks a creature friendly to both factions, which is a neutral one: it can be fought and
+-- looted (section 3.5).
+local FRIENDLY_TO = { A = true, H = true, AH = true }
+
+-- As large as a 32-bit id gets. Any addon can put a number in these tables, and one past this is no id,
+-- no area and no level.
+local ID_MAXIMUM = 2147483647
+
+-- A plain positive whole number, no larger than that.
+local function isWholeId(value)
+    return ClientRead.Classify(value, "number") == ClientRead.PLAIN and value > 0 and value <= ID_MAXIMUM
+        and value % 1 == 0
+end
+
+-- The creatures that drop an item.
+-- post: Unanswered when the bridge is not Available; and, counted readFailed, when ItemDB.npcDrops
+--       is absent, raises or gives something other than a plain table or nil;
+--       TooMany and the list's own length when that is above maximum, before any entry is looked at;
+--       otherwise Creatures and the ids: each plain positive whole one once, in the list's order;
+--       none for a nil answer
+function QuestieDBBridge.DroppingCreatures(itemId, maximum)
+    if not QuestieDBBridge.IsAvailable() then
+        return DROPS.UNANSWERED
+    end
+    noteRead()
+    local droppers, answered = readTable(_G.ItemDB, "npcDrops", itemId)
+    if not answered then
+        noteReadFailed()
+        return DROPS.UNANSWERED
+    end
+    local count = droppers and #droppers or 0
+    if count > maximum then
+        return DROPS.TOO_MANY, count
+    end
+    local creatures, seen = {}, {}
+    for index = 1, count do
+        local creatureId = droppers[index]
+        if isWholeId(creatureId) and not seen[creatureId] then
+            seen[creatureId] = true
+            creatures[#creatures + 1] = creatureId
+        end
+    end
+    return DROPS.CREATURES, creatures
+end
+
+-- A creature's level from one of NpcDB's two getters, or nil unless it is a whole number above 0.
+local function readLevel(getterName, creatureId)
+    local kind, level = ClientRead.Call(_G.NpcDB[getterName], "number", creatureId)
+    return kind == ClientRead.PLAIN and isWholeId(level) and level or nil
+end
+
+-- Where one creature spawns and how thickly, its levels, and whom it is friendly to.
+-- post: Unanswered when the bridge is not Available; and, counted readFailed, when NpcDB.spawns is
+--       absent, raises or gives something other than a plain table or nil;
+--       otherwise Spawns and { points, lowest?, highest?, friendlyTo? }. points holds each plain
+--       positive whole area id with the length of its list of places, or 1 when that is not a plain
+--       table with entries; at most LOOT_AREAS_PER_CREATURE_MAXIMUM areas are looked at
+function QuestieDBBridge.CreatureSpawns(creatureId)
+    if not QuestieDBBridge.IsAvailable() then
+        return SPAWNS.UNANSWERED
+    end
+    noteRead()
+    local areas, answered = readTable(_G.NpcDB, "spawns", creatureId)
+    if not answered then
+        noteReadFailed()
+        return SPAWNS.UNANSWERED
+    end
+    local points, looked = {}, 0
+    for areaId, places in pairs(areas or ns.EMPTY_LIST) do
+        if looked >= ns.LOOT_AREAS_PER_CREATURE_MAXIMUM then
+            break
+        end
+        looked = looked + 1
+        if isWholeId(areaId) then
+            local count = ClientRead.Classify(places, "table") == ClientRead.PLAIN and #places or 0
+            points[areaId] = count > 0 and count or 1
+        end
+    end
+    local friendlyKind, friendlyTo = ClientRead.Call(_G.NpcDB.friendlyToFaction, "string", creatureId)
+    return SPAWNS.SPAWNS, {
+        points = points,
+        lowest = readLevel("minLevel", creatureId),
+        highest = readLevel("maxLevel", creatureId),
+        friendlyTo = friendlyKind == ClientRead.PLAIN and FRIENDLY_TO[friendlyTo] and friendlyTo or nil,
+    }
+end
+
+local function isOwnNumber(areaId)
+    return areaId >= ns.QUESTIE_OWN_AREA_FIRST and areaId <= ns.QUESTIE_OWN_AREA_LAST
+end
+
+-- The lower of two zones, either of which may be nil or false for none. False when both are.
+local function lowerZone(first, second)
+    if first and second then
+        return first < second and first or second
+    end
+    return first or second or false
+end
+
+-- The zone each area of ZoneDB's dungeon entries goes by: the lowest area id with an entry of the
+-- same name, or false when every entry of that name has one of QuestieDB's own numbers. An area with
+-- an entry of its own goes by that one, whatever other entry lists it as an alternative.
+local function buildZoneMap(dungeons)
+    local entries, lowestByName, walked = {}, {}, 0
+    for areaId, entry in pairs(dungeons) do
+        if walked >= ns.QUEST_BRIDGE_CACHE_CAPACITY then
+            break
+        end
+        walked = walked + 1
+        local nameKind, name
+        if isWholeId(areaId) then
+            nameKind, name = ClientRead.Field(entry, 1, "string")
+        end
+        if nameKind == ClientRead.PLAIN then
+            entries[areaId] = { name = name, entry = entry }
+            if not isOwnNumber(areaId) then
+                lowestByName[name] = lowerZone(lowestByName[name], areaId)
+            end
+        end
+    end
+    local map = {}
+    for _, listed in pairs(entries) do
+        local zone = lowestByName[listed.name] or false
+        local ids = newBoundedIds(ns.QUEST_LIST_INSTANCE_AREAS_MAXIMUM)
+        addAlternatives(listed.entry, ids)
+        for index = 1, #ids.list do
+            local areaId = ids.list[index]
+            -- Two dungeons that list one area: the lower zone, so pairs' order does not matter.
+            if isWholeId(areaId) then
+                map[areaId] = lowerZone(map[areaId], zone)
+            end
+        end
+    end
+    for areaId, listed in pairs(entries) do
+        map[areaId] = lowestByName[listed.name] or false
+    end
+    return map
+end
+
+-- The zone an area goes by, or nil. Never one of QuestieDB's own numbers, whatever its tables hold.
+-- post: nil when the bridge is not Available, for an area whose dungeon has only own numbers, and for
+--       an own number that no dungeon entry names; the dungeon's area for a wing; else areaId.
+--       The map is built once a UI load, one bridgeRead. While Support does not lead to the dungeon
+--       entries there is none, and each call looks again; supportMissing counts that once
+function QuestieDBBridge.ZoneOfArea(areaId)
+    if not QuestieDBBridge.IsAvailable() then
+        return nil
+    end
+    if not state.zoneByArea then
+        local zoneDB = zoneDatabase()
+        local dungeons = zoneDB and dungeonEntries(zoneDB)
+        if dungeons then
+            noteRead()
+            state.zoneByArea = buildZoneMap(dungeons)
+        elseif not state.zoneMapMissing then
+            state.zoneMapMissing = true
+            bumpBridge("supportMissing")
+        end
+    end
+    local zone = state.zoneByArea and state.zoneByArea[areaId]
+    if zone ~= nil then
+        return zone or nil
+    end
+    if isOwnNumber(areaId) then
+        return nil
+    end
+    return areaId
+end
+
 function QuestieDBBridge.Inspect()
     local kind, detail = resolveState()
     return {
@@ -1339,6 +1542,7 @@ function QuestieDBBridge.Reset()
     state.areasByObject, state.objectAreasCount = {}, 0
     state.sourcesByItem, state.sourcesCount = {}, 0
     state.areasByInstance, state.instancesCount = {}, 0
+    state.zoneByArea, state.zoneMapMissing = nil, false
     -- Audit finding 9: a session that resets the provider starts with no consumers.
     state.unmetConsumers = {}
     state.reads, state.hits = 0, 0

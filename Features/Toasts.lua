@@ -165,17 +165,6 @@ local function isPlain(value, expectedType)
     return not isSecret(value) and type(value) == expectedType
 end
 
-local function qualityColour(quality)
-    local api = _G.C_Item and _G.C_Item.GetItemQualityColor
-    if type(api) == "function" and isPlain(quality, "number") then
-        local ok, red, green, blue = pcall(api, quality)
-        if ok and isPlain(red, "number") and isPlain(green, "number") and isPlain(blue, "number") then
-            return red, green, blue
-        end
-    end
-    return 1, 1, 1
-end
-
 -- The client's own coin string, with coin icons; plain text where it has none. Moved to
 -- Core/Money.lua when the item lines became a second caller (Phase 23 section 7.5).
 local function coinText(amount)
@@ -293,7 +282,8 @@ local function paint(toast, request)
     if request.kind == KIND.LOOTED_ITEM then
         toast.label:SetText(request.isQuestItem and "Quest item" or "You looted")
         setIcon(toast.icon, request.icon)
-        local red, green, blue = qualityColour(request.quality)
+        -- Moved to Core/ItemQuality.lua when the trinket list became a second caller (Phase 29 section 6.8).
+        local red, green, blue = ns.ItemQuality.Colour(request.quality)
         toast.text:SetText(ns.EscapeGuard.Neutralize(request.name))
         toast.text:SetTextColor(red, green, blue)
         toast.iconBorder:SetVertexColor(red, green, blue)

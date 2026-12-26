@@ -43,7 +43,7 @@ A modular, controller-first quality-of-life addon developed for World of Warcraf
    ```text
    _forever_/Interface/AddOns/PersonalAddon/
    ```
-3. Optional, for the NPC quest tooltips, the quest markers and NPC roles: install **QuestieDB**. It is a separate addon, and an addon manager may install Questie without it (the live launch's update removed it). Questie itself is not needed. `/pa quests` reports whether QuestieDB is usable.
+3. Optional, for the NPC quest tooltips, the quest markers, NPC roles and the zones of looted reagents: install **QuestieDB**. It is a separate addon, and an addon manager may install Questie without it (the live launch's update removed it). Questie itself is not needed. `/pa quests` reports whether QuestieDB is usable.
 4. Launch the game and verify that **PersonalAddon** is checked in the AddOns menu.
 
 Settings live in PersonalAddon's own window ([Settings Window](#settings-window)): open your bags and click **Options**, above the skills window beside them, or type `/pa options`. The window is mouse-only. `/pa get <feature>` and `/pa set <feature> <key> <value>` still work from chat, `/pa status` lists the features, and `/pa on <feature>` and `/pa off <feature>` turn one on or off. PersonalAddon has no pages in Blizzard's Options ([Patch 04](Architecture/20261205-Patch04.md)).
@@ -56,8 +56,8 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 | Boxes beside the bags | Settings window: General tab |
 | :---: | :---: |
-| ![Options button, skills window, threat role switch and auction scan box beside the bags](Images/menu_bar.png) | ![Settings window on the General tab](Images/settings_window_general.png) |
-| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), and the auction scan box. In a party, the share box hangs under it.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, and a Defaults button for the tab.* |
+| ![Options button, skills window, threat role switch, trinket box and auction scan box beside the bags](Images/menu_bar.png) | ![Settings window on the General tab](Images/settings_window_general.png) |
+| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), the trinket box, and the auction scan box. In a party, the share box hangs under it.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, and a Defaults button for the tab.* |
 
 - **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
   Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. There is one tab per group: General, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. Each lists its features' switches, each feature's options indented under its switch, and every description in grey under its label. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
@@ -155,6 +155,14 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 - **Equipped Skills Panel ([`Features/EquippedSkills.lua`](Features/EquippedSkills.lua)):**
   When bags are open, docks a compact skill summary against the left container frame showing primary profession ranks, equipped weapon skills, and defense as `rank / maximum`. Under it, a Tank / DPS / Auto switch for the threat colours. Mouse only: the controller's cursor never reaches addon buttons, on purpose. Its own checkbox hides it, and `/pa role` sets the same choice from chat.
+- **Trinket Box ([`Features/TrinketBox.lua`](Features/TrinketBox.lua)):**
+  Under the Tank / DPS / Auto switch while your bags are open: your two trinkets, each with the time left on its cooldown, or "Ready". A trinket with no Use shows no timer. The box is there only while you have a trinket, worn or in your bags.
+  - **Swap one:** click a slot, and a list opens beside the box with the trinkets in your bags that fit, each in its quality's colour with its own timer. Click one, and it goes into that slot. The list closes once the swap lands.
+  - **Out of combat only.** The game locks trinkets in a fight, so then the list is dimmed and its clicks do nothing. Nothing is queued for after the fight.
+  - **Not listed:** a trinket the game says you cannot use, one in the bank, and a second copy of one you wear.
+  - Clicked with the mouse: the controller cannot reach it, by design. With the pad, the character pane does the same: select the slot and press A.
+- **Open All Mail ([`Features/OpenAllMail.lua`](Features/OpenAllMail.lua)):**
+  On the controller, the mailbox's **X** is the game's Open All, but it stops after one item: the game hides the Open All button in its controller layout, and that button's own script is what takes the rest. This shows the button again, and X, or a click on it, empties the inbox. The collecting is still the game's. C.O.D. mail and mail from a GM stay where they are, and **A** still opens one letter. Turn it off on the Bags & loot tab once Blizzard fixes X: when X empties the inbox with it off, it is no longer needed.
 - **Custom Toast Alerts ([`Features/Toasts.lua`](Features/Toasts.lua)):**
   Surfaces popups for looted currency, green-or-better items, and quest objects. When you leave a merchant richer than you arrived, one toast shows the gold gained over the visit — items sold by hand and junk sold automatically alike. The game's own "You gained" chat line still prints. A visit that only bought things shows nothing, and quest rewards and crafted items never trigger a toast. Screen duration, offset, and categories are configurable; "Gold gained at a merchant" switches the visit toast off and brings back a junk sale's own toast.
 - **Automated Bag Consolidation ([`Features/AutoSortBags.lua`](Features/AutoSortBags.lua)):**
@@ -230,9 +238,9 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 - **Item Advice on Tooltips ([`Features/ItemAdvice.lua`](Features/ItemAdvice.lua)):**
   Adds up to three lines to an item's tooltip. First the advice: **KEEP** when one of your characters still gets skill-ups from a known recipe that uses it; **AUCTION** when the auction price, less the auction house cut, beats the vendor price (by a margin you can set; none by default); otherwise **VENDOR**, with the reason, which names your margin when the margin is what decided it. Then the auction price from the last scan, with its listing count and age, and the professions that use the item, such as "Used in: Alchemy (3 known, 2 to learn)". The auction house cut is what the auction house takes from a sale: 5% of the sale price, which is the setting's default. The deposit for a listing comes back when the item sells, so the advice leaves it out; a margin covers listings that do not sell. Bound items are never advised for the auction house. Auction prices come from the auction scan below; until the first one, VENDOR reads "no auction scan yet".
 - **Auction House Scan ([`Features/AuctionScan.lua`](Features/AuctionScan.lua)):**
-  While the bags are open, a small box under the skills window (or in its place when that is off) holds a **Scan AH** button, the time of the last scan and how many items it priced. Opening the auction house opens the bags, so the box is there whenever the button can be used. The button lights only while the auction house is open and the game allows another scan; it reads `Wait mm:ss` meanwhile, then `Asking...` and `Reading N%` during a scan, which takes about ten seconds for the house to answer and a few more to read. Click it with the mouse: the controller cannot reach it, by design. `/pa scan` typed in chat does the same; do not put it in a macro on a controller bar. The scan reads only each listing's item, quantity and buyout, never a seller's or bidder's name.
-- **Craft Panel ([`Features/CraftPanel.lua`](Features/CraftPanel.lua), [`Core/CraftCost.lua`](Core/CraftCost.lua)):**
-  A panel to the right of the profession window, for the recipe you have selected: the skill-ups it has left before it turns green and before it turns grey; each reagent's quantity, unit price, where that price comes from, and subtotal; then the cost, what it sells for, the auction house cut, and the profit or loss. Reagents already in your bags count at market price, so the profit says whether crafting beats selling them as they are. Auction prices come from the last scan, whose age the panel shows. Vendor prices come from Kaydee's Vendor Item Database when that addon is installed, leaving out shops with limited stock. A product nobody has listed counts at its vendor price. While a recipe is shown, the tooltips of its herbs, ores, stones, leathers and hides say where they are found, unless a vendor keeps them in stock. The panel shows your own professions only, and cannot be clicked. Its place and the zones are settings on the Auction & professions tab.
+  While the bags are open, a small box under the skills window and the trinket box (or in their place when they are off) holds a **Scan AH** button, the time of the last scan and how many items it priced. Opening the auction house opens the bags, so the box is there whenever the button can be used. The button lights only while the auction house is open and the game allows another scan; it reads `Wait mm:ss` meanwhile, then `Asking...` and `Reading N%` during a scan, which takes about ten seconds for the house to answer and a few more to read. Click it with the mouse: the controller cannot reach it, by design. `/pa scan` typed in chat does the same; do not put it in a macro on a controller bar. The scan reads only each listing's item, quantity and buyout, never a seller's or bidder's name.
+- **Craft Panel ([`Features/CraftPanel.lua`](Features/CraftPanel.lua), [`Core/CraftCost.lua`](Core/CraftCost.lua), [`Core/ReagentSources.lua`](Core/ReagentSources.lua)):**
+  A panel to the right of the profession window, for the recipe you have selected: the skill-ups it has left before it turns green and before it turns grey; each reagent's quantity, unit price, where that price comes from, and subtotal; then the cost, what it sells for, the auction house cut, and the profit or loss. Reagents already in your bags count at market price, so the profit says whether crafting beats selling them as they are. Auction prices come from the last scan, whose age the panel shows. Vendor prices come from Kaydee's Vendor Item Database when that addon is installed, leaving out shops with limited stock. A product nobody has listed counts at its vendor price. While a recipe is shown, its reagents' tooltips say where they come from, unless a vendor keeps them in stock: "Found in" for herbs, ores, stones, leathers and hides, "Fished in" for fish, and "Looted in" for what creatures drop, with the five zones where most of those creatures spawn and their levels. The first two come from tables in the addon, the third from QuestieDB, so without QuestieDB there are no looted zones. A looted line may take a moment to appear the first time. The panel shows your own professions only, and cannot be clicked. Its place and the zones are settings on the Auction & professions tab.
 - **Gold Window ([`Features/GoldWindow.lua`](Features/GoldWindow.lua)):**
   The ten most profitable crafts your characters know, at the last auction scan's prices. Each row shows the recipe, who can make it, the profit per craft after the auction house cut, the margin over its cost, and how many listings the product has. The window opens beside the auction house, and `/pa gold` shows or hides it anywhere. Some crafts are left out, and counted at the bottom: those with a reagent that has no price, those whose product is not on the auction house or has fewer listings than a setting (two by default), and those that make no profit. A scan older than the item tooltip's price limit ranks nothing. Another setting adds recipes none of your characters has learned yet. The window cannot be clicked; its settings are on the Auction & professions tab.
 - **Recipe Index ([`Features/RecipeIndex.lua`](Features/RecipeIndex.lua), [`Core/RecipeStore.lua`](Core/RecipeStore.lua)):**
@@ -261,6 +269,8 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa upkeep`, `/pa upkeep test` | Reports what Upkeep shows and why: whether buffs and enchants could be read, the ammo and shard counts, the anchor, and its counters; `test` posts a sample low-supply toast |
 | `/pa rares`, `/pa rares test` | Reports the map reading, whether enemy nameplates are on, the rares announced this session, and the counters; `test` posts a sample rare toast and plays the sound |
 | `/pa bags`, `/pa vend` | Reports last container sort or vendor event, including skip reasons and what holds a sort back |
+| `/pa mail` | Whether PersonalAddon shows the mailbox's Open All button, or the game does, or it waits for the mailbox to close; and the counters |
+| `/pa trinkets` | Your two trinkets, their timers and whether each has a Use; the trinkets in your bags, and those left out because the game says you cannot use them; and the counters |
 | `/pa consumables` | Summarizes active consumable bindings and assignment diagnostics |
 | `/pa quests` | Displays QuestieDB bridge status, offered NPC quests, and marker targets, which features are waiting for QuestieDB, and whether the quest list's dungeon rule can use it |
 | `/pa questlist` | Reports the quest list: how many quests it lists of those in the log, and how many are under collapsed headers; the place, the instance's areas and the dungeon rule's state; each quest's level, colour source, tag, mark and verdict; and its counters |
@@ -269,7 +279,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa prices`, `/pa prices <item>`, `/pa prices clear` | Reports the last auction scan, the scan's state and counters, or one item's stored price; `clear` empties the stored prices |
 | `/pa recipes`, `/pa recipes forget <number\|name>`, `/pa recipes clear` | Lists each character's professions and recipes, numbered; `forget` removes one character by its number or name, `clear` removes all |
 | `/pa advice <item>` | Shows the tooltip's advice for an item, and everything it was decided from |
-| `/pa craft`, `/pa craft <item>` | Reports what the craft panel shows, or why it is hidden, and whether Kaydee's vendor prices can be read; with an item's number, its auction price, vendor price and zones |
+| `/pa craft`, `/pa craft <item>` | Reports what the craft panel shows, or why it is hidden, and whether Kaydee's vendor prices can be read; with an item's number, its auction price, its vendor price and every zone it comes from: for a fish, which site says so; for a looted item, how many creatures drop it; and when it could not be read, why |
 | `/pa gold`, `/pa gold status` | Shows or hides the most profitable crafts; `status` reports the ranking, what it is based on and what was left out |
 | `/pa dps`, `/pa threat`, `/pa plates`, `/pa fsr` | Dumps state of the damage meter (entries merged per spell, the shares' sum), threat monitor, nameplates (guild names, NPC roles and whether they can be read, name alignment and its capability, player name colours and why each name was left alone, and the draw distance), and FSR tracker (casts that spent mana, cost nothing, or could not be priced, and the regen ticks: started, skipped and stopped, by reason) |
 | `/pa preview [on\|off\|threat\|dps]` | Manages visual adjustment preview mode and toggles active HUD anchor |
@@ -359,6 +369,26 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 - **Symptom:** A reagent shows no "Used in" line, or no KEEP, for a profession one of your characters has.
 - **Fix:** Log in on that character and open that profession's window once. `/pa recipes` shows what is recorded.
 
+### A Reagent Shows No Zone
+
+- **Mechanism:** A vendor keeps it in stock, nothing drops it, or QuestieDB is not installed. A few come only from clams or a holiday, and PersonalAddon has no zones for those.
+- **Fix:** `/pa craft <item>` with the item's number says which. For looted reagents, install QuestieDB.
+
+### X Still Takes One Mail
+
+- **Mechanism:** *Open All takes every mail* is off, or it was turned on with the inbox on screen: the button is shown only while the inbox is off screen.
+- **Fix:** Turn it on, on the settings window's Bags & loot tab, then close the mailbox and open it again. `/pa mail` says where it stands.
+
+### The Trinket Box Is Not There
+
+- **Mechanism:** The box shows beside the open bags only while your character has a trinket, worn or in the bags. One in the bank does not count.
+- **Fix:** Carry a trinket. If you do, check *Trinket box* on the settings window's Bags & loot tab.
+
+### A Trinket Is Missing from the List
+
+- **Mechanism:** The game says your character cannot use it, it is in the bank, or another like it is worn.
+- **Fix:** `/pa trinkets` names the ones left out as not usable. A second copy of a trinket you wear goes on from the character pane.
+
 ### Pulling Back in Combat Turns the Character Around
 
 - **Mechanism:** The live launch started every gamepad setting from its default, so values tuned on the beta did not carry over. The combat face-movement angle defaults to 105, which strafes sideways but turns you around when you pull back.
@@ -424,6 +454,9 @@ To eliminate redundant execution overhead, PersonalAddon intentionally omits fea
 - A swing timer.
 - Item and reagent counts on action buttons, gamepad bars included.
 - An item's vendor sell price on its tooltip ("Sell Price"). The item advice adds what the auction house would net instead.
+- **Open All** in the mailbox: a button with the mouse and keyboard, **X** on the controller, where it stops after one item. Open All Mail only lets it finish.
+- Swapping trinkets with the pad, from the character pane: select the slot and press A.
+- The cooldowns of worn items on screen in a fight, trinkets among them: **Cooldown Settings** lists them.
 - Native vendor junk selling and transaction summaries, and the "You gained" chat receipt on leaving a merchant (PersonalAddon shows the same figure as a toast).
 - The level before each quest's title, "+" for an elite quest, tags such as (Elite) and (Dungeon), and difficulty colours while the world map's *Quest Difficulty* filter is on, in the quest log and the objective tracker. The quest list repeats them because the tracker is left empty.
 - The objective tracker's gamepad actions: D-pad up and HUD mode select the tracker, and from it the pad focuses a quest, opens its details or map, and binds its quest item to the gamepad bar.
@@ -448,6 +481,7 @@ Architectural decisions and experiments evaluated across development phases and 
 | Skipping Quests the Party Already Has | `C_QuestLog.IsUnitOnQuest` answered `false` for nine of eleven quests a party member was on. Each quest is offered, and the game's own reply says who has it | [Phase 28](Architecture/20261225-Phase28.md) §3.3, build 1.60.1.71619 |
 | Hiding Blizzard's Tracker | A write to a Blizzard frame beside the protected boss and arena frames, which D-pad up and HUD mode would still select. The game hides an empty tracker itself | [Phase 27](Architecture/20261210-Phase27.md) §1.3 |
 | Blizzard Native Loot Toasts | Blizzard loot alerts never trigger for normal inventory items in this UI mode; implemented via custom toast frames | [Phase 8](Architecture/20260927-Phase08.md) |
+| Trinket Swaps Queued in Combat | No click stands behind a swap made after the fight, so it would be an equip of our own, and open bags listen for the item locks an equip raises: Blizzard's bag code would run in our name. The trinket list is locked in combat instead | [Phase 29](Architecture/20261225-Phase29.md) §1.3, build 1.60.1.71619 |
 | Raid Markers on Threat HUD | Client masks raid target markers from insecure addon inspection | [Phase 11](Architecture/20261005-Phase11.md), build 1.60.1.70235 |
 | Reactive Control Greying | Requires runtime modify predicates called by Blizzard on each render pass; resolved by structural subcategory indentation | [Phase 12](Architecture/20261006-Phase12.md) §3.4, build 1.60.1.70291 |
 | Dungeon/Raid Quest Markers | Client withholds unit GUIDs on restricted maps; partial marker rendering would produce misleading false negatives | [Phase 17](Architecture/20261011-Phase17.md) §4.3, build 1.60.1.70338 |
@@ -506,7 +540,9 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 - [`Core/Log.lua`](Core/Log.lua) falls back to native `print()` only when chat frames are uninitialized.
 - Chat output routes through `AddMessage`, which enters Blizzard's message history and `FADEFRAMES` list.
 - The NPC quest tooltip block, the item tooltip lines and the craft panel's zone line execute inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua), [`Features/ItemAdvice.lua`](Features/ItemAdvice.lua), [`Features/CraftPanel.lua`](Features/CraftPanel.lua)).
-- The role switch's three buttons, the auction scan button, the share box's two buttons and its zone list, the Options button and the settings window's controls are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5).
+- The role switch's three buttons, the trinket box's two rows and its list, the auction scan button, the share box's two buttons and its zone list, the Options button and the settings window's controls are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5, [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §6.7).
+- The trinket list's rows are Blizzard's `InsecureActionButtonTemplate`. A click runs Blizzard's `/equipslot` in Blizzard's name, reading attributes our code wrote, out of combat ([`Features/TrinketBox.lua`](Features/TrinketBox.lua), [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §3.2).
+- The mailbox's Open All button is shown by one call of ours, while the inbox is off screen, and hidden by one when the option goes off ([`Features/OpenAllMail.lua`](Features/OpenAllMail.lua), [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §5.2).
 - Nameplate restyling post-hooks execute inside Blizzard's draw call to prevent single-frame color flickers; the bar height, the name's left alignment and the player name colour are re-asserted on the same hooks, and the name colour also on `CompactUnitFrame_UpdateName` ([`Features/Nameplates.lua`](Features/Nameplates.lua)).
 
 ### To Trace How Taint Reached a Refusal
@@ -544,7 +580,7 @@ python Tools/patchcheck/patch_check.py status
 
 ## Credits
 
-Inspired by architectural principles and features from Leatrix Plus, FiveSecondRule, Threat Plates, AutoPotion, Forever Quest Log, and SimplySharing, for the idea of sharing a zone's quests at once. None of Forever Quest Log's code or art is used, and none of SimplySharing's code is used.
+Inspired by architectural principles and features from Leatrix Plus, FiveSecondRule, Threat Plates, AutoPotion, Forever Quest Log, and SimplySharing, for the idea of sharing a zone's quests at once. None of Forever Quest Log's code or art is used, and none of SimplySharing's code is used. The fishing zones are from Wowhead's and RankedBoost's page for each fish.
 
 ---
 

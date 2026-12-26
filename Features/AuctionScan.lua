@@ -648,16 +648,12 @@ end
 
 -- What the box hangs under: the lowest frame of the bag-side group above it, or nothing. Written
 -- once, for the box and for what hangs under the box (Architecture/20261225-Phase28.md section 7.4).
+-- The trinket box is the one above since Phase 29 section 6.2, and answers for what is above itself:
+-- the role switch or the skills window, else the Options button. It answers from state, so whichever
+-- layout runs first this box follows it.
 local function frameAbove()
-    local skills = ns.EquippedSkills
-    local bottom = skills and skills.GroupBottom and skills.GroupBottom() or nil
-    -- Phase 24 section 5.2: with the skills window off, the box hangs under the Options button,
-    -- answered from state so whichever layout runs first the box follows it (audit finding 3).
-    if not bottom then
-        local window = ns.SettingsWindow
-        bottom = window and window.LauncherFrame and window.LauncherFrame() or nil
-    end
-    return bottom
+    local trinkets = ns.TrinketBox
+    return trinkets and trinkets.GroupBottom and trinkets.GroupBottom() or nil
 end
 
 -- Whether the box belongs on screen now, from state: its own layout may not have run yet.
