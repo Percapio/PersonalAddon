@@ -355,6 +355,10 @@ boot:SetScript("OnEvent", function(_, event, loadedAddon)
             if ns.RecipeStore then
                 ns.RecipeStore.Bind()
             end
+            -- Phase 30 section 4.2: the flight times, before any feature can take off.
+            if ns.FlightTimes then
+                ns.FlightTimes.Bind()
+            end
             boot:UnregisterEvent("ADDON_LOADED")
         end
         return

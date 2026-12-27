@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.19.0-phase29"
+ns.VERSION = "1.20.1-patch07"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -847,3 +847,55 @@ ns.TRINKET_LIST_WIDTH = 220
 ns.TRINKET_LIST_STRATA = "HIGH"
 -- The list's rows in combat, when a click does nothing.
 ns.TRINKET_DIM_ALPHA = 0.4
+
+-- Phase 30: flights (Architecture/20261226-Phase30.md section 8.1) ---------------------------------
+
+-- The shape of PersonalAddonFlights.
+ns.FLIGHTS_FORMAT_VERSION = 2
+-- A flight mount's speed, and the one it changes to on some legs and keeps until it lands (Patch 07 section 3.2).
+ns.TAXI_YARDS_PER_SECOND = 30
+ns.TAXI_FAST_YARDS_PER_SECOND = 50
+-- Frequent Flier, a Legacy talent: the mount flies 20% faster.
+ns.FREQUENT_FLIER_SPELL = 1225490
+ns.FREQUENT_FLIER_SPEED = 1.2
+-- A flight's longest time; the flights a route's time is the average of; the flights in the log (Patch 07 D4, D7).
+ns.FLIGHT_LONGEST_SECONDS = 3600
+ns.FLIGHT_TIMES_PER_ROUTE = 10
+ns.FLIGHT_LOG_CAPACITY = 20
+ns.FLIGHT_ROUTES_MAXIMUM = 2000
+ns.FLIGHT_STOPS_MAXIMUM = 24
+ns.FLIGHT_MAP_NODES_MAXIMUM = 128
+-- How often the watch asks whether you fly, and how long it goes on asking on the ground.
+ns.FLIGHT_POLL_SECONDS = 0.2
+ns.FLIGHT_BOARDING_SECONDS = 10
+-- When a stop on the way is behind the mount, in yards (Patch 07 section 5.2): the mount came within the first of these; or
+-- within the second, and is the third further off again. With a stop asked for it lands there, so it has to be the fourth
+-- further off.
+ns.FLIGHT_STOP_REACHED_YARDS = 100
+ns.FLIGHT_STOP_SEEN_YARDS = 200
+ns.FLIGHT_STOP_LEFT_YARDS = 20
+ns.FLIGHT_STOP_MISSED_YARDS = 400
+-- A mount lands within 13 yards of its flight point.
+ns.FLIGHT_LANDED_YARDS = 100
+-- The countdown's box: as wide as the damage breakdown, whose place it takes. With the breakdown off
+-- it stands where that would by default, this far above the player frame, at this opacity.
+ns.FLIGHT_BOX_WIDTH = 132
+-- The most it widens to for two long names, and how wide a letter of the names and a digit of the time are when the
+-- client does not measure one.
+ns.FLIGHT_BOX_WIDEST = 300
+ns.FLIGHT_BOX_LETTER_WIDTH = 6
+ns.FLIGHT_BOX_DIGIT_WIDTH = 10
+ns.FLIGHT_BOX_HEIGHT = 42
+ns.FLIGHT_BOX_PADDING = 6
+ns.FLIGHT_BOX_ALONE_UP = 8
+ns.FLIGHT_BOX_ALPHA = 0.8
+-- The camera (section 7.2). It catches up over the first, and takes the second to reach full speed. A
+-- turn is over within a degree. A frame longer than a tenth of a second counts as one.
+ns.FLIGHT_CAMERA_CATCH_UP_SECONDS = 1.5
+ns.FLIGHT_CAMERA_RAMP_SECONDS = 1
+ns.FLIGHT_CAMERA_SETTLED_DEGREES = 1
+ns.FLIGHT_CAMERA_LONGEST_FRAME_SECONDS = 0.1
+ns.FLIGHT_CAMERA_PAD_POLL_SECONDS = 0.1
+-- The right stick at full tilt, in degrees a second, when the client's own settings do not read: what
+-- the test flight had (section 7.4).
+ns.FLIGHT_CAMERA_FULL_STICK = 180

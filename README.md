@@ -19,6 +19,7 @@ A modular, controller-first quality-of-life addon developed for World of Warcraf
   - [Consumables](#consumables)
   - [Quests](#quests)
   - [Auction & Professions](#auction--professions)
+  - [Flights](#flights)
   - [Developer & Preview Tools](#developer--preview-tools)
 - [Command Reference](#command-reference)
 - [Troubleshooting & Known Issues](#troubleshooting--known-issues)
@@ -57,7 +58,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | Boxes beside the bags | Settings window: General tab |
 | :---: | :---: |
 | ![Options button, skills window, threat role switch, trinket box and auction scan box beside the bags](Images/menu_bar.png) | ![Settings window on the General tab](Images/settings_window_general.png) |
-| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), the trinket box, and the auction scan box. In a party, the share box hangs under it.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, and a Defaults button for the tab.* |
+| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), the trinket box, and the auction scan box. In a party, the share box hangs under it.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, the flight countdown and the flight camera, and a Defaults button for the tab.* |
 
 - **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
   Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. There is one tab per group: General, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. Each lists its features' switches, each feature's options indented under its switch, and every description in grey under its label. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
@@ -89,7 +90,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   > [!TIP]
   > **Turn on Options → Nameplates → Offscreen Nameplates.** The panel lists mobs that have a nameplate. Without this option, a mob whose nameplate leaves the screen — behind you, say — drops off the panel while it is still fighting you; with it, the client keeps the plate of anything in combat with you or your group.
 - **Damage Breakdown HUD ([`Features/DamageBreakdown.lua`](Features/DamageBreakdown.lua)):**
-  Your damage by spell after each fight: a header with the fight's length and DPS, then icon, DPS, and share. The shares always add up to 100%: a spell that hit several enemies counts once, and spells past the row limit are summed in a final "+N more" row. Directly reads Blizzard's internal damage meter engine to maintain numerical parity. By default hides in combat to yield screen position to the Threat Panel.
+  Your damage by spell after each fight: a header with the fight's length and DPS, then icon, DPS, and share. The shares always add up to 100%: a spell that hit several enemies counts once, and spells past the row limit are summed in a final "+N more" row. Directly reads Blizzard's internal damage meter engine to maintain numerical parity. By default hides in combat to yield screen position to the Threat Panel. On a flight, the landing countdown has its place until you land ([Flights](#flights)).
 - **Upkeep ([`Features/Upkeep.lua`](Features/Upkeep.lua)):**
   A small row of icons, out of combat only, showing what you maintain between pulls:
   - **Buffs about to run out:** any buff on you with 30 seconds or less left, soonest first. Buffs that last a minute or less are ignored, judged by the duration the game itself reports, so short procs and heals-over-time never crowd it.
@@ -246,6 +247,21 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 - **Recipe Index ([`Features/RecipeIndex.lua`](Features/RecipeIndex.lua), [`Core/RecipeStore.lua`](Core/RecipeStore.lua)):**
   Records each character's professions and recipes, learned and unlearned, when its profession window opens, account-wide. Each character opens each of its profession windows once to fill it in. `/pa recipes` lists what is recorded.
 
+### Flights
+
+- **Flight Countdown ([`Features/FlightCountdown.lua`](Features/FlightCountdown.lua), [`Core/Flight.lua`](Core/Flight.lua), [`Core/FlightTimes.lua`](Core/FlightTimes.lua), [`Core/FlightPaths.lua`](Core/FlightPaths.lua)):**
+  On a flight from a flight master, a box in the damage breakdown's place says where you land and how long is left. The breakdown is back when you land. With the breakdown off, the box stands above the player frame.
+  - **The stop ahead:** on a route with stops, the box also names the one Request Stop would land at: "Tarren Mill : Grom'gol", with the time to Grom'gol under it. As the mount reaches Tarren Mill, the first name becomes the next stop. Flight points your character has not discovered are left out.
+  - **Where the times come from:** the game never says how long a flight takes, so the addon ships the length of its 286 flight paths, and a route has a time before you ever fly it. Once you have flown it, its time is the average of the last ten complete flights, by all your characters. `/pa flight clear` forgets them.
+  - **Frequent Flier,** the Legacy talent that makes your mount fly 20% faster, is counted in for the characters that have it.
+  - **Request Stop:** the box then names the stop you will land at, and the time to it. A flight cut short that way does not count for the average.
+  - **After a `/reload`** in flight the countdown goes on. After a login it waits for the next flight.
+- **Flight Camera ([`Features/FlightCamera.lua`](Features/FlightCamera.lua)):**
+  With the controller, the game keeps your view pointing one way while the mount turns under it. This turns the view after the mount, slowly and smoothly, keeping the angle you had when you picked the flight. An addon cannot see where the view points, so on a long flight the angle can drift: the right stick or Center Camera puts it right.
+  - **Your right stick comes first.** Move it, and the view follows from where you let go. The game's Center Camera, the left stick pressed with the HUD modifier held, puts the view behind you, and it follows from there.
+  - **Two settings** on the General tab: *Fastest turn*, a share of your right stick's full speed (20% by default), and *Ignore turns up to*, so that the view rests through small turns (15 degrees by default; 0 follows every turn).
+  - **Controller only.** It rests with the mouse and keyboard, and while the game's own Follow Camera is on. It changes none of the game's settings.
+
 ### Developer & Preview Tools
 
 - **Comprehensive Preview Mode ([`Core/Preview.lua`](Core/Preview.lua)):**
@@ -271,6 +287,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa bags`, `/pa vend` | Reports last container sort or vendor event, including skip reasons and what holds a sort back |
 | `/pa mail` | Whether PersonalAddon shows the mailbox's Open All button, or the game does, or it waits for the mailbox to close; and the counters |
 | `/pa trinkets` | Your two trinkets, their timers and whether each has a Use; the trinkets in your bags, and those left out because the game says you cannot use them; and the counters |
+| `/pa flight`, `/pa flight clear` | The flight you are on: its stops, the time left and where that time comes from, and where Request Stop would land; what the countdown and the camera are doing, or why they are not; whether you have Frequent Flier; how many routes and flights the kept times are from; the time the last flight was shown to take and the time it took; and the counters. `clear` forgets the times and the log of the last flights |
 | `/pa consumables` | Summarizes active consumable bindings and assignment diagnostics |
 | `/pa quests` | Displays QuestieDB bridge status, offered NPC quests, and marker targets, which features are waiting for QuestieDB, and whether the quest list's dungeon rule can use it |
 | `/pa questlist` | Reports the quest list: how many quests it lists of those in the log, and how many are under collapsed headers; the place, the instance's areas and the dungeon rule's state; each quest's level, colour source, tag, mark and verdict; and its counters |
@@ -389,6 +406,16 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 - **Mechanism:** The game says your character cannot use it, it is in the bank, or another like it is worn.
 - **Fix:** `/pa trinkets` names the ones left out as not usable. A second copy of a trinket you wear goes on from the character pane.
 
+### No Countdown on a Flight
+
+- **Mechanism:** The box needs to know where the flight goes and how long that takes. It does not for a quest's flight, for one that began before you logged in, or for a path its table lacks, such as a new flight point's.
+- **Fix:** `/pa flight` says which. For a path the table lacks, one complete flight is enough: its time is kept, and the box shows from the next one on.
+
+### The View Does Not Follow in Flight
+
+- **Mechanism:** The flight camera rests with the mouse and keyboard, while the game's own Follow Camera is on, and through turns up to *Ignore turns up to*. If the game ever refuses to turn the view, it stands down until `/reload` and says so in chat.
+- **Fix:** `/pa flight` says which, on its camera line. Follow Camera is under **Options → Gamepad → Camera**.
+
 ### Pulling Back in Combat Turns the Character Around
 
 - **Mechanism:** The live launch started every gamepad setting from its default, so values tuned on the beta did not carry over. The combat face-movement angle defaults to 105, which strafes sideways but turns you around when you pull back.
@@ -452,6 +479,8 @@ To eliminate redundant execution overhead, PersonalAddon intentionally omits fea
 - A buff frame that, collapsed, shows only buffs with 90 seconds or less left and flashes them under 31 seconds; Edit Mode moves it. Upkeep differs in its 30-second window, its place beside the combat panels, ignoring short buffs, and its ammo and shard counts.
 - Your own group buffs on raid frames: **Cooldown Settings → Group Buffs**. A buff moved to Shown is drawn on the raid frame of each member who has it from you, in combat too, and a visual alert can mark it.
 - A swing timer.
+- A camera that follows you: **Options → Gamepad → Camera → Follow Camera**, everywhere and at the game's own speed. The flight camera is for flights alone, slower, and keeps the angle you leave it at.
+- Landing early: **Request Stop**, the pad's Back button on a flight, lands you at the next flight master. The flight countdown then shows the time to that stop.
 - Item and reagent counts on action buttons, gamepad bars included.
 - An item's vendor sell price on its tooltip ("Sell Price"). The item advice adds what the auction house would net instead.
 - **Open All** in the mailbox: a button with the mouse and keyboard, **X** on the controller, where it stops after one item. Open All Mail only lets it finish.
@@ -487,6 +516,9 @@ Architectural decisions and experiments evaluated across development phases and 
 | Dungeon/Raid Quest Markers | Client withholds unit GUIDs on restricted maps; partial marker rendering would produce misleading false negatives | [Phase 17](Architecture/20261011-Phase17.md) §4.3, build 1.60.1.70338 |
 | Tooltip Anchored to Plates | Moving game tooltip risks triggering empty render loops warned by Blizzard source; requires full custom tooltip framework | [Phase 18](Architecture/20261011-Phase18.md) §4, build 1.60.1.70338 |
 | Target-Gated Combat Strafing | Strafing only while a hostile target is selected, with a delay before switching back, means owning the client's face-movement settings: a secure-setting refusal, `CVAR_UPDATE` listeners (the settings panel among them), and losing the user's own value. The static version is a client setting (see What the Game Already Does) | [Phase 7](Architecture/20260926-Phase07.md) §4.2 |
+| Follow Camera for Flights Only | The option is a client setting, so an addon would write it at every take-off and landing. Each write runs the settings panel's listener in our name and leaves a field of its registry ours, and a crash in flight would leave the option changed. The flight camera turns the view itself instead | [Phase 30](Architecture/20261226-Phase30.md) §3.4, build 1.60.1.71619 |
+| Returning the View Behind the Mount | An addon can turn the view and never read where it points, so it cannot tell where straight behind is. The game's Center Camera does it | [Phase 30](Architecture/20261226-Phase30.md) §3.3, build 1.60.1.71619 |
+| Turning the View with `FlipCameraYaw` | It turns the view alone. The directions the stick is read by stay behind, so the controls are turned round after the landing, until `/reload`. The flight camera uses the game's `MoveView` functions, which turn both | [Patch 07](Architecture/20261226-Patch07.md) §2.1, build 1.60.1.71619 |
 | Restoration-Ranked Consumables | Restore quantities exist only as localized tooltip strings; ranking relies on required level | [Phase 16](Architecture/20261011-Phase16.md) §4.5, build 1.60.1.70338 |
 | Hidden Action Button Indirection | `/click` fails against addon frames with `ScriptedInput` constraints; macros must name items directly | [Phase 16](Architecture/20261011-Phase16.md) §6.1, build 1.60.1.70338 |
 | Bandage First Aid Verification | Item APIs do not expose First Aid rank prerequisites; invalid usages report native error feedback | [Phase 16](Architecture/20261011-Phase16.md) §4.4, build 1.60.1.70338 |
@@ -574,6 +606,7 @@ python Tools/patchcheck/patch_check.py status
 - **[`Tools/patchcheck/`](Tools/patchcheck/):** Compares code premises in [`Tools/patchcheck/premises.toml`](Tools/patchcheck/premises.toml) against Blizzard UI exports. It finds the client binary by the name `client_binary` gives in [`Tools/config.toml`](Tools/config.toml) (default `Wow.exe`). Refer to [`Tools/README.md`](Tools/README.md) for update workflows.
 - **[`Tools/glyphs/`](Tools/glyphs/):** Draws the quest list's mark, [`Media/NewQuestMark.tga`](Media/NewQuestMark.tga): `python -I Tools/glyphs/make_quest_mark.py Media/NewQuestMark.tga`. The harness checks that the committed texture is what the script draws.
 - **[`Tools/recipecolours/`](Tools/recipecolours/):** Builds [`Core/RecipeColourData.lua`](Core/RecipeColourData.lua), the skills at which recipes change colour, from a copy of the client's data table. Needed after a patch that changes recipes.
+- **[`Tools/flightpaths/`](Tools/flightpaths/):** Builds [`Core/FlightPathData.lua`](Core/FlightPathData.lua), the length of every flight path and where the flight points are, from copies of three of the client's data tables. Needed after a patch that moves a flight path or a flight point.
 - **In game:** `/pa fault` arms a fault probe (then cast anything), `/pa failenable` enables a probe feature whose enable always fails, and `/pa pool` exercises both frame-pool drop policies.
 
 ---

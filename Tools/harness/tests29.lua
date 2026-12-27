@@ -1,8 +1,8 @@
 -- Phase 29 offline checks (Architecture/20261225-Phase29.md section 14.1). Sessions: "phase29",
 -- "phase29-noquestie" (QuestieDB absent) and "phase29-noapi" (no GetInventoryItemsForSlot, no Open All
 -- button and no IsDataSourceChanging). Groups: N the fish, D the drops, P the panel, R the recipe pass,
--- O Open All, B the box, L the list, K commands, C lifecycle, X never, V the version. The items, the
--- creatures and the trinkets are invented; the fish and the zones' numbers are not.
+-- O Open All, B the box, L the list, K commands, C lifecycle, X never, V the features enable. The items,
+-- the creatures and the trinkets are invented; the fish and the zones' numbers are not.
 
 local ns = HARNESS_NS
 local SESSION = HARNESS_SESSION
@@ -1952,7 +1952,7 @@ local function group(name, body)
     end
 end
 
-check("V1 the version is Phase 29's", ns.VERSION == "1.19.0-phase29", ns.VERSION)
+-- V1 moved to tests30.lua when Phase 30 bumped the version.
 
 if SESSION == "phase29-noapi" then
     check("R5 without IsDataSourceChanging the recipe index is Unavailable, and says so once",

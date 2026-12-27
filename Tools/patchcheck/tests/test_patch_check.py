@@ -453,8 +453,10 @@ class RealExportTests(unittest.TestCase):
         # Phase 25 added eleven, premises 145-155 (Phase 25 section 9). Phase 26 added two,
         # premises 156 and 157 (Phase 26 section 7). Phase 27 added nineteen, premises 158-176
         # (Phase 27 section 10). Phase 28 added six, premises 177-182 (Phase 28 section 10). Phase 29
-        # added twenty-three, premises 183-205 (Phase 29 section 10).
-        self.assertEqual(len(register), 194)
+        # added twenty-three, premises 183-205 (Phase 29 section 10). Phase 30 added twenty, premises
+        # 206-225 (Phase 30 section 10). Patch 07 retired 225 and added two, 226 and 227: 214 - 1 + 2
+        # (Patch 07 section 10).
+        self.assertEqual(len(register), 215)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -781,6 +783,45 @@ class RealExportTests(unittest.TestCase):
                 self.assertIn(check["file"], current.load_set.files)
                 text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
                 self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t39_the_phase30_premises_hold_on_the_current_export(self):
+        # Architecture/20261226-Phase30.md section 10. As T34: how a flight is picked and its map read,
+        # what the pad's sticks and the game's camera options are, and why the game's own Follow Camera is
+        # not switched. Each Pattern must match exactly once, in a file that loads. Its twentieth is retired
+        # (T40).
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        phase30 = ("TAXI-PICK-CALLERS", "EARLY-LANDING-CALLERS", "TAXI-MAP-OPENS-ON-EVENT",
+                   "TAXI-FRAME-READS-ON-SHOW", "TAXI-ROUTE-WALK", "TAXI-NODE-FIELDS", "PAD-STICK-READ",
+                   "PAD-CENTRE-CAMERA-BINDING", "PAD-FOLLOW-CAMERA-CVAR", "PAD-CAMERA-SPEED-CVAR",
+                   "CVAR-UPDATE-SYNCHRONOUS", "SETTINGS-HEAR-EVERY-CVAR", "CALLBACK-TRIGGER-WRITES-COUNT",
+                   "RELOAD-PAYLOAD", "COUNTDOWN-TIME-FONT", "CAMERA-YAW-SPEED-CVAR",
+                   "INPUT-STYLE-GAMEPAD", "PAD-LEFT-STICK-PRESS", "PAD-MAPPED-STATE-FIELDS")
+        self.assertEqual(len(phase30), 19)
+        for premise_id in phase30:
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if check["kind"] == "Pattern":
+                self.assertIn(check["file"], current.load_set.files)
+                text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+                self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t40_the_patch07_premises_hold_and_the_flip_camera_premise_is_gone(self):
+        # Architecture/20261226-Patch07.md section 10. As T34: how the player's place is answered, and what
+        # the flight map does with a point of the kind DISTANT. Nothing of ours calls FlipCameraYaw any more.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        for premise_id in ("UNIT-POSITION-ORDER", "TAXI-ROUTE-OVER-DISTANT"):
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            self.assertIn(check["file"], current.load_set.files)
+            text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+            self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+        self.assertNotIn("FLIP-CAMERA-CALLERS", by_id)
 
     def test_t15_every_file_in_running_stacks_is_in_the_load_set(self):
         loaded = {name.lower() for name in load_set.resolve_load_set(paths.EXPORT).files}

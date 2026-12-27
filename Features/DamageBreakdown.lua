@@ -27,6 +27,9 @@
 -- spells rather than the session total, they are apportioned so the integers shown
 -- sum to exactly 100, spells past the row limit are summed in a "+N more" row, and a
 -- header gives the fight's length and DPS.
+--
+-- Phase 30 (Architecture/20261226-Phase30.md section 6.2): the panel says where it is, and
+-- steps aside when asked. The flight countdown asks, and this feature never learns who did.
 
 local ADDON_NAME, ns = ...
 
@@ -61,6 +64,9 @@ local state = {
     iconLookup = nil,
     iconLookupResolved = false,
     anchorIsPlayerFrame = false,
+    -- Phase 30 section 6.2: another panel of ours has the place. Not saved, and kept over a
+    -- disable, so that the feature turned off and on in flight stays aside.
+    standingAside = false,
     lastRowCount = 0,
     truncatedRows = 0,
     -- Phase 20 section 3: the header line, and what the last read added up to.
@@ -605,6 +611,22 @@ local function hiddenForCombat()
     return state.inCombat and state.settings.hideInCombat
 end
 
+-- Shows the panel when it is due and hides it when it is not: the one rule for a breakdown just
+-- drawn, a changed setting, and being let back (Phase 30 section 6.2). It asks for rows on the
+-- panel now. The last count will not do: the preview's end takes the rows off and leaves the
+-- count. While the preview is on, its sample is left as it is.
+local function showIfDue()
+    if not state.panel or ns.Preview.IsEnabled() then
+        return
+    end
+    if state.enabled and not state.standingAside and not hiddenForCombat()
+            and (#state.liveRows > 0 or state.settings.showWhenEmpty) then
+        state.panel:Show()
+    else
+        state.panel:Hide()
+    end
+end
+
 -- The header, row and height layout both the real breakdown and the preview draw
 -- through (section 3.4, audit finding 6). Returns how many rows it drew, the "+N
 -- more" row counted. With rows: the header at the top, row 1 a header and a gap below
@@ -709,11 +731,7 @@ local function renderBreakdown(breakdown)
         bump(state.counters, "otherRowsDrawn")
     end
     ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
-    if hiddenForCombat() then
-        panel:Hide()
-        return
-    end
-    panel:Show()
+    showIfDue()
 end
 
 -- Preview (section 5.3) --------------------------------------------------------
@@ -1031,15 +1049,13 @@ local function onConfigChanged(config, changedKey)
     -- In a fight a re-read is withheld, so the last render is hidden or shown as it
     -- stands rather than redrawn.
     if changedKey == "hideInCombat" and state.inCombat then
-        if state.panel and hiddenForCombat() then
-            state.panel:Hide()
-        elseif state.panel and (state.lastRowCount > 0 or state.settings.showWhenEmpty) then
-            state.panel:Show()
-        end
+        showIfDue()
         return ns.CONFIG_RESULT.APPLIED
     end
 
+    -- A withheld read draws nothing, so showWhenEmpty turned off is applied here as well.
     refreshNow()
+    showIfDue()
     return ns.CONFIG_RESULT.APPLIED
 end
 
@@ -1120,6 +1136,28 @@ ns.DamageBreakdown = {
     Frame = function()
         return state.panel
     end,
+    -- Phase 30 section 6.2: where the panel is, shown or not, for a panel that takes its place.
+    -- Nil while the feature is off.
+    Place = function()
+        if not state.enabled or not state.panel then
+            return nil
+        end
+        return { frame = state.panel, scale = state.settings.scale, alpha = state.settings.panelAlpha }
+    end,
+    -- Keeps the panel out of sight, or lets it show again when it is due. The meter is read as
+    -- before, so the figures stay current; with no row on the panel it is read first, since the
+    -- preview's end may have taken them. In a fight the end of it draws the panel anyway.
+    StandAside = function(wanted)
+        wanted = (wanted == true)
+        if state.standingAside == wanted then
+            return
+        end
+        state.standingAside = wanted
+        if not wanted and #state.liveRows == 0 and not state.inCombat then
+            refreshNow()
+        end
+        showIfDue()
+    end,
     Inspect = function()
         local constructed, live, free, capacity = 0, 0, 0, 0
         if state.rowPool then
@@ -1133,6 +1171,7 @@ ns.DamageBreakdown = {
             maximumRows = state.settings.maximumRows,
             inCombat = state.inCombat,
             hideInCombat = state.settings.hideInCombat,
+            standingAside = state.standingAside,
             rowsShown = state.lastRowCount,
             truncatedRows = state.truncatedRows,
             panelShown = (state.panel ~= nil and state.panel:IsShown()) or false,

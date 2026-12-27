@@ -444,7 +444,7 @@ check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex 
 id = "GUILD-LABEL-FONT-TEMPLATE"
 statement = "The font the nameplate guild label inherits is still defined"
 source = "Phase 18 section 2"
-consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box and its list have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1 and Phase 29 section 6.1 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua)"
+consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list and the flight countdown have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1 and Phase 30 section 6.1 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FlightCountdown.lua)"
 check = { kind = "Defined", name = "GameFontHighlightSmall" }
 
 [[premise]]
@@ -1478,3 +1478,150 @@ statement = "An item's Use answers its spell's name, then its number"
 source = "Phase 29 section 6.3"
 consequence = "Every trinket, or none, reads as having a Use. Re-read section 6.3 (Features/TrinketBox.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua", regex = 'Name = "GetItemSpell",[\s\S]{0,300}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "spellName", Type = "cstring", Nilable = false \},\s*\n\s*\{ Name = "spellID", Type = "number", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "TAXI-PICK-CALLERS"
+statement = "A flight is picked by the global TakeTaxiNode, from the flight map's pin and the taxi frame's button alone"
+source = "Phase 30 section 3.1"
+consequence = "The countdown never shows, or names the wrong place. Re-read section 5.3 (Core/Flight.lua)"
+check = { kind = "Callers", name = "TakeTaxiNode", files = ["Blizzard_FlightMap/FM_FlightPathDataProvider.lua", "Blizzard_UIPanels_Game/Shared/TaxiFrame.xml"], count = 2 }
+
+[[premise]]
+id = "EARLY-LANDING-CALLERS"
+statement = "A stop is asked for by the global TaxiRequestEarlyLanding, from three buttons"
+source = "Phase 30 section 3.1"
+consequence = "The box goes on naming the stop ahead, and counting to the destination, after Request Stop. Re-read Patch 07 section 5.3 (Core/Flight.lua, Features/FlightCountdown.lua)"
+check = { kind = "Callers", name = "TaxiRequestEarlyLanding", files = ["Blizzard_ActionBar/Shared/PossessActionBar.lua", "Blizzard_ActionBar/Shared/VehicleLeaveButton.lua", "Blizzard_GamepadActionBars/MainActionBarFrame.lua"], count = 3 }
+
+[[premise]]
+id = "TAXI-MAP-OPENS-ON-EVENT"
+statement = "The game shows its flight map inside TAXIMAP_OPENED"
+source = "Phase 30 section 3.1"
+consequence = "The countdown never shows, or names the wrong place. Re-read section 5.3 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_Game/Mainline/EventImplementation.lua", regex = 'function GameEvent\.HandleTaxiMapOpened\(_dispatcher, _event, uiMapSystem\)\s*\n\s*if uiMapSystem == Enum\.UIMapSystem\.Taxi then\s*\n\s*ShowTaxiMapFrame\(\);\s*\n\s*else\s*\n\s*ShowFlightMapFrame\(\);', expect = "Present" }
+
+[[premise]]
+id = "TAXI-FRAME-READS-ON-SHOW"
+statement = "The flight map that opens here reads its points by slot, and draws its direct flights, as it shows"
+source = "Phase 30 section 3.1"
+consequence = "The countdown never shows, or names the wrong place. Re-read section 5.3 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Shared/TaxiFrame.lua", regex = 'function TaxiFrame_OnShow\(self\)[\s\S]{0,400}?local num_nodes = NumTaxiNodes\(\);[\s\S]*?DrawOneHopLines\(\);\s*\nend', expect = "Present" }
+
+[[premise]]
+id = "TAXI-ROUTE-WALK"
+statement = "That map walks a route leg by leg, source and destination by slot"
+source = "Phase 30 section 3.1"
+consequence = "The countdown never shows, or names the wrong place. Re-read section 5.3 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Shared/TaxiFrame.lua", regex = 'local numRoutes = GetNumRoutes\(index\);[\s\S]*?if \( i <= numRoutes \) then\s*\n\s*local srcSlot = TaxiGetNodeSlot\(index, i, true\);[\s\S]{0,160}?local dstSlot = TaxiGetNodeSlot\(index, i, false\);', expect = "Present" }
+
+[[premise]]
+id = "TAXI-NODE-FIELDS"
+statement = "A point on the flight map carries its id, name and slot"
+source = "Phase 30 section 3.1"
+consequence = "The countdown never shows, or names the wrong place. Re-read section 5.3 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TaxiMapDocumentation.lua", regex = 'Name = "TaxiNodeInfo",[\s\S]{0,120}?\{ Name = "nodeID", Type = "number", Nilable = false \},[\s\S]{0,160}?\{ Name = "name", Type = "cstring", Nilable = false \},[\s\S]{0,160}?\{ Name = "slotIndex", Type = "luaIndex", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "PAD-STICK-READ"
+statement = "The game reads the camera stick by its name, one above the index it asks by, and takes a length of 0 for centred"
+source = "Phase 30 section 3.5"
+consequence = "The view no longer yields to the sticks, or never follows. Re-read section 7.3 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_GamepadSharedUtility/InputBindingStack/InputAxisBinding.lua", regex = 'local state = C_GamePad\.GetDeviceMappedState\(\);[\s\S]{0,120}?for i = 1, state\.stickCount do\s*\n\s*local configName = C_GamePad\.StickIndexToConfigName\(i - 1\);[^\n]*\n\s*if configName == stick then\s*\n\s*return state\.sticks\[i\]\.len == 0;[\s\S]{0,400}?IsStickCentered\("Camera"\)', expect = "Present" }
+
+[[premise]]
+id = "PAD-CENTRE-CAMERA-BINDING"
+statement = "On the pad, Center Camera is the HUD modifier and the left stick's press, bound as the function itself"
+source = "Phase 30 section 3.5"
+consequence = "Center Camera is somewhere else, and the view may drift off after it. Re-read section 7.3 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_GamepadTargeting/TargetLogic.lua", regex = 'hudModifierBindings:AddFunctionBinding\(GAMEPAD_STICK_LEFT_PRESS, CenterCamera\);', expect = "Present" }
+
+[[premise]]
+id = "PAD-FOLLOW-CAMERA-CVAR"
+statement = "The Follow Camera option is GamepadCameraFollowOnStick"
+source = "Phase 30 section 3.4"
+consequence = "The camera may turn the view while the game does, rest for good, or turn at the wrong speed. Re-read section 7.4 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_SettingsDefinitions_Shared/Gamepad.lua", regex = 'SetCVar\("GamepadCameraFollowOnStick", true\);[\s\S]{0,400}?GAMEPAD_FOLLOW_CAMERA, defaultValue, GetValue, SetValue\);', expect = "Present" }
+
+[[premise]]
+id = "PAD-CAMERA-SPEED-CVAR"
+statement = "The right stick's horizontal speed is GamePadCameraYawSpeed"
+source = "Phase 30 section 3.5"
+consequence = "The camera may turn the view while the game does, rest for good, or turn at the wrong speed. Re-read section 7.4 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_SettingsDefinitions_Shared/Gamepad.lua", regex = 'CreateCVarSlider\(category, "GamePadCameraYawSpeed", "PROXY_GAMEPAD_CAMERA_YAW_SPEED",\s*\n\s*GAMEPAD_YAW_SPEED, GAMEPAD_YAW_SPEED_TOOLTIP,', expect = "Present" }
+
+[[premise]]
+id = "CVAR-UPDATE-SYNCHRONOUS"
+statement = "A client setting's change is announced inside the call that makes it"
+source = "Phase 30 section 3.4"
+consequence = "Good news: the game's Follow Camera could be switched for flights. Re-read section 3.4 (Features/FlightCamera.lua)"
+check = { kind = "FlagEquals", entry = "event CVAR_UPDATE", flag = "SynchronousEvent", value = "true" }
+
+[[premise]]
+id = "SETTINGS-HEAR-EVERY-CVAR"
+statement = "The settings panel hears every change of a client setting"
+source = "Phase 30 section 3.4"
+consequence = "Good news: the game's Follow Camera could be switched for flights. Re-read section 3.4 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua", regex = 'CVarCallbackRegistry:RegisterCallbackForAllCVarUpdates\(self\.OnCVarChanged, self\);', expect = "Present" }
+
+[[premise]]
+id = "CALLBACK-TRIGGER-WRITES-COUNT"
+statement = "A callback registry reads, then writes, a count for the event it is about to announce"
+source = "Phase 30 section 3.4"
+consequence = "Good news: the game's Follow Camera could be switched for flights. Re-read section 3.4 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXMLBase/CallbackRegistry.lua", regex = 'local count = \(self\.executingEvents\[event\] or 0\) \+ 1;[\s\S]{0,200}?self\.executingEvents\[event\] = count;', expect = "Present" }
+
+[[premise]]
+id = "RELOAD-PAYLOAD"
+statement = "Entering the world says whether it is a login, then whether the interface was reloaded"
+source = "Phase 30 section 5.4"
+consequence = "A /reload drops the countdown, or a login resumes a flight that is over. Re-read section 5.4 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SystemDocumentation.lua", regex = 'LiteralName = "PLAYER_ENTERING_WORLD",[\s\S]{0,120}?\{ Name = "isInitialLogin", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "isReloadingUi", Type = "bool", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "COUNTDOWN-TIME-FONT"
+statement = "The font the countdown's time inherits is still defined"
+source = "Phase 30 section 6.1"
+consequence = "The countdown has no font, so its first text raises. Re-read section 6.1 (Features/FlightCountdown.lua)"
+check = { kind = "Defined", name = "GameFontHighlightLarge" }
+
+[[premise]]
+id = "CAMERA-YAW-SPEED-CVAR"
+statement = "cameraYawMoveSpeed is how fast the player turns the view, in the game's own options"
+source = "Phase 30 section 3.5"
+consequence = "The camera may turn at the wrong speed, and misjudge how far the game has turned the view, so that it drifts off its angle. Re-read section 7.4, and Patch 07 section 7.1 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_SettingsDefinitions_Frame/Controls.lua", regex = 'return tonumber\(C_CVar\.GetCVar\("cameraYawMoveSpeed"\)\);[\s\S]{0,300}?MOUSE_LOOK_SPEED, defaultValue, GetValue, SetValue\);', expect = "Present" }
+
+[[premise]]
+id = "INPUT-STYLE-GAMEPAD"
+statement = "The controller's interface style is Enum.InputDeviceInterfaceType.Gamepad"
+source = "Phase 30 section 7.4"
+consequence = "The camera may turn the view while the game does, rest for good, or turn at the wrong speed. Re-read section 7.4 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InputConstantsDocumentation.lua", regex = 'Name = "InputDeviceInterfaceType",\s*\n\s*Type = "Enumeration",[\s\S]{0,300}?\{ Name = "Gamepad", Type = "InputDeviceInterfaceType", EnumValue = \d+ \}', expect = "Present" }
+
+[[premise]]
+id = "PAD-LEFT-STICK-PRESS"
+statement = "The left stick's press is the button PADLSTICK"
+source = "Phase 30 section 3.5"
+consequence = "The view no longer yields to the sticks, or never follows. Re-read section 7.3 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/Shared/GamepadConstants.lua", regex = '^GAMEPAD_STICK_LEFT_PRESS = "PADLSTICK";', expect = "Present" }
+
+[[premise]]
+id = "PAD-MAPPED-STATE-FIELDS"
+statement = "The pad's state carries its sticks, each with a length, their count, and its buttons"
+source = "Phase 30 section 3.5"
+consequence = "The view no longer yields to the sticks, or never follows. Re-read section 7.3 (Features/FlightCamera.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/GamePadDocumentation.lua", regex = 'Name = "GamePadMappedState",[\s\S]{0,500}?\{ Name = "stickCount", Type = "number", Nilable = false \},\s*\n\s*\{ Name = "buttons", Type = "table", InnerType = "bool", Nilable = false \},[\s\S]{0,160}?\{ Name = "sticks", Type = "table", InnerType = "GamePadStick", Nilable = false \},[\s\S]*?Name = "GamePadStick",[\s\S]{0,300}?\{ Name = "len", Type = "number", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "UNIT-POSITION-ORDER"
+statement = "UnitPosition answers two numbers, X then Y, before anything else"
+source = "Patch 07 section 3.3"
+consequence = "The countdown names the wrong stop ahead, or keeps no flight's time. Re-read section 5.2 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitPosition",[\s\S]{0,300}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "positionX", Type = "number", Nilable = false \},\s*\n\s*\{ Name = "positionY", Type = "number", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "TAXI-ROUTE-OVER-DISTANT"
+statement = "The flight map hides a point of the kind DISTANT until a route passes over it"
+source = "Patch 07 section 3.4"
+consequence = "The countdown names stops the character has not discovered, or no route passes over one any more. Re-read sections 3.4 and 5.1 (Core/Flight.lua)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Shared/TaxiFrame.lua", regex = 'if \( type == "DISTANT" \) then\s*\n\s*button:Hide\(\);[\s\S]*?local dstType = TaxiNodeGetType\(dstSlot\);\s*\n\s*if \( dstType == "DISTANT" \) then\s*\n[^\n]*\n\s*taxiButton:Show\(\);', expect = "Present" }

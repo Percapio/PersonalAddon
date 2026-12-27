@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-25 (3).
+Revised 2026-12-26 (3).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -149,6 +149,21 @@ README rules 1–11 give the detail.
 - A trade skill list update can come with the new profession's name and the old one's recipes. Ask
   `C_TradeSkillUI.IsDataSourceChanging` first, as Blizzard's window does (premise `TRADE-SKILL-LIST-YIELDS`, defined in
   Phase 29 §10; Phase 29 §3.4).
+- A write of a client setting runs every `CVAR_UPDATE` listener inside the call, the settings panel's among them, and
+  leaves a field of its registry ours (premises `CVAR-UPDATE-SYNCHRONOUS`, `SETTINGS-HEAR-EVERY-CVAR`,
+  `CALLBACK-TRIGGER-WRITES-COUNT`, defined in Phase 30 §10; Phase 30 §3.4).
+- On the pad the view keeps its direction in flight. `MoveViewLeftStart`, `MoveViewRightStart` and their stops turn it
+  from addon code, the stick's directions with it, and a turn goes on until it is stopped. `FlipCameraYaw` turns the view
+  alone: the controls stay turned round until `/reload` (the user, 2026-12-26). An addon can read the mount's heading and
+  never the camera's (Phase 30 §3.3; Patch 07 §3.1).
+- A flight mount flies 30 yards a second. On eight legs it changes to 50, and keeps that until it lands; nothing in the
+  client's tables says so (the user's recorded flights, 2026-12-26). It is 20% faster with the Frequent Flier perk. With
+  that the path tables give a flight's time (Phase 30 §3.2; Patch 07 §3.2).
+- `UnitPosition("player")` reads plain in flight: yards north, then yards west, as the client's `TaxiNodes` table has them
+  (premise `UNIT-POSITION-ORDER`, defined in Patch 07 §10; Patch 07 §3.3).
+- Forever's flight maps open `TaxiFrame`: all three are of the client's taxi system (`UiMap`, `System` 1; the client
+  said so of Kalimdor's, 2026-12-26). The newer flight map, `Blizzard_FlightMap`, loads and never opens, so its code is
+  no evidence (Phase 30 §3.1).
 - QuestieDB's data is third-party and attacker-reachable: `LibQuestieDB.RegisterCorrection`,
   `RegisterRuntimeCorrection` and `GetRegistrar` are public (`QuestieDB/src/api.lua`).
 - Every QuestieDB table read returns a fresh copy (`QuestieDB/src/read/shared.lua`, "Value ownership"):
@@ -231,3 +246,8 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S13 | Decision | The fishing zones are sources the user chose, not facts about Forever: Wowhead's Forever pages for 20 fish, RankedBoost's first five zones for six. A review must not "correct" them to other data; a zone the game contradicts is evidence, and goes to the user | Phase 29, D7 and App. B (user, 2026-12-25) |
 | S14 | Decision | A trinket is swapped by the player's click alone: locked in combat, nothing queued for after it | Phase 29, D16 (user, 2026-12-25) |
 | S15 | Decision | Open All Mail shows the game's own button and goes when Blizzard fixes X. A break of `MAIL-PAD-HIDES-OPEN-ALL`, `MAIL-PAD-OPEN-ALL-BINDING` or `MAIL-OPEN-ALL-ON-UPDATE` is a reason to try X without it | Phase 29, D11 and §10 (user, 2026-12-25) |
+| S16 | Decision | The flight camera's defaults, 20% of the stick's speed and turns up to 15° ignored, and the right stick setting the angle it keeps, are the user's | Phase 30, D11, D13, D15 (user, 2026-12-26) |
+| ~~S17~~ | ~~Decision~~ | ~~The first complete flight of a route is its time from then on: never averaged, never replaced, only cleared~~. Retired: the user asked for averages (2026-12-26); S19 | ~~Phase 30, D3 (user, 2026-12-26)~~ |
+| S18 | Declined | A landing alert | Phase 30, D9 (user, 2026-12-26) |
+| S19 | Decision | A route's time is the average of its last ten complete flights. A route is the flight as picked, not its legs | Patch 07, D4 (user, 2026-12-26) |
+| S20 | Decision | The legs on which a flight mount is faster are the user's choice of sources: the user's recorded flights, and other players' published times. A review must not drop one because the client's tables do not show it; a flight that contradicts one is evidence, and goes to the user | Patch 07, D2 and App. A.3 (user, 2026-12-26) |

@@ -518,9 +518,11 @@ local function commandDps()
     ns.DamageBreakdown.Refresh()
     local view = ns.DamageBreakdown.Inspect()
     notePreview(view)
-    ns.Log.Info(format("session=%s rows=%d/%d truncated=%d panel=%s inCombat=%s",
+    -- Phase 30 section 6.2: in flight the countdown has the panel's place, so it is hidden with
+    -- figures to show.
+    ns.Log.Info(format("session=%s rows=%d/%d truncated=%d panel=%s inCombat=%s aside=%s",
         view.sessionType, view.rowsShown, view.maximumRows, view.truncatedRows,
-        tostring(view.panelShown), tostring(view.inCombat)))
+        tostring(view.panelShown), tostring(view.inCombat), tostring(view.standingAside)))
     ns.Log.Info(format("  total=%d over %ds  (compare this against the built-in meter)",
         view.totalAmount, view.durationSeconds))
     -- Phase 20 section 3.6: percents reads 100 whenever a row is drawn, 0 when none is.
@@ -1555,6 +1557,39 @@ local function commandTrinkets()
     end
 end
 
+-- Phase 30 section 9: the flight, the two features that follow it, the perk and the kept times. It reads and
+-- reports, and moves no counter; with clear, it forgets the kept times.
+local function commandFlight(subcommand)
+    if not (ns.Flight and ns.FlightTimes and ns.FlightCountdown and ns.FlightCamera) then
+        ns.Log.Error("the flight features did not load")
+        return
+    end
+    local word = string.lower(subcommand or "")
+    if word == "clear" then
+        local forgotten = ns.FlightTimes.Forget()
+        ns.Log.Info(format("forgot the times of %d route%s", forgotten, forgotten == 1 and "" or "s"))
+        return
+    elseif word ~= "" then
+        ns.Log.Warn("/pa flight [clear]")
+        return
+    end
+    local perk, last = ns.FlightTimes.ReadPerk(), ns.FlightCountdown.DescribeLast()
+    local routes, flights = ns.FlightTimes.Count()
+    ns.Log.Info("flight: " .. ns.FlightCountdown.DescribeFlight(GetTime()))
+    ns.Log.Info("  countdown: " .. ns.FlightCountdown.Describe())
+    ns.Log.Info("  camera: " .. ns.FlightCamera.Describe())
+    ns.Log.Info("  Frequent Flier: " .. (perk == nil and "could not be read" or perk and "yes" or "no"))
+    ns.Log.Info(format("  times kept: %d route%s, %d flight%s", routes, routes == 1 and "" or "s", flights,
+        flights == 1 and "" or "s"))
+    if last then
+        ns.Log.Info("  the last flight: " .. last)
+    end
+    ns.Log.Info("  flight counters: " .. ns.Flight.CounterLine())
+    ns.Log.Info("  time counters: " .. ns.FlightTimes.CounterLine())
+    ns.Log.Info("  countdown counters: " .. ns.FlightCountdown.CounterLine())
+    ns.Log.Info("  camera counters: " .. ns.FlightCamera.CounterLine())
+end
+
 -- Phase 28 section 9: the typed route to the share box. Typed in chat only, for commandScan's reason.
 -- The argument is everything after "share", so a zone's name can hold spaces.
 local function commandShare(argument)
@@ -1588,6 +1623,7 @@ local function commandHelp()
     ns.Log.Info("/pa vend                sell junk: the last sale and any skips")
     ns.Log.Info("/pa mail                the mailbox's Open All button: whether PersonalAddon shows it")
     ns.Log.Info("/pa trinkets            your two trinkets, their cooldowns, and the ones in your bags")
+    ns.Log.Info("/pa flight [clear]      the flight you are on, its countdown and camera, and the flight times kept; clear forgets the times")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
     ns.Log.Info("/pa questlist           the quest list: what it shows, the dungeon rule and each quest's verdict")
@@ -1717,6 +1753,8 @@ local function handler(input)
         commandMail()
     elseif command == "trinkets" then
         commandTrinkets()
+    elseif command == "flight" then
+        commandFlight(words[2])
     elseif command == "consumables" then
         commandConsumables()
     elseif command == "quests" then

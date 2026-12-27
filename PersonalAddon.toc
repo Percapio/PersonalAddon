@@ -2,9 +2,9 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.19.0
+## Version: 1.20.1
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
-## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes
+## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes, PersonalAddonFlights
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their
 # stacks, so they survive a reload (Architecture/20260924-Patch01Implementation.md
 # section 4.4). Bounded at 16 records; /pa blocked clear empties it.
@@ -13,8 +13,11 @@
 # PersonalAddonPrices holds the last auction scan's prices, and PersonalAddonRecipes
 # every character's professions and recipes (Architecture/20261205-Phase23.md sections
 # 7.3 and 5.3); /pa prices clear and /pa recipes clear empty them.
+# PersonalAddonFlights holds the times of the last ten flights over each route, for every
+# character, and a log of the last twenty flights (Architecture/20261226-Patch07.md section
+# 4.3); /pa flight clear empties it.
 ## X-License: Artistic License 2.0
-## X-Phase: 29
+## X-Phase: 30
 
 # Interface number follows Blizzard's major*10000 + minor*100 + patch
 # convention for the stated client version 1.60.1. If the client reports a
@@ -60,6 +63,10 @@ Core\QuestieDBBridge.lua
 Core\ReagentSources.lua
 Core\QuestOrigin.lua
 Core\QuestLog.lua
+Core\FlightPathData.lua
+Core\FlightPaths.lua
+Core\FlightTimes.lua
+Core\Flight.lua
 Core\Debug.lua
 
 Features\ReloadCommand.lua
@@ -68,6 +75,8 @@ Features\Nameplates.lua
 Features\DamageBreakdown.lua
 Features\ThreatPanel.lua
 Features\Upkeep.lua
+Features\FlightCountdown.lua
+Features\FlightCamera.lua
 Features\EquippedSkills.lua
 Features\TrinketBox.lua
 Features\Toasts.lua
