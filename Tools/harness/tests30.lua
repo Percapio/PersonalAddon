@@ -258,7 +258,7 @@ local function fresh()
     set(CAMERA, "ignoreTurns", 15)
     set(BREAKDOWN, "showWhenEmpty", "false")
     set(BREAKDOWN, "scale", 1)
-    set(BREAKDOWN, "panelAlpha", 0.8)
+    set(COUNTDOWN, "scale", 1)
     ns.DamageBreakdown.Refresh()
     ns.FlightTimes.Forget()
     run(11, nil, TICK)
@@ -965,14 +965,13 @@ local function placeChecks()
     end
     check("B2 its bottom left corner is the breakdown's", at(panel, "BOTTOMLEFT", 0), tostring(box().box.points[1][3]))
     set(BREAKDOWN, "scale", 1.5)
-    set(BREAKDOWN, "panelAlpha", 0.35)
     run(TICK + FRAME)
-    check("B2 at the breakdown's scale and opacity, from the next tick", box().box.scale == 1.5
-        and near(box().background.alpha, 0.35, 1e-9), format("%s %s", tostring(box().box.scale), tostring(box().background.alpha)))
+    check("B2 at its own Size, whatever the breakdown's scale, and at every window's opacity", box().box.scale == 1
+        and near(box().background.alpha, 0.9, 1e-9), format("%s %s", tostring(box().box.scale), tostring(box().background.alpha)))
     slash("off " .. BREAKDOWN)
     run(TICK + FRAME)
-    check("B2 the breakdown off: 8 above the player frame, at full size and 0.8", at(PlayerFrame, "TOPLEFT", 8)
-        and box().box.scale == 1 and near(box().background.alpha, 0.8, 1e-9), tostring(box().box.points[1][5]))
+    check("B2 the breakdown off: 8 above the player frame, the same size and opacity", at(PlayerFrame, "TOPLEFT", 8)
+        and box().box.scale == 1 and near(box().background.alpha, 0.9, 1e-9), tostring(box().box.points[1][5]))
     local player = PlayerFrame
     PlayerFrame = nil
     run(TICK + FRAME)
@@ -2072,14 +2071,20 @@ local function lifecycleChecks()
     end
     check("L1 no frame is made twice", #HARNESS.createdFrames == made, #HARNESS.createdFrames - made)
 
-    local controls = ns.SettingsWindow.Inspect().controls
+    local settings = ns.SettingsWindow.Inspect()
     local missing = {}
-    for _, variable in ipairs({ "flightCountdown.enabled", "flightCamera.enabled", "flightCamera.speed", "flightCamera.ignoreTurns" }) do
-        if not controls[variable] or controls[variable].page ~= ns.SETTINGS_PAGE.GENERAL then
+    for _, featureId in ipairs({ COUNTDOWN, CAMERA }) do
+        if settings.entries[featureId].group ~= ns.SETTINGS_PAGE.FLIGHTS then
+            missing[#missing + 1] = featureId
+        end
+    end
+    for variable, featureId in pairs({ ["flightCountdown.enabled"] = COUNTDOWN, ["flightCountdown.scale"] = COUNTDOWN,
+        ["flightCamera.enabled"] = CAMERA, ["flightCamera.speed"] = CAMERA, ["flightCamera.ignoreTurns"] = CAMERA }) do
+        if not settings.controls[variable] or settings.controls[variable].page ~= featureId then
             missing[#missing + 1] = variable
         end
     end
-    check("L3 the settings are on the General tab", #missing == 0, concat(missing, " "))
+    check("L3 both are under Flights, each with its settings", #missing == 0, concat(missing, " "))
     fresh()
     takeOff(REVANTUSK)
     set(CAMERA, "speed", 0.5)
@@ -2322,7 +2327,7 @@ elseif SESSION == "phase30-noapi" then
 end
 local forbiddenBefore = HARNESS.forbidden
 
-check("V1 the version is Patch 07's", ns.VERSION == "1.20.1-patch07", ns.VERSION)
+-- V1 moved to tests31.lua when Phase 31 bumped the version.
 
 if SESSION == "phase30-noapi" then
     check("X2 without TakeTaxiNode the countdown is Unavailable, and says so once", featureState(COUNTDOWN) == STATE.UNAVAILABLE

@@ -43,8 +43,6 @@ local ROW_HEIGHT, NOTE_HEIGHT = ns.TRINKET_ROW_HEIGHT, ns.TRINKET_NOTE_HEIGHT
 local BOX_HEIGHT = PADDING * 2 + ROW_HEIGHT * 2 + GAP
 -- The list with one note and no row, and its height until it is first drawn.
 local LIST_MINIMUM_HEIGHT = PADDING * 2 + NOTE_HEIGHT
-local LIST_ALPHA = 0.95
-local DEFAULT_ALPHA = 0.8
 local TEXT_GAP = 4
 
 local ROW_HIGHLIGHT = { 1, 1, 1, 0.18 }
@@ -443,28 +441,18 @@ local function newListRow(parent, index)
     return row
 end
 
--- The skills window's opacity, as the scan box takes it.
-local function panelAlpha()
-    local alpha = ns.ConfigStore.Get("equippedSkills", "panelAlpha")
-    if type(alpha) ~= "number" then
-        return DEFAULT_ALPHA
-    end
-    return alpha
-end
-
 local function newListPanel(box)
     local chrome = ns.PanelChrome.Build({
         frameName = "PersonalAddonTrinketList",
         width = ns.TRINKET_LIST_WIDTH,
         height = LIST_MINIMUM_HEIGHT,
-        alpha = LIST_ALPHA,
         strata = ns.TRINKET_LIST_STRATA,
         ownerKey = "trinketlist",
         ownerLabel = "the trinket list",
     })
     local list = { chrome = chrome, frame = chrome.frame, rows = {}, notes = {}, count = 0, more = nil, arranged = nil }
     list.frame:SetClampedToScreen(true)
-    list.frame:SetPoint("TOPRIGHT", box.frame, "TOPLEFT", 0, 0)
+    list.frame:SetPoint("TOPRIGHT", box.frame, "TOPLEFT", -ns.WINDOW_GAP, 0)
     for index = 1, ns.TRINKET_LIST_ROWS do
         local row = newListRow(list.frame, index)
         if not row then
@@ -491,12 +479,11 @@ local function ensureFrames(onSlotClick)
         frameName = "PersonalAddonTrinketBox",
         width = ns.TRINKET_BOX_WIDTH,
         height = BOX_HEIGHT,
-        alpha = panelAlpha(),
         strata = "MEDIUM",
         ownerKey = "trinketbox",
         ownerLabel = "the trinket box",
     })
-    local box = { chrome = chrome, frame = chrome.frame, rows = {}, visible = false, anchoredTo = nil, alpha = nil }
+    local box = { chrome = chrome, frame = chrome.frame, rows = {}, visible = false, anchoredTo = nil }
     for index = 1, 2 do
         box.rows[index] = newSlotRow(box.frame, index, onSlotClick)
     end
@@ -645,8 +632,8 @@ local function anchorBox(box)
     local frame = box.frame
     frame:ClearAllPoints()
     if above then
-        frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -GAP)
-        frame:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -GAP)
+        frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -ns.WINDOW_GAP)
+        frame:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -ns.WINDOW_GAP)
     elseif target then
         frame:SetWidth(ns.TRINKET_BOX_WIDTH)
         frame:SetPoint("TOPRIGHT", target, "TOPLEFT", ns.TRINKET_OFFSET_X, ns.TRINKET_OFFSET_Y)
@@ -669,11 +656,6 @@ local function drawBox()
     anchorBox(box)
     for index, row in ipairs(box.rows) do
         drawSlotRow(row, state.worn[index])
-    end
-    local alpha = panelAlpha()
-    if box.alpha ~= alpha then
-        ns.PanelChrome.SetAlpha(box.chrome, alpha)
-        box.alpha = alpha
     end
     if not box.visible then
         box.frame:Show()

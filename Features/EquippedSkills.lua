@@ -33,14 +33,12 @@ local ICON_TEXT_GAP = 4
 
 -- Patch 03 sections 6.2 and 8.1: the role box under the panel. Tank and DPS share the
 -- first row, Auto takes the second; layout values, in pixels, not settings.
-local ROLE_BOX_GAP = 2
+local ROLE_BOX_GAP = ns.WINDOW_GAP
 local ROLE_BOX_PADDING = 4
 local ROLE_BUTTON_HEIGHT = 16
 local ROLE_BUTTON_GAP = 2
 local ROLE_BOX_HEIGHT = ROLE_BOX_PADDING * 2 + ROLE_BUTTON_HEIGHT * 2 + ROLE_BUTTON_GAP
--- The chosen button and the others: background and text.
-local ROLE_LIT = { background = { 0.22, 0.42, 0.80, 0.95 }, text = { 1, 1, 1 } }
-local ROLE_DIM = { background = { 0.12, 0.12, 0.12, 0.70 }, text = { 0.62, 0.62, 0.62 } }
+local BUTTON = ns.Look.STATE
 local ROLE_LABELS = { Tank = "Tank", Dps = "DPS", Auto = "Auto" }
 local AUTO_LABELS = { Tank = "Auto: Tank", NotTank = "Auto: DPS", Unread = "Auto: ?" }
 
@@ -114,7 +112,6 @@ local state = {
         anchorOffsetX = -4,
         anchorOffsetY = 0,
         panelWidth = 96,
-        panelAlpha = 0.8,
         pollSeconds = 1,
         roleChoice = true,
     },
@@ -539,7 +536,6 @@ local function ensurePanel()
         frameName = "PersonalAddonEquippedSkills",
         width = state.settings.panelWidth,
         height = ROW_HEIGHT + PANEL_PADDING * 2,
-        alpha = state.settings.panelAlpha,
         strata = "MEDIUM",
         ownerKey = "skills",
         ownerLabel = "the skills window",
@@ -566,17 +562,6 @@ end
 -- pad-reachable addon button is GAPBugs01 G1's carrier (section 6.3). So the buttons
 -- carry an OnClick and nothing else: no OnEnter, no OnLeave, no tooltip.
 
-local function lightRoleButton(button, lit)
-    local look = lit and ROLE_LIT or ROLE_DIM
-    local background = look.background
-    if button.background.SetColorTexture then
-        button.background:SetColorTexture(background[1], background[2], background[3], background[4])
-    else
-        button.background:SetTexture(background[1], background[2], background[3], background[4])
-    end
-    button.label:SetTextColor(look.text[1], look.text[2], look.text[3])
-end
-
 -- The chosen button lit and the others dimmed; under Auto, the Auto label shows what
 -- the game's test answers now (section 6.5). Runs only while the feature is enabled
 -- and the box exists (audit finding 5). Reads our own store, and under Auto the test,
@@ -595,7 +580,7 @@ local function relightRoleBox()
         _, auto = Threat.ResolveRole(choice, ns.Diagnostics.CountersFor(FEATURE_ID))
     end
     for buttonChoice, button in pairs(box.buttons) do
-        lightRoleButton(button, buttonChoice == choice)
+        ns.Look.Dress(button, buttonChoice == choice and BUTTON.LIT or BUTTON.DIM)
     end
     box.buttons[Threat.ROLE_CHOICE.AUTO].label:SetText(
         AUTO_LABELS[auto] or ROLE_LABELS[Threat.ROLE_CHOICE.AUTO])
@@ -648,7 +633,6 @@ local function ensureRoleBox()
         parent = state.panel,
         width = state.settings.panelWidth,
         height = ROLE_BOX_HEIGHT,
-        alpha = state.settings.panelAlpha,
         ownerKey = "rolebox",
         ownerLabel = "the role box",
     })
@@ -689,15 +673,6 @@ local function applyRoleBoxWanted()
         box.frame:Show()
     else
         box.frame:Hide()
-    end
-end
-
--- The box keeps its own chrome: PanelChrome holds a frame at alpha 1 and fades the
--- background alone, so a child does not follow the panel's opacity (audit finding 1).
--- Called wherever the panel's background opacity is set.
-local function applyRoleBoxAlpha()
-    if state.roleBox then
-        ns.PanelChrome.SetAlpha(state.roleBox.chrome, state.settings.panelAlpha)
     end
 end
 
@@ -768,8 +743,6 @@ local function render(snapshot)
     local shown = #state.liveRows
     state.panel:SetHeight(PANEL_PADDING * 2 + max(1, shown) * ROW_HEIGHT
         + max(0, shown - 1) * ROW_SPACING)
-    ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
-    applyRoleBoxAlpha()
     state.panel:Show()
     return true
 end
@@ -839,8 +812,6 @@ local function showPlaceholders()
     local shown = #state.liveRows
     state.panel:SetHeight(PANEL_PADDING * 2 + max(1, shown) * ROW_HEIGHT
         + max(0, shown - 1) * ROW_SPACING)
-    ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
-    applyRoleBoxAlpha()
     state.panel:Show()
     -- Patch 03 section 6.5: no poll runs in the preview, so the box is lit here.
     relightRoleBox()
@@ -966,7 +937,6 @@ local function readSettings(config)
     state.settings.panelWidth = settings.panelWidth or state.settings.panelWidth
     state.settings.anchorOffsetX = settings.anchorOffsetX or state.settings.anchorOffsetX
     state.settings.anchorOffsetY = settings.anchorOffsetY or state.settings.anchorOffsetY
-    state.settings.panelAlpha = settings.panelAlpha or state.settings.panelAlpha
     state.settings.pollSeconds = settings.pollSeconds or state.settings.pollSeconds
     state.settings.roleChoice = (settings.roleChoice ~= false)
 end
@@ -1035,9 +1005,6 @@ local function onConfigChanged(config, changedKey)
         if ns.Preview.IsEnabled() then
             showPlaceholders()
         end
-    elseif changedKey == "panelAlpha" then
-        ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
-        applyRoleBoxAlpha()
     elseif changedKey == "roleChoice" then
         -- Patch 03 section 6.5 (audit finding 5): lit at once when it turns on.
         applyRoleBoxWanted()
@@ -1055,6 +1022,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Equipped skills",
+    shortLabel = "Skills window",
     description = "Your professions, the skills of your equipped weapons, and Defense, beside the bags while they are open.",
     settingsPage = ns.SETTINGS_PAGE.BAGS_AND_LOOT,
     settingsOrder = 10,
@@ -1062,7 +1030,6 @@ ns.Registry.Register(FEATURE_ID, {
         anchorOffsetX = -4,
         anchorOffsetY = 0,
         panelWidth = 96,
-        panelAlpha = 0.8,
         pollSeconds = 1,
         -- Patch 03 section 8.2.
         roleChoice = true,
@@ -1085,11 +1052,6 @@ ns.Registry.Register(FEATURE_ID, {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 2,
             unit = ns.ConfigSchema.UNIT.PIXELS,
             minimum = -300, maximum = 300, step = 1,
-        },
-        panelAlpha = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Panel opacity", order = 3,
-            unit = ns.ConfigSchema.UNIT.FRACTION,
-            minimum = 0.1, maximum = 1.0, step = 0.05,
         },
         -- Patch 03 section 8.2.
         roleChoice = {
@@ -1223,7 +1185,7 @@ ns.EquippedSkills = {
             withheldReads = state.withheldReads,
             iconFailures = state.iconFailures,
             reads = state.reads,
-            borderStyle = state.chrome and state.chrome.borderStyle or "none",
+            borderStyle = ns.PanelChrome.BorderStyle(state.chrome),
             -- Patch 03 section 9: the role box, as the last relight showed it.
             roleBox = {
                 created = state.roleBox ~= nil,

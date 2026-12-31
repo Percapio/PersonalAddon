@@ -455,8 +455,8 @@ class RealExportTests(unittest.TestCase):
         # (Phase 27 section 10). Phase 28 added six, premises 177-182 (Phase 28 section 10). Phase 29
         # added twenty-three, premises 183-205 (Phase 29 section 10). Phase 30 added twenty, premises
         # 206-225 (Phase 30 section 10). Patch 07 retired 225 and added two, 226 and 227: 214 - 1 + 2
-        # (Patch 07 section 10).
-        self.assertEqual(len(register), 215)
+        # (Patch 07 section 10). Phase 31 added five, premises 228-232 (Phase 31 section 11).
+        self.assertEqual(len(register), 220)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -822,6 +822,21 @@ class RealExportTests(unittest.TestCase):
             text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
             self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
         self.assertNotIn("FLIP-CAMERA-CALLERS", by_id)
+
+    def test_t41_the_phase31_premises_hold_on_the_current_export(self):
+        # Architecture/20261230-Phase31.md section 11. As T34: what a pixel is in UI units, how the game
+        # draws its bags, which our windows follow, and a border at its parent's level.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        for premise_id in ("SCREEN-PIXEL-UNIT", "BAG-BACKGROUND-COLOUR", "BAG-BORDER-LAYOUT", "BAG-BORDER-ART",
+                           "BORDER-SHARES-LEVEL"):
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            self.assertIn(check["file"], current.load_set.files)
+            text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+            self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
 
     def test_t15_every_file_in_running_stacks_is_in_the_load_set(self):
         loaded = {name.lower() for name in load_set.resolve_load_set(paths.EXPORT).files}

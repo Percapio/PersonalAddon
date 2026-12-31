@@ -55,28 +55,32 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Settings Window
 
-| Boxes beside the bags | Settings window: General tab |
+| Settings window | Boxes beside the bags |
 | :---: | :---: |
-| ![Options button, skills window, threat role switch, trinket box and auction scan box beside the bags](Images/menu_bar.png) | ![Settings window on the General tab](Images/settings_window_general.png) |
-| *Beside the open bags: the Options button, professions, weapon skills and Defense, the Tank / DPS / Auto switch (answering Tank), the trinket box, and the auction scan box. In a party, the share box hangs under it.* | *One tab per group, preview mode for adjusting every window, the /rl reload switch, the flight countdown and the flight camera, and a Defaults button for the tab.* |
+| <img src="Images/settings_window.png" alt="The settings window: the features in a list with on/off boxes, and the page of the one that is open" width="560" /> | ![Options button, skills window, threat role switch, trinket box and auction scan box beside the bags](Images/menu_bar.png) |
+| *The features on the left, with their on/off boxes, and the page of the one that is open. This Size is not the default, so it has a "reset" at the end of its row.* | *From the top: Options, skills, role switch, trinkets, auction scan.* |
 
 - **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
-  Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. There is one tab per group: General, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. Each lists its features' switches, each feature's options indented under its switch, and every description in grey under its label. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
+  Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. The list on the left has every feature under its group: General, Flights, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. A feature's box turns it on or off, and its name opens its page: what it does, and its settings. The name of a feature that is off is dim, and its page says so, or says why a feature that is on cannot run. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
   - **Colours:** click a colour's swatch for red, green and blue sliders from 0 to 255 and a hex box, which takes `ff4040` or `#FF4040`. Enter applies the hex; Esc puts the stored colour back.
-  - **Preview:** *Show all windows for adjusting*, first on the General tab, shows every window with sample contents. While it is on, adjusting a window's setting shows that window. A fight turns it off.
-  - **Defaults:** each tab's **Defaults** button asks for a second click within four seconds, then puts that tab's settings back.
-  - **Position:** drag the title bar, and the window opens where you left it. `/pa options reset` centres it again, on the General tab.
+  - **Preview:** *Show all windows for adjusting*, at the bottom of every page, shows every window with sample contents. While it is on, adjusting a window's setting shows that window. A fight turns it off.
+  - **Defaults, three ways:** a setting that is not at its default has a small *reset* at the end of its row. **Reset this page**, at the bottom, puts back the page's settings and leaves the feature on or off as it is. **Reset everything**, on the Appearance page, puts back every setting in the window, and turns each feature on or off as a fresh install has it. Both buttons ask for a second click within four seconds. Recorded prices, recipes and flight times stay, and so do the macros' names, the threat role and the window's place.
+  - **Position:** drag the title bar, and the window opens where you left it, on the page you left. `/pa options reset` centres it again, on the Appearance page.
   - **Mouse only, and no Esc:** the controller's cursor never reaches the window or the Options button, on purpose (see [Tried and Not Possible](#tried-and-not-possible)). Esc does not close it, because that needs an entry in Blizzard's `UISpecialFrames`, which rule 2 forbids; its **x** button and `/pa options` close it. `/pa set settingsWindow showLauncher false` hides the Options button.
+- **Appearance ([`Features/Appearance.lua`](Features/Appearance.lua), [`Core/Look.lua`](Core/Look.lua), [`Core/PanelChrome.lua`](Core/PanelChrome.lua)):**
+  PersonalAddon's windows look like the game's bags: bronze borders on charcoal, each line of the border one pixel of your screen, whatever your UI scale. *Use the bag's colours* off gives the grey borders on black of before. *Background opacity* is one setting for every window (90% by default); borders and text stay solid. The quest list has no border, and an opacity of its own. `/pa off appearance` gives the old look at its old opacity.
 
 ### Combat
 
 | Five-second rule indicator | Damage breakdown after a fight |
 | :---: | :---: |
 | ![Five-second rule indicator on the player mana bar](Images/mana_tick.png) | ![Damage breakdown](Images/damage_breakdown_window.png) |
-| *The white line sweeping from left to right across the mana bar over the five-second window until spirit regeneration resumes.* | *Ten seconds at 29 DPS: each spell's DPS and share, and a "+2" row for the two spells past the row limit. The shares add up to 100%.* |
-| **Five-second rule and damage breakdown settings** | **Threat panel and Upkeep settings** |
-| ![Combat settings: five-second rule and damage breakdown](Images/settings_window_combat_fsr_damage_breakdown.png) | ![Combat settings: threat panel and Upkeep](Images/settings_window_combat_threat_panel_upkeep.png) |
-| *The five-second rule's line and regen ticks; the damage breakdown's whole-session switch, rows, placement, and hiding in combat.* | *Threat panel rows, width, placement, the level and elite tag, and the target mark; Upkeep's warning window and short-buff rule.* |
+| *The white line sweeping from left to right across the mana bar over the five-second window until spirit regeneration resumes.* | *Sixty-three seconds at 144 DPS: each spell's DPS and share, and a "+6" row for the six spells past the row limit. The shares add up to 100%.* |
+
+| Threat panel | The same fight |
+| :---: | :---: |
+| ![The threat panel above the player frame: three mobs, each with its level, a green health bar and 100% threat](Images/threat_panel.png) | <img src="Images/threat_nameplates.jpg" alt="Three mobs around a tank, the health bars on their nameplates green" width="420" /> |
+| *Each row is a mob: its level, its health and your threat. The white mark is your target.* | *The nameplates use the panel's colours. For a tank, green means you hold the mob securely.* |
 
 - **Five-Second Rule ([`Features/FiveSecondRule.lua`](Features/FiveSecondRule.lua)):**
   For mana users, a calibrated indicator sweeps across the player mana bar displaying the elapsed time until spirit-based mana regeneration resumes. A cast that spends mana restarts the sweep; a cast that costs no mana — a wand shot, Auto Shot, a potion — leaves the sweep alone. After the window, a gold line keeps WoW Classic's two-second regen rhythm until your next mana-costing cast or the end of the fight. It is a rhythm for the Classic habit, not the game's own ticks: mana stays masked from addons. Its own switch turns it off.
@@ -98,18 +102,13 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **What ran out:** an icon turns dark red for 10 seconds. Whatever ran out during a fight shows in dark red when the fight ends, which is when you can rebuff.
   - **Ammo and soul shards:** an ammo count whenever the game says you use ammo (the same test the character pane uses for its ammo slot), and a soul shard count on a warlock. Amber below 200 ammo or 3 shards, red below 50 ammo or at 0 shards. Dropping into red posts one toast, in combat too.
   - **Hidden in combat:** the game hides buff timers from addons during combat, so the panel steps aside rather than show stale numbers.
-  - **Placement:** one checkbox attaches it to the left of the damage breakdown, or the threat panel when the breakdown is off. Otherwise it sits by the player frame. Offsets, scale and opacity are in its settings, and *"Show all windows for adjusting"* shows it with sample icons.
+  - **Placement:** one checkbox attaches it to the left of the damage breakdown, or the threat panel when the breakdown is off. Otherwise it sits by the player frame. Offsets and scale are in its settings, its opacity is every window's, on the Appearance page, and *"Show all windows for adjusting"* shows it with sample icons.
 
 ### Nameplates
 
 ![Nameplates with NPC roles and guild names](Images/npc_roles_and_guild_tags.png)
 
 *Friendly nameplates: NPC roles such as Priest Trainer under NPCs, guild names under players, and every name at the left end of its bar.*
-
-| Nameplates settings | Colours, player names and rare alerts |
-| :---: | :---: |
-| ![Nameplates settings](Images/settings_window_nameplates.png) | ![Nameplates settings: colours and rare alerts](Images/settings_window_nameplates_colors_rare_alerts.png) |
-| *Colouring, bar height, name alignment, guild names, NPC roles, player name colours, and your target's colour.* | *The six threat colours, highest priority first; the two player name colours; rare alerts' sound and repeat time.* |
 
 - **Nameplate Threat Colors ([`Features/Nameplates.lua`](Features/Nameplates.lua)):**
   Recolors hostile and neutral nameplates based on tank/damage-dealer threat hierarchy:
@@ -135,7 +134,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 - **Player Name Colours ([`Features/Nameplates.lua`](Features/Nameplates.lua)):**
   A player's name on their nameplate, recoloured:
   - **Red** when they can fight you, or you them: an enemy with PvP on, a battleground enemy, a duel, an arena, a free-for-all area. "Can fight" is the game's own answer, asked both ways, so an unflagged enemy turns red the moment you flag yourself.
-  - **Light orange** for a player of the other faction who can't. Both colours are set on the settings window's Nameplates tab.
+  - **Light orange** for a player of the other faction who can't. Both colours are set on the settings window's *Colours and names* page.
   - **Your own faction** keeps the game's white, or its class colour with the game's friendly class-colour option on.
   - NPC names stay the game's, as do the pets and totems of players. Off by default.
   - Not on the Large and Block styles, where the name sits inside the bar and a coloured name would be lost against the bar; a name-only plate is still coloured. With the game's class colour for friendly names on (Options → Nameplates), friendly players keep it.
@@ -149,11 +148,6 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Bags & Loot
 
-| Equipped skills and toasts settings | Toasts, tidy bags and sell junk settings |
-| :---: | :---: |
-| ![Bags & loot settings: equipped skills and toasts](Images/settings_window_bags_equipped_skills_toasts.png) | ![Bags & loot settings: toasts, tidy bags and sell junk](Images/settings_window_bags_toasts_tidy_sell_junk.png) |
-| *The skills window's width, placement and opacity, the switch's own checkbox, and which toasts show.* | *How long toasts stay and where, the time between bag tidies, and selling junk.* |
-
 - **Equipped Skills Panel ([`Features/EquippedSkills.lua`](Features/EquippedSkills.lua)):**
   When bags are open, docks a compact skill summary against the left container frame showing primary profession ranks, equipped weapon skills, and defense as `rank / maximum`. Under it, a Tank / DPS / Auto switch for the threat colours. Mouse only: the controller's cursor never reaches addon buttons, on purpose. Its own checkbox hides it, and `/pa role` sets the same choice from chat.
 - **Trinket Box ([`Features/TrinketBox.lua`](Features/TrinketBox.lua)):**
@@ -163,7 +157,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Not listed:** a trinket the game says you cannot use, one in the bank, and a second copy of one you wear.
   - Clicked with the mouse: the controller cannot reach it, by design. With the pad, the character pane does the same: select the slot and press A.
 - **Open All Mail ([`Features/OpenAllMail.lua`](Features/OpenAllMail.lua)):**
-  On the controller, the mailbox's **X** is the game's Open All, but it stops after one item: the game hides the Open All button in its controller layout, and that button's own script is what takes the rest. This shows the button again, and X, or a click on it, empties the inbox. The collecting is still the game's. C.O.D. mail and mail from a GM stay where they are, and **A** still opens one letter. Turn it off on the Bags & loot tab once Blizzard fixes X: when X empties the inbox with it off, it is no longer needed.
+  On the controller, the mailbox's **X** is the game's Open All, but it stops after one item: the game hides the Open All button in its controller layout, and that button's own script is what takes the rest. This shows the button again, and X, or a click on it, empties the inbox. The collecting is still the game's. C.O.D. mail and mail from a GM stay where they are, and **A** still opens one letter. Turn it off, *Open All mail* in the settings window's list, once Blizzard fixes X: when X empties the inbox with it off, it is no longer needed.
 - **Custom Toast Alerts ([`Features/Toasts.lua`](Features/Toasts.lua)):**
   Surfaces popups for looted currency, green-or-better items, and quest objects. When you leave a merchant richer than you arrived, one toast shows the gold gained over the visit — items sold by hand and junk sold automatically alike. The game's own "You gained" chat line still prints. A visit that only bought things shows nothing, and quest rewards and crafted items never trigger a toast. Screen duration, offset, and categories are configurable; "Gold gained at a merchant" switches the visit toast off and brings back a junk sale's own toast.
 - **Automated Bag Consolidation ([`Features/AutoSortBags.lua`](Features/AutoSortBags.lua)):**
@@ -172,11 +166,6 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   Triggers Blizzard's `Sell All Junk` handler upon interacting with merchant frames without confirmation modals, reporting total proceeds in the merchant visit toast, or on its own toast when that is switched off (in chat when toasts are off).
 
 ### Consumables
-
-| Consumables settings |
-| :---: |
-| ![Consumables settings](Images/settings_window_consumables.png) |
-| *A switch per macro, conjured food and water first, and the Well Fed rule.* |
 
 - **Dynamic Consumable Macros ([`Features/ConsumableMacros.lua`](Features/ConsumableMacros.lua)):**
   Generates four automated character macros that bind the optimal carried recovery item:
@@ -198,26 +187,23 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Quests
 
-| NPC tooltip | Quests settings |
+| NPC tooltip | Quest list |
 | :---: | :---: |
-| ![NPC tooltip listing an available quest](Images/Screenshot%202026-10-11%20223535.png) | ![Quests settings](Images/settings_window_quests_tooltips_markers.png) |
-| *An NPC's tooltip listing the quest it has for you, coloured by difficulty.* | *Tooltip quests; the quest markers' offsets and size, and whether they stay until the quest leaves your log.* |
-| **Quest list** | **Quest list settings** |
-| ![Quest list below the minimap](Images/quest_list.png) | ![Quests settings: quest list](Images/settings_window_quests_quest_list.png) |
-| *Sorted by level in difficulty colours, with "+" and Elite tags, the mark on quests Forever added, objective bars, and quests ready for turn-in.* | *Sorting, levels, difficulty colours, tags, the Forever mark, hover text, the dungeon rule, objective bars, background and header.* |
+| ![NPC tooltip listing an available quest](Images/Screenshot%202026-10-11%20223535.png) | ![Quest list below the minimap](Images/quest_list.png) |
+| *An NPC's tooltip listing the quest it has for you, coloured by difficulty.* | *Sorted by level in difficulty colours, with "+" and Elite tags, the mark on quests Forever added, objective bars, and quests ready for turn-in.* |
 
 - **Available Quests on NPC Tooltips ([`Features/NPCQuests.lua`](Features/NPCQuests.lua)):**
   Lists the quests an NPC offers you on its tooltip, coloured by difficulty. Quests already completed or in your log, and those your level does not allow, are left out. A quest Forever added carries the quest list's mark after its name (setting: *Mark quests new in Forever*). Queries [`Core/QuestieDBBridge.lua`](Core/QuestieDBBridge.lua) without requiring the full Questie addon to be running.
 - **Objective-Aware Quest Markers ([`Features/QuestMarkers.lua`](Features/QuestMarkers.lua)):**
   Pairs QuestieDB's typed objective rows against the client's own objective list, honoring QuestieDB's published per-quest ordering hints (`LibQuestieDB.ObjectiveFirst`). A quest whose rows cannot be paired — by row count or by objective type — falls back to whole-quest completion rather than guessing, and `/pa quests` reports which path every quest in the log took.
 - **Quest List ([`Features/QuestList.lua`](Features/QuestList.lua)):**
-  Every quest in your log, in a list of PersonalAddon's own below the minimap. Off by default: `/pa on questList`, or the Quests tab.
+  Every quest in your log, in a list of PersonalAddon's own below the minimap. Off by default: `/pa on questList`, or its box in the settings window's list.
   - **A row** reads "[34+] Title ∞ [Elite]": the level in its difficulty colour, "+" for an elite quest, a mark on quests Forever added, and the quest's tag in a box. Under it: objectives with their counts and thin bars, then the turn-in line, "Failed", the time left or the money still needed. Sorted by level.
   - **"New in Forever"** is Forever Quest Log's list: a quest id above 9665, Classic's last, other than ten Classic event quests above it. A quest Forever took from a later expansion counts as new.
   - **In a dungeon or raid,** only that instance's quests: those the quest log files under its name, and those QuestieDB places inside it (their creatures, objects, item droppers or turn-in NPC). A line above the quests says what was found. Without QuestieDB, the quest log's headers alone, said once in chat.
   - **The mouse over a quest** shows its text in the list's own tooltip.
   - **Read-only:** clicks pass through the list to the world. Over it the mouse wheel scrolls it instead of zooming the camera. Quests under a header collapsed in the quest log are counted, not listed.
-  - **The look** (background, the gold line and gradient under the header, text size and outline, the bars' height, colour and empty part), the place and the size are on the Quests tab. *Show all windows for adjusting* shows sample quests in the list's place.
+  - **The look** (background, the gold line and gradient under the header, text size and outline, the bars' height, colour and empty part), the place and the size are on the settings window's *Quest list* page. *Show all windows for adjusting* shows sample quests in the list's place.
   - **Setup, once:** disable Forever Quest Log if you have it. Type `/console autoQuestWatch 0`, so accepted quests are not tracked. In the quest log, open each header's menu and choose *Untrack All*. Blizzard's tracker is then empty, and hides itself. Track a quest when you want its gamepad actions, binding its quest item to the gamepad bar for instance, and untrack it after. Focusing a quest from its map pin tracks it too.
 - **Quest Sharing ([`Features/QuestShare.lua`](Features/QuestShare.lua)):**
   Offers the quests of a quest log zone to your party, one at a time, and says who took which. While you are in a party, a small box hangs under the auction scan box beside your open bags.
@@ -231,23 +217,33 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Auction & Professions
 
-| Auction scan and item advice settings | Craft panel and gold window settings |
+| Craft panel beside the profession window |
+| :---: |
+| ![An elixir's recipe in the profession window, and beside it the craft panel with its reagents, cost, sale price and loss](Images/craft_panel.png) |
+| *This elixir costs 22 silver 67 copper to make and sells for 17 silver 5 copper, so crafting it loses 6 silver 47 copper once the auction house has its cut.* |
+
+| A reagent's tooltip | Gold window |
 | :---: | :---: |
-| ![Auction & professions settings: auction scan and item advice](Images/settings_window_auction_scan_item_advice.png) | ![Auction & professions settings: craft panel and gold window](Images/settings_window_auction_craft_panel_gold_window.png) |
-| *The scan box beside the bags; the tooltip's keep, vendor or auction line, scan price, professions, auction house cut, margin and price age limit.* | *The craft panel's placement and reagent zones; the gold window beside the auction house, listing threshold, unlearned recipes and placement.* |
+| <img src="Images/item_advice_tooltip.png" alt="Tooltip of a herb with the advice, the auction price, the professions that use it and the zones it is found in" width="300" /> | ![The ten most profitable crafts, with their profit, margin and number of listings](Images/gold_window.png) |
+| *The advice, the last scan's price, who uses it, and, while its recipe is open, where to find it.* | *The ten most profitable crafts at the last scan's prices, and what was left out. The bars cover the names of the characters who can make them.* |
 
 - **Item Advice on Tooltips ([`Features/ItemAdvice.lua`](Features/ItemAdvice.lua)):**
   Adds up to three lines to an item's tooltip. First the advice: **KEEP** when one of your characters still gets skill-ups from a known recipe that uses it; **AUCTION** when the auction price, less the auction house cut, beats the vendor price (by a margin you can set; none by default); otherwise **VENDOR**, with the reason, which names your margin when the margin is what decided it. Then the auction price from the last scan, with its listing count and age, and the professions that use the item, such as "Used in: Alchemy (3 known, 2 to learn)". The auction house cut is what the auction house takes from a sale: 5% of the sale price, which is the setting's default. The deposit for a listing comes back when the item sells, so the advice leaves it out; a margin covers listings that do not sell. Bound items are never advised for the auction house. Auction prices come from the auction scan below; until the first one, VENDOR reads "no auction scan yet".
 - **Auction House Scan ([`Features/AuctionScan.lua`](Features/AuctionScan.lua)):**
   While the bags are open, a small box under the skills window and the trinket box (or in their place when they are off) holds a **Scan AH** button, the time of the last scan and how many items it priced. Opening the auction house opens the bags, so the box is there whenever the button can be used. The button lights only while the auction house is open and the game allows another scan; it reads `Wait mm:ss` meanwhile, then `Asking...` and `Reading N%` during a scan, which takes about ten seconds for the house to answer and a few more to read. Click it with the mouse: the controller cannot reach it, by design. `/pa scan` typed in chat does the same; do not put it in a macro on a controller bar. The scan reads only each listing's item, quantity and buyout, never a seller's or bidder's name.
 - **Craft Panel ([`Features/CraftPanel.lua`](Features/CraftPanel.lua), [`Core/CraftCost.lua`](Core/CraftCost.lua), [`Core/ReagentSources.lua`](Core/ReagentSources.lua)):**
-  A panel to the right of the profession window, for the recipe you have selected: the skill-ups it has left before it turns green and before it turns grey; each reagent's quantity, unit price, where that price comes from, and subtotal; then the cost, what it sells for, the auction house cut, and the profit or loss. Reagents already in your bags count at market price, so the profit says whether crafting beats selling them as they are. Auction prices come from the last scan, whose age the panel shows. Vendor prices come from Kaydee's Vendor Item Database when that addon is installed, leaving out shops with limited stock. A product nobody has listed counts at its vendor price. While a recipe is shown, its reagents' tooltips say where they come from, unless a vendor keeps them in stock: "Found in" for herbs, ores, stones, leathers and hides, "Fished in" for fish, and "Looted in" for what creatures drop, with the five zones where most of those creatures spawn and their levels. The first two come from tables in the addon, the third from QuestieDB, so without QuestieDB there are no looted zones. A looted line may take a moment to appear the first time. The panel shows your own professions only, and cannot be clicked. Its place and the zones are settings on the Auction & professions tab.
+  A panel to the right of the profession window, for the recipe you have selected: the skill-ups it has left before it turns green and before it turns grey; each reagent's quantity, unit price, where that price comes from, and subtotal; then the cost, what it sells for, the auction house cut, and the profit or loss. Reagents already in your bags count at market price, so the profit says whether crafting beats selling them as they are. Auction prices come from the last scan, whose age the panel shows. Vendor prices come from Kaydee's Vendor Item Database when that addon is installed, leaving out shops with limited stock. A product nobody has listed counts at its vendor price. While a recipe is shown, its reagents' tooltips say where they come from, unless a vendor keeps them in stock: "Found in" for herbs, ores, stones, leathers and hides, "Fished in" for fish, and "Looted in" for what creatures drop, with the five zones where most of those creatures spawn and their levels. The first two come from tables in the addon, the third from QuestieDB, so without QuestieDB there are no looted zones. A looted line may take a moment to appear the first time. The panel shows your own professions only, and cannot be clicked. Its place and the zones are on the settings window's *Craft panel* page.
 - **Gold Window ([`Features/GoldWindow.lua`](Features/GoldWindow.lua)):**
-  The ten most profitable crafts your characters know, at the last auction scan's prices. Each row shows the recipe, who can make it, the profit per craft after the auction house cut, the margin over its cost, and how many listings the product has. The window opens beside the auction house, and `/pa gold` shows or hides it anywhere. Some crafts are left out, and counted at the bottom: those with a reagent that has no price, those whose product is not on the auction house or has fewer listings than a setting (two by default), and those that make no profit. A scan older than the item tooltip's price limit ranks nothing. Another setting adds recipes none of your characters has learned yet. The window cannot be clicked; its settings are on the Auction & professions tab.
+  The ten most profitable crafts your characters know, at the last auction scan's prices. Each row shows the recipe, who can make it, the profit per craft after the auction house cut, the margin over its cost, and how many listings the product has. The window opens beside the auction house, and `/pa gold` shows or hides it anywhere. Some crafts are left out, and counted at the bottom: those with a reagent that has no price, those whose product is not on the auction house or has fewer listings than a setting (two by default), and those that make no profit. A scan older than the item tooltip's price limit ranks nothing. Another setting adds recipes none of your characters has learned yet. The window cannot be clicked; its settings are on the settings window's *Gold window* page.
 - **Recipe Index ([`Features/RecipeIndex.lua`](Features/RecipeIndex.lua), [`Core/RecipeStore.lua`](Core/RecipeStore.lua)):**
   Records each character's professions and recipes, learned and unlearned, when its profession window opens, account-wide. Each character opens each of its profession windows once to fill it in. `/pa recipes` lists what is recorded.
 
 ### Flights
+
+| Flight countdown |
+| :---: |
+| ![The countdown above the player frame: Sun Rock Retreat, then Shadowprey Village, in 4 minutes 46 seconds](Images/flight_countdown.png) |
+| *From the Crossroads to Shadowprey Village, 4:46 to go. The first name is the stop ahead, where Request Stop would land you.* |
 
 - **Flight Countdown ([`Features/FlightCountdown.lua`](Features/FlightCountdown.lua), [`Core/Flight.lua`](Core/Flight.lua), [`Core/FlightTimes.lua`](Core/FlightTimes.lua), [`Core/FlightPaths.lua`](Core/FlightPaths.lua)):**
   On a flight from a flight master, a box in the damage breakdown's place says where you land and how long is left. The breakdown is back when you land. With the breakdown off, the box stands above the player frame.
@@ -256,18 +252,19 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Frequent Flier,** the Legacy talent that makes your mount fly 20% faster, is counted in for the characters that have it.
   - **Request Stop:** the box then names the stop you will land at, and the time to it. A flight cut short that way does not count for the average.
   - **After a `/reload`** in flight the countdown goes on. After a login it waits for the next flight.
+  - **Its Size** is its own, on the settings window's *Flight countdown* page: the box and its text together, from 50% to 200%. The preview shows a sample of it.
 - **Flight Camera ([`Features/FlightCamera.lua`](Features/FlightCamera.lua)):**
   With the controller, the game keeps your view pointing one way while the mount turns under it. This turns the view after the mount, slowly and smoothly, keeping the angle you had when you picked the flight. An addon cannot see where the view points, so on a long flight the angle can drift: the right stick or Center Camera puts it right.
   - **Your right stick comes first.** Move it, and the view follows from where you let go. The game's Center Camera, the left stick pressed with the HUD modifier held, puts the view behind you, and it follows from there.
-  - **Two settings** on the General tab: *Fastest turn*, a share of your right stick's full speed (20% by default), and *Ignore turns up to*, so that the view rests through small turns (15 degrees by default; 0 follows every turn).
+  - **Two settings,** on the settings window's *Flight camera* page: *Fastest turn*, a share of your right stick's full speed (20% by default), and *Ignore turns up to*, so that the view rests through small turns (15 degrees by default; 0 follows every turn).
   - **Controller only.** It rests with the mouse and keyboard, and while the game's own Follow Camera is on. It changes none of the game's settings.
 
 ### Developer & Preview Tools
 
 - **Comprehensive Preview Mode ([`Core/Preview.lua`](Core/Preview.lua)):**
-  `/pa preview on`, or *Show all windows for adjusting* on the settings window's General tab, renders mock instances of the skills panel, damage breakdown/threat HUD, Upkeep, and toast notifications above other windows to facilitate spatial positioning. Upkeep's samples show beside the threat HUD's, not in turn with them. Automatically dismisses upon entering combat.
+  `/pa preview on`, or *Show all windows for adjusting* at the bottom of the settings window, renders mock instances of the skills panel, damage breakdown/threat HUD/flight countdown, Upkeep, and toast notifications above other windows to facilitate spatial positioning. The breakdown, the threat HUD and the countdown share a place, so they show in turn: the one you adjusted last, or the one you name (`/pa preview dps`, `threat` or `flight`). Upkeep's samples show beside them. Automatically dismisses upon entering combat.
 - **Fast UI Reload ([`Features/ReloadCommand.lua`](Features/ReloadCommand.lua)):**
-  Provides `/rl` to reload the user interface. Its switch, Reload command, is on the settings window's General tab.
+  Provides `/rl` to reload the user interface. Its switch is *Reload command* in the settings window's list.
 
 ---
 
@@ -278,7 +275,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa status`, `/pa status all` | Summarizes the state of every feature; `all` adds the internal ones |
 | `/pa on <feature>`, `/pa off <feature>` | Toggles specific feature modules on or off |
 | `/pa get <feature>`, `/pa set <feature> <k> <v>` | Reads or updates a specific configuration key |
-| `/pa options`, `/pa options status`, `/pa options reset` | Opens or closes the settings window; `status` reports its tab, controls, skipped keys, pending changes, position and the Options button's anchor; `reset` centres it again on the General tab |
+| `/pa options`, `/pa options status`, `/pa options reset` | Opens or closes the settings window; `status` reports its page, controls, skipped keys, pending changes, position, the Options button's anchor, and the windows' look and opacity; `reset` centres it again on the Appearance page |
 | `/pa skills` | Dumps current skills panel layout and tracked values to chat |
 | `/pa role`, `/pa role tank\|dps\|auto` | Shows or sets whose threat colours the nameplates and threat panel use, stored per account, and whether the Tank / DPS / Auto box is showing; under Auto, also what the game's tank test answers |
 | `/pa toasts`, `/pa toasts test` | Summarizes toast metrics and the merchant visit in progress; emits one synthetic toast of each of the seven kinds, merchant visit, rare, low supply and quests shared included |
@@ -299,7 +296,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa craft`, `/pa craft <item>` | Reports what the craft panel shows, or why it is hidden, and whether Kaydee's vendor prices can be read; with an item's number, its auction price, its vendor price and every zone it comes from: for a fish, which site says so; for a looted item, how many creatures drop it; and when it could not be read, why |
 | `/pa gold`, `/pa gold status` | Shows or hides the most profitable crafts; `status` reports the ranking, what it is based on and what was left out |
 | `/pa dps`, `/pa threat`, `/pa plates`, `/pa fsr` | Dumps state of the damage meter (entries merged per spell, the shares' sum), threat monitor, nameplates (guild names, NPC roles and whether they can be read, name alignment and its capability, player name colours and why each name was left alone, and the draw distance), and FSR tracker (casts that spent mana, cost nothing, or could not be priced, and the regen ticks: started, skipped and stopped, by reason) |
-| `/pa preview [on\|off\|threat\|dps]` | Manages visual adjustment preview mode and toggles active HUD anchor |
+| `/pa preview [on\|off\|threat\|dps\|flight]` | Manages visual adjustment preview mode and picks which window shows in the HUD's place |
 | `/pa blocked`, `/pa blocked stack <n>`, `/pa blocked clear`, `/pa blocked selftest` | Lists the refusals the client blamed on PersonalAddon, with their paths; `stack` prints one record's saved stack, `clear` empties the saved log, `selftest` checks the recorder against fixed samples |
 | `/pa taint`, `/pa taint <name>` | Asks the client whether the Blizzard variables past refusals named are tainted, and by whom; with a name, checks that one |
 | `/pa diag`, `/pa diag clear` | Shows counters and fault notes from the last five sessions; `clear` drops all but the current one |
@@ -358,7 +355,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 ### The Share Box Is Not There
 
 - **Mechanism:** The share box shows beside the open bags only while you are in a party: not alone, and not in a raid.
-- **Fix:** Join a party. If you are in one, check *Show the share box by the bags* on the settings window's Quests tab. `/pa share` says what is in the way.
+- **Fix:** Join a party. If you are in one, check *Show the share box by the bags* on the settings window's *Quest sharing* page. `/pa share` says what is in the way.
 
 ### Share Outside
 
@@ -394,12 +391,12 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 ### X Still Takes One Mail
 
 - **Mechanism:** *Open All takes every mail* is off, or it was turned on with the inbox on screen: the button is shown only while the inbox is off screen.
-- **Fix:** Turn it on, on the settings window's Bags & loot tab, then close the mailbox and open it again. `/pa mail` says where it stands.
+- **Fix:** Turn it on, *Open All mail* in the settings window's list, then close the mailbox and open it again. `/pa mail` says where it stands.
 
 ### The Trinket Box Is Not There
 
 - **Mechanism:** The box shows beside the open bags only while your character has a trinket, worn or in the bags. One in the bank does not count.
-- **Fix:** Carry a trinket. If you do, check *Trinket box* on the settings window's Bags & loot tab.
+- **Fix:** Carry a trinket. If you do, check *Trinket box* in the settings window's list.
 
 ### A Trinket Is Missing from the List
 
@@ -435,12 +432,12 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 ### Player Names Stay White
 
 - **Mechanism:** Player name colours are off by default. On the Large and Block styles the name sits inside the bar and is left alone. With the game's class colour for friendly names on, friendly players keep it. Players of your own faction stay white by design, unless they can fight you.
-- **Fix:** Turn on **Colour player names** on the settings window's Nameplates tab (or run `/pa set nameplates playerNameColours true`), on the Thin or Cast Focus style. `/pa plates` says why each name was left alone (`left:`). Details in [`Architecture/20261122-Phase22.md`](Architecture/20261122-Phase22.md) §3.
+- **Fix:** Turn on **Colour player names** on the settings window's *Colours and names* page (or run `/pa set nameplates playerNameColours true`), on the Thin or Cast Focus style. `/pa plates` says why each name was left alone (`left:`). Details in [`Architecture/20261122-Phase22.md`](Architecture/20261122-Phase22.md) §3.
 
 ### Your Target's Nameplate Flickers
 
 - **Mechanism:** The game recolours the bar of the unit you have selected on its own, and PersonalAddon writes the threat colour back, so the game's colour can show for a moment.
-- **Fix:** Turn on **Leave your target's colour alone** on the settings window's Nameplates tab (or run `/pa set nameplates yieldSelectedTarget true`). That plate then keeps the game's colour instead of its threat colour; every other plate keeps its own.
+- **Fix:** Turn on **Leave your target's colour alone** on the settings window's *Colours and names* page (or run `/pa set nameplates yieldSelectedTarget true`). That plate then keeps the game's colour instead of its threat colour; every other plate keeps its own.
 
 ### The Role Switch Won't Take the Controller
 

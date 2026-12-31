@@ -69,8 +69,8 @@ check("P4 the toggle reaches no config key",
     ns.ConfigStore.Get("preview", "showAll") == nil)
 
 -- P5: every window registered at login --------------------------------------------
--- Phase 21 section 16.1: Upkeep's window makes five.
-check("P5 six windows known", #ns.Preview.Inspect().windows == 6,
+-- Phase 21 section 16.1: Upkeep's window makes five. Phase 31 section 8.2: the countdown's, seven.
+check("P5 seven windows known", #ns.Preview.Inspect().windows == 7,
     #ns.Preview.Inspect().windows)
 check("P6 preview starts off", ns.Preview.IsEnabled() == false)
 check("P7 initial focus is the threat panel",
@@ -196,9 +196,10 @@ check("P31 re-enabling restores the subject",
     and kindFor(PANEL.DAMAGE_BREAKDOWN) == OUTCOME.DEFERRED,
     tostring(kindFor(PANEL.THREAT_PANEL)) .. "/" .. tostring(kindFor(PANEL.DAMAGE_BREAKDOWN)))
 
--- P32: both of the group off --------------------------------------------------------
+-- P32: all three of the group off --------------------------------------------------------
 ns.Registry.SetEnabled("threatPanel", false)
 ns.Registry.SetEnabled("damageBreakdown", false)
+ns.Registry.SetEnabled("flightCountdown", false)
 HARNESS.frame()
 check("P32 the group shows nothing",
     ns.Preview.Inspect().subject[GROUP.PLAYER_FRAME] == nil,
@@ -208,6 +209,7 @@ check("P33 the other windows are unaffected",
     and kindFor(PANEL.TOASTS) == OUTCOME.SHOWN)
 ns.Registry.SetEnabled("threatPanel", true)
 ns.Registry.SetEnabled("damageBreakdown", true)
+ns.Registry.SetEnabled("flightCountdown", true)
 HARNESS.frame()
 
 -- P34: a real toast evicts a sample --------------------------------------------------
@@ -349,7 +351,7 @@ ns.Preview.SetEnabled(false)
 -- P56: unknown windows are refused, not crashed ---------------------------------------------
 ns.Preview.Register({ panelId = "NoSuchWindow", show = function() return 0 end,
     clear = function() end })
-check("P56 an unknown window is ignored", #ns.Preview.Inspect().windows == 6)
+check("P56 an unknown window is ignored", #ns.Preview.Inspect().windows == 7)
 ns.Preview.Focus("NoSuchWindow")
 check("P57 focusing an unknown window is ignored",
     ns.Preview.Inspect().focus[GROUP.PLAYER_FRAME] == PANEL.THREAT_PANEL)

@@ -50,7 +50,6 @@ local ROW_HEIGHT = 14
 local CELL_GAP = 6
 -- The skill, the reagents, "+N more", the cost, the sale, the cut, the result and the age.
 local ROW_CAPACITY = ns.CRAFT_PANEL_MAX_REAGENTS + 9
-local DEFAULT_ALPHA = 0.8
 
 local COLOUR = {
     TEXT = { 1.00, 1.00, 1.00 },
@@ -426,15 +425,6 @@ end
 
 -- The frame -------------------------------------------------------------------------------------------
 
--- The skills window's opacity, as the scan box takes it.
-local function panelAlpha()
-    local alpha = ns.ConfigStore.Get("equippedSkills", "panelAlpha")
-    if type(alpha) ~= "number" then
-        return DEFAULT_ALPHA
-    end
-    return alpha
-end
-
 local function rowOffset(index)
     return -(PANEL_PADDING + (index - 1) * ROW_HEIGHT)
 end
@@ -448,7 +438,6 @@ local function ensurePanel()
         frameName = "PersonalAddonCraftPanel",
         width = ns.CRAFT_PANEL_WIDTH,
         height = PANEL_PADDING * 2 + ROW_HEIGHT,
-        alpha = panelAlpha(),
         strata = ns.CRAFT_PANEL_STRATA,
         ownerKey = "craftpanel",
         ownerLabel = "the craft panel",
@@ -512,7 +501,6 @@ local function drawLines(lines)
         panel.rows[index].right:SetText("")
     end
     panel.frame:SetHeight(PANEL_PADDING * 2 + ROW_HEIGHT * count)
-    ns.PanelChrome.SetAlpha(panel.chrome, panelAlpha())
     if not state.visible then
         placePanel()
         panel.frame:Show()

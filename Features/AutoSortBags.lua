@@ -254,6 +254,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Tidy bags when closed",
+    shortLabel = "Tidy bags",
     description = "Runs the game's Clean Up Bags when the bags close, at most once a minute, never in combat.",
     settingsPage = ns.SETTINGS_PAGE.BAGS_AND_LOOT,
     settingsOrder = 30,

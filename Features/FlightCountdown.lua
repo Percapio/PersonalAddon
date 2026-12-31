@@ -8,7 +8,12 @@
 --
 -- THE BREAKDOWN'S PLACE (D6). While the box shows, the breakdown stands aside; when the box goes, for
 -- whatever reason, it is let back. On a flight with no known time there is no box, and it stays. The box is
--- anchored to its hidden panel, which keeps its place, and to the player frame when the breakdown is off.
+-- anchored to its hidden panel, which keeps its place, and to the player frame when the breakdown is off. Its
+-- size is its own (20261230-Phase31.md D16).
+--
+-- THE SAMPLE (Phase 31 section 8.2). In the preview the box shows a sample, in turns with the breakdown and the
+-- threat panel. Box and texts serve both, so no flight writes them while the preview is on, and what was measured
+-- for one is measured again for the other.
 --
 -- The box is ours, under UIParent, click-through and with no script (README rule 6): the watch's tick draws it.
 
@@ -22,6 +27,8 @@ local match, gsub, concat = string.match, string.gsub, table.concat
 
 local ClientRead = ns.ClientRead
 local PLAIN = ClientRead.PLAIN
+
+local PANEL_ID = ns.PREVIEW_PANEL.FLIGHT_COUNTDOWN
 
 local COUNTER_NAMES = { "shown", "noTime", "measureUnread" }
 
@@ -39,6 +46,10 @@ local state = {
     drawnHeading = nil,
     drawnTime = nil,
     anchor = nil,
+    -- The flight the box is as wide as; nil when it is as wide as something else.
+    fitted = nil,
+    sampling = false,
+    settings = { scale = 1 },
     -- Kept here rather than asked of the frame: IsShown is secret-capable.
     visible = false,
     counters = {},
@@ -91,7 +102,6 @@ local function buildBox()
         frameName = "PersonalAddonFlightCountdown",
         width = ns.FLIGHT_BOX_WIDTH,
         height = ns.FLIGHT_BOX_HEIGHT,
-        alpha = ns.FLIGHT_BOX_ALPHA,
         ownerKey = "flight",
         ownerLabel = "the flight countdown",
     })
@@ -124,10 +134,19 @@ local function measure(fontString, text, letterWidth)
     return #text * letterWidth
 end
 
--- Makes the box as wide as the longest heading this flight can have, so that it keeps its width in the air.
--- Never narrower than the breakdown; past the widest, the client cuts the heading short.
+-- Makes the box as wide as a heading of this width needs. Never narrower than the breakdown; past the widest, the
+-- client cuts the heading short. The heading is to be written again after it.
+local function widenTo(headingWidth)
+    local padding = ns.FLIGHT_BOX_PADDING
+    local width = min(ns.FLIGHT_BOX_WIDEST, max(ns.FLIGHT_BOX_WIDTH, headingWidth + padding * 2))
+    state.chrome.frame:SetWidth(width)
+    state.placeText:SetWidth(width - padding * 2)
+    state.drawnHeading = nil
+end
+
+-- As wide as the longest heading this flight can have, so that the box keeps its width in the air.
 local function fitBox(flight)
-    local padding, last = ns.FLIGHT_BOX_PADDING, #flight.stops
+    local last = #flight.stops
     local place, letter = shortName(flight.names[last]), ns.FLIGHT_BOX_LETTER_WIDTH
     local widest = measure(state.placeText, place, letter)
     for index = 2, last - 1 do
@@ -135,10 +154,8 @@ local function fitBox(flight)
             widest = max(widest, measure(state.placeText, format("%s : %s", shortName(flight.names[index]), place), letter))
         end
     end
-    local width = min(ns.FLIGHT_BOX_WIDEST, max(ns.FLIGHT_BOX_WIDTH, widest + padding * 2))
-    state.chrome.frame:SetWidth(width)
-    state.placeText:SetWidth(width - padding * 2)
-    state.drawnHeading = nil
+    widenTo(widest)
+    state.fitted = flight
 end
 
 -- The time stands in the middle as "0:00" would, whatever its digits: a 1 is narrower than a 0, and a line that
@@ -154,36 +171,42 @@ local function drawTime(text)
     state.drawnTime = text
 end
 
+local function writeHeading(text)
+    if text ~= state.drawnHeading then
+        state.placeText:SetText(text)
+        state.drawnHeading = text
+    end
+end
+
 -- Where the box goes: its bottom left corner on a corner of this frame, that many pixels above it.
--- post: on the breakdown's own corner, at its scale and opacity. With the breakdown off, where that would be
---       by default, above the player frame; with no player frame, the centre of the screen
+-- post: on the breakdown's own corner while the breakdown is on, whether it shows or not. With the breakdown off,
+--       where that would be by default, above the player frame; with no player frame, the centre of the screen
 local function resolvePlace()
     local breakdown = ns.DamageBreakdown.Place()
     if breakdown then
-        return { frame = breakdown.frame, corner = "BOTTOMLEFT", up = 0, scale = breakdown.scale, alpha = breakdown.alpha }
+        return { frame = breakdown, corner = "BOTTOMLEFT", up = 0, scale = state.settings.scale }
     end
     local player = _G.PlayerFrame
     return {
         frame = player or _G.UIParent,
         corner = player and "TOPLEFT" or "CENTER",
         up = player and ns.FLIGHT_BOX_ALONE_UP or 0,
-        scale = 1,
-        alpha = ns.FLIGHT_BOX_ALPHA,
+        scale = state.settings.scale,
     }
 end
 
 local function samePlace(left, right)
     return left ~= nil and left.frame == right.frame and left.corner == right.corner and left.up == right.up
-        and left.scale == right.scale and left.alpha == right.alpha
+        and left.scale == right.scale
 end
 
+-- The box is at its place and its Size. Nothing is written when neither has changed.
 local function placeBox()
     local place = resolvePlace()
     if samePlace(state.anchor, place) then
         return
     end
     state.anchor = place
-    ns.PanelChrome.SetAlpha(state.chrome, place.alpha)
     ns.PanelChrome.Place(state.chrome.frame, place.frame, "BOTTOMLEFT", place.corner,
         { scale = place.scale, offsetX = 0, offsetY = place.up })
 end
@@ -200,18 +223,19 @@ local function setVisible(visible)
     end
 end
 
--- The box goes, and the breakdown is let back. Safe before the box is made, and twice.
+-- The flight is let go: the box goes, unless a sample is on it, and the breakdown is let back. Safe before the box is
+-- made, and twice.
 local function clear()
-    state.flight, state.expected = nil, nil
-    if state.chrome then
+    state.flight, state.expected, state.fitted = nil, nil, nil
+    if state.chrome and not state.sampling then
         setVisible(false)
     end
     ns.DamageBreakdown.StandAside(false)
 end
 
 -- post: the heading and the time left are drawn, each only when it changed. With nothing to name, clear(), and
---       nothing more is drawn for this flight.
---       The box is on screen, except while the preview is on: its sample has the place then (D19)
+--       nothing more is drawn for this flight. While the preview is on, the box shows its sample or nothing,
+--       and none of it is written (Phase 31 section 8.3)
 local function draw(now)
     local flight = state.flight
     local elapsed = now - flight.startedAt
@@ -220,14 +244,39 @@ local function draw(now)
         clear()
         return
     end
-    local heading = headingText(flight, stop)
-    if heading ~= state.drawnHeading then
-        state.placeText:SetText(heading)
-        state.drawnHeading = heading
+    if ns.Preview.IsEnabled() then
+        if not state.sampling then
+            setVisible(false)
+        end
+        return
     end
+    if state.fitted ~= flight then
+        fitBox(flight)
+    end
+    writeHeading(headingText(flight, stop))
     drawTime(clockText(arrival - elapsed))
     placeBox()
-    setVisible(not ns.Preview.IsEnabled())
+    setVisible(true)
+end
+
+-- The sample (Phase 31 section 8.2) -------------------------------------------------------------------------
+
+-- The preview's: a heading and a time, in the box's place at its Size. Answers the rows drawn.
+local function showSample()
+    state.sampling, state.fitted = true, nil
+    widenTo(measure(state.placeText, ns.FLIGHT_SAMPLE_HEADING, ns.FLIGHT_BOX_LETTER_WIDTH))
+    writeHeading(ns.FLIGHT_SAMPLE_HEADING)
+    drawTime(ns.FLIGHT_SAMPLE_TIME)
+    placeBox()
+    setVisible(true)
+    return 1
+end
+
+-- Nothing of the sample is kept: a flight under way is measured and drawn afresh at the next tick.
+local function clearSample()
+    state.sampling, state.fitted = false, nil
+    state.drawnHeading, state.drawnTime = nil, nil
+    setVisible(false)
 end
 
 -- The flight ------------------------------------------------------------------------------------------------
@@ -241,7 +290,6 @@ local function onTookOff(flight)
         return
     end
     state.flight, state.expected = flight, expected
-    fitBox(flight)
     ns.DamageBreakdown.StandAside(true)
     draw(GetTime())
     if state.flight then
@@ -283,10 +331,15 @@ end
 
 -- Lifecycle -------------------------------------------------------------------------------------------------
 
+local function readSettings(config)
+    state.settings.scale = config.settings.scale
+end
+
 -- The box is made before Follow: a flight already under way is drawn inside it. What the picks need is asked
 -- after, because Follow makes the hook.
-local function enable()
+local function enable(config)
     state.counters = ns.Diagnostics.CountersFor(FEATURE_ID)
+    readSettings(config)
     buildBox()
     local following, reason = ns.Flight.Follow(FEATURE_ID, { tookOff = onTookOff, ticked = onTicked, landed = onLanded })
     if following and not ns.Flight.CanReadPicks() then
@@ -296,31 +349,52 @@ local function enable()
         ns.Log.Once("flightcountdown:off", "the flight countdown is off: " .. reason)
         return nil, reason, ns.ENABLE_OUTCOME.UNAVAILABLE
     end
+    ns.Preview.Register({
+        panelId = PANEL_ID,
+        raiseTarget = state.chrome.frame,
+        baseStrata = state.chrome.baseStrata,
+        show = showSample,
+        clear = clearSample,
+    })
     state.enabled = true
     return true
 end
 
--- Also after an enable that failed, and for a fault: whatever happened, the breakdown is back.
+-- Also after an enable that failed, and for a fault: whatever happened, the breakdown is back. The preview lets go
+-- first, which clears a sample.
 local function disable()
     state.enabled = false
+    ns.Preview.Unregister(PANEL_ID)
     ns.Flight.Release(FEATURE_ID)
     clear()
+end
+
+local function onConfigChanged(config)
+    readSettings(config)
+    placeBox()
+    return ns.CONFIG_RESULT.APPLIED
 end
 
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Flight countdown",
     description = "On a flight from a flight master: where you land and the time left, in the damage breakdown's place.",
-    settingsPage = ns.SETTINGS_PAGE.GENERAL,
+    settingsPage = ns.SETTINGS_PAGE.FLIGHTS,
     settingsOrder = 20,
-    settings = {},
-    schema = {},
+    settings = {
+        scale = 1,
+    },
+    schema = {
+        scale = {
+            kind = ns.ConfigSchema.KIND.NUMBER, label = "Size", order = 1, unit = ns.ConfigSchema.UNIT.FRACTION,
+            description = "The box and its text together.",
+            minimum = 0.5, maximum = 2, step = 0.05,
+        },
+    },
 }, {
     enable = enable,
     disable = disable,
-    onConfigChanged = function()
-        return ns.CONFIG_RESULT.APPLIED
-    end,
+    onConfigChanged = onConfigChanged,
 })
 
 -- /pa flight (section 9) --------------------------------------------------------------------------------------
@@ -413,6 +487,7 @@ ns.FlightCountdown = {
             placeText = state.placeText,
             timeText = state.timeText,
             visible = state.visible,
+            sampling = state.sampling,
             heading = state.flight and state.drawnHeading or nil,
             time = state.flight and state.drawnTime or nil,
             expected = state.expected,

@@ -984,7 +984,6 @@ local function ensureTooltip()
         frameName = "PersonalAddonQuestListTip",
         width = ns.QUEST_LIST_TOOLTIP_WIDTH,
         height = ns.QUEST_LIST_TOOLTIP_HEIGHT,
-        alpha = ns.QUEST_LIST_TOOLTIP_ALPHA,
         strata = ns.QUEST_LIST_TOOLTIP_STRATA,
         ownerKey = "questList",
         ownerLabel = "the quest list's tooltip",

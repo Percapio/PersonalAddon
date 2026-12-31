@@ -2,7 +2,7 @@
 -- This addon's windows on screen with sample contents, so their settings can be
 -- adjusted and the result seen at once (Phase 13 section 2).
 --
--- TWO TABLES WITH DIFFERENT LIFETIMES. `WINDOWS` is static: it names the six
+-- TWO TABLES WITH DIFFERENT LIFETIMES. `WINDOWS` is static: it names the seven
 -- windows, the place on screen each is drawn in, and the feature that owns it.
 -- A REGISTRATION is transient -- a feature adds one at its enable and drops it
 -- at its disable, because the frames a registration points at are built at
@@ -61,10 +61,14 @@ local WINDOWS = {
     -- Phase 27 section 6.6: the quest list, in a group of its own for the same reason.
     [PANEL.QUEST_LIST] =
         { group = GROUP.QUEST_LIST, featureId = "questList", order = 1 },
+    -- Phase 31 section 8.2: the flight countdown takes the breakdown's place in flight, so it takes
+    -- turns with the breakdown and the threat panel here, and stands in when both are off.
+    [PANEL.FLIGHT_COUNTDOWN] =
+        { group = GROUP.PLAYER_FRAME, featureId = "flightCountdown", order = 3 },
 }
 
--- The order SetEnabled and /pa preview report in. Upkeep and the quest list are
--- appended, so no older window's position moves.
+-- The order SetEnabled and /pa preview report in. Upkeep, the quest list and the
+-- flight countdown are appended, so no older window's position moves.
 local WINDOW_ORDER = {
     PANEL.THREAT_PANEL,
     PANEL.DAMAGE_BREAKDOWN,
@@ -72,6 +76,7 @@ local WINDOW_ORDER = {
     PANEL.TOASTS,
     PANEL.UPKEEP,
     PANEL.QUEST_LIST,
+    PANEL.FLIGHT_COUNTDOWN,
 }
 
 local GROUP_MEMBERS = {}

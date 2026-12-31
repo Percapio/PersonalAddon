@@ -687,9 +687,11 @@ local function roleBox()
     return skills.Inspect().roleBox
 end
 
+-- Lit is the look's own colour since Phase 31.
 local function isLit(button)
     local colour = button and button.background and button.background.colorTexture
-    return colour ~= nil and near(colour[1], 0.22) and near(colour[3], 0.80)
+    local lit = ns.LOOK_COLOURS.LitFill[ns.Look.Current()]
+    return colour ~= nil and near(colour[1], lit[1]) and near(colour[2], lit[2]) and near(colour[3], lit[3])
 end
 
 local function openBags()
@@ -861,9 +863,9 @@ do
     local box = roleBox()
     local boxFrame = box.frame
     check("B1 bags open: the box is shown", box.shown == true and box.created == true)
-    check("B1 its top-left 2 px below the panel's bottom-left, its top-right on the panel's bottom-right",
-        hasPoint(boxFrame, "TOPLEFT", skillsPanel, "BOTTOMLEFT", 0, -2)
-        and hasPoint(boxFrame, "TOPRIGHT", skillsPanel, "BOTTOMRIGHT", 0, -2))
+    check("B1 its top-left 8 px below the panel's bottom-left, its top-right below the panel's bottom-right",
+        hasPoint(boxFrame, "TOPLEFT", skillsPanel, "BOTTOMLEFT", 0, -8)
+        and hasPoint(boxFrame, "TOPRIGHT", skillsPanel, "BOTTOMRIGHT", 0, -8))
 
     local tank, dps, auto = box.buttons.Tank, box.buttons.Dps, box.buttons.Auto
     check("B17 Tank runs from the box's left edge to its top centre",
@@ -931,8 +933,8 @@ do
     HARNESS.advance(1.1)
     check("B9 relit within one poll", isLit(tank) and not isLit(dps))
 
-    setNow("equippedSkills", "panelAlpha", 0.5)
-    check("B15 the box's background follows the panel's opacity",
+    setNow("appearance", "backgroundOpacity", 0.5)
+    check("B15 the box's background has the panel's opacity",
         near(boxFrame.background.alpha, 0.5) and near(skillsPanel.background.alpha, 0.5),
         tostring(boxFrame.background.alpha))
     skills.Refresh()
@@ -966,7 +968,7 @@ do
     check("B15 the preview keeps the box's opacity", near(boxFrame.background.alpha, 0.5))
     check("B16 the preview shows the stored choice", isLit(auto) and auto.label.text == "Auto: Tank", auto.label.text)
     slash("preview off")
-    setNow("equippedSkills", "panelAlpha", 0.8)
+    setNow("appearance", "backgroundOpacity", 0.9)
 
     slash("off equippedSkills")
     mark = chatMark()

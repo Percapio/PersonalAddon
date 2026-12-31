@@ -37,7 +37,6 @@ local CELL_GAP = 8
 local FOOTER_GAP = 4
 -- The title, the rows, the scan's age, and two lines for what was left out.
 local WINDOW_HEIGHT = PADDING * 2 + ROW_HEIGHT * (ns.GOLD_ROWS + 4) + FOOTER_GAP
-local DEFAULT_ALPHA = 0.8
 local QUIET = { 0.70, 0.70, 0.70 }
 
 local PLACE = { HIDDEN = "Hidden", HOUSE = "AtAuctionHouse", AWAY = "Away", DISMISSED = "Dismissed" }
@@ -391,15 +390,6 @@ end
 
 -- The frame ---------------------------------------------------------------------------------------
 
--- The skills window's opacity, as the craft panel takes it.
-local function panelAlpha()
-    local alpha = ns.ConfigStore.Get("equippedSkills", "panelAlpha")
-    if type(alpha) ~= "number" then
-        return DEFAULT_ALPHA
-    end
-    return alpha
-end
-
 -- Made once, at enable, with every row it will ever need.
 local function ensureWindow()
     if state.window then
@@ -409,7 +399,6 @@ local function ensureWindow()
         frameName = "PersonalAddonGold",
         width = ns.GOLD_WINDOW_WIDTH,
         height = WINDOW_HEIGHT,
-        alpha = panelAlpha(),
         strata = ns.GOLD_WINDOW_STRATA,
         ownerKey = "goldwindow",
         ownerLabel = "the gold window",
@@ -522,7 +511,6 @@ draw = function()
     window.scanLine:SetText(ready and format("From a scan %s old",
         CraftCost.AgeText(max(0, now - ranking.scannedAt))) or "")
     window.leftOutLine:SetText(ready and leftOutText(ranking) or "")
-    ns.PanelChrome.SetAlpha(window.chrome, panelAlpha())
 end
 
 -- An anchor to Blizzard's frame, never a parent (rule 6).

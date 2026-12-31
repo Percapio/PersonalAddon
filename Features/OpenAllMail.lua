@@ -173,6 +173,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Open All takes every mail",
+    shortLabel = "Open All mail",
     description = "On the controller, the mailbox's Open All (X) stops after one item. This shows the game's own button, which lets it finish. C.O.D. and GM mail stay. Turn it off once the game fixes it.",
     settingsPage = ns.SETTINGS_PAGE.BAGS_AND_LOOT,
     settingsOrder = 50,

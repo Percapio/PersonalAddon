@@ -60,7 +60,6 @@ local state = {
     settleBaselineTotal = nil,
     lastTotalAmount = 0,
     lastDurationSeconds = 0,
-    borderStyle = "none",
     iconLookup = nil,
     iconLookupResolved = false,
     anchorIsPlayerFrame = false,
@@ -85,7 +84,6 @@ local state = {
         sessionType = "Current",
         maximumRows = 4,
         showWhenEmpty = false,
-        panelAlpha = 0.8,
         scale = 1.0,
         anchorOffsetX = 0,
         anchorOffsetY = 8,
@@ -557,13 +555,11 @@ local function ensurePanel()
         frameName = "PersonalAddonDamageBreakdown",
         width = PANEL_WIDTH,
         height = ROW_HEIGHT + PANEL_PADDING * 2,
-        alpha = state.settings.panelAlpha,
         ownerKey = "dps",
         ownerLabel = "the breakdown panel",
     })
     local panel = chrome.frame
     state.chrome = chrome
-    state.borderStyle = chrome.borderStyle
 
     state.panel = panel
 
@@ -730,7 +726,6 @@ local function renderBreakdown(breakdown)
     if other then
         bump(state.counters, "otherRowsDrawn")
     end
-    ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
     showIfDue()
 end
 
@@ -767,7 +762,6 @@ local function showPlaceholders()
 
     local shown = drawRows(apportioned.spells, apportioned.other,
         headerText(PREVIEW_DURATION_SECONDS, merged))
-    ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
     state.panel:Show()
     return shown
 end
@@ -958,7 +952,6 @@ local function readSettings(config)
 
     state.settings.maximumRows = settings.maximumRows or state.settings.maximumRows
     state.settings.showWhenEmpty = (settings.showWhenEmpty == true)
-    state.settings.panelAlpha = settings.panelAlpha or state.settings.panelAlpha
     state.settings.scale = settings.scale or state.settings.scale
     state.settings.anchorOffsetX = settings.anchorOffsetX or state.settings.anchorOffsetX
     state.settings.anchorOffsetY = settings.anchorOffsetY or state.settings.anchorOffsetY
@@ -1072,7 +1065,6 @@ ns.Registry.Register(FEATURE_ID, {
         sessionType = "Current",
         maximumRows = 4,
         showWhenEmpty = false,
-        panelAlpha = 0.8,
         scale = 1.0,
         anchorOffsetX = 0,
         anchorOffsetY = 8,
@@ -1092,11 +1084,6 @@ ns.Registry.Register(FEATURE_ID, {
             unit = ns.ConfigSchema.UNIT.COUNT,
             description = "How many spells to list. Spells past this are summed in a final '+N more' row.",
             minimum = 1, maximum = 10, step = 1,
-        },
-        panelAlpha = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Panel opacity", order = 3,
-            unit = ns.ConfigSchema.UNIT.FRACTION,
-            minimum = 0.1, maximum = 1.0, step = 0.05,
         },
         scale = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Scale", order = 4,
@@ -1142,7 +1129,7 @@ ns.DamageBreakdown = {
         if not state.enabled or not state.panel then
             return nil
         end
-        return { frame = state.panel, scale = state.settings.scale, alpha = state.settings.panelAlpha }
+        return state.panel
     end,
     -- Keeps the panel out of sight, or lets it show again when it is due. The meter is read as
     -- before, so the figures stay current; with no row on the panel it is read first, since the
@@ -1177,7 +1164,7 @@ ns.DamageBreakdown = {
             panelShown = (state.panel ~= nil and state.panel:IsShown()) or false,
             iconsAvailable = state.iconLookup ~= nil,
             anchorIsPlayerFrame = state.anchorIsPlayerFrame == true,
-            borderStyle = state.borderStyle,
+            borderStyle = ns.PanelChrome.BorderStyle(state.chrome),
             totalAmount = state.lastTotalAmount,
             durationSeconds = state.lastDurationSeconds,
             settlePending = state.settlePending,

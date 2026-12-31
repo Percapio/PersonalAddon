@@ -1611,11 +1611,9 @@ local function listChecks()
     check("B7 a title that has gone is refused", view().run == nil and has(chatSince(mark), "that zone has no quest to share now"),
         chatSince(mark))
 
-    slash("set equippedSkills panelAlpha 0.5")
-    poll()
-    check("B8 it takes the skills window's opacity", view().box.alpha == 0.5 and view().box.chrome.background.alpha == 0.5,
-        view().box.alpha)
-    slash("set equippedSkills panelAlpha 0.8")
+    slash("set appearance backgroundOpacity 0.5")
+    check("B8 it has every window's opacity", view().box.chrome.background.alpha == 0.5, view().box.chrome.background.alpha)
+    slash("set appearance backgroundOpacity 0.9")
 
     mark = #HARNESS.chat
     slash("set questShare showShareBox false")

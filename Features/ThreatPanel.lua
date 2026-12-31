@@ -100,7 +100,6 @@ local state = {
     settings = {
         maximumRows = 6,
         panelWidth = 200,
-        panelAlpha = 0.8,
         scale = 1.0,
         anchorOffsetX = 0,
         anchorOffsetY = 8,
@@ -508,7 +507,6 @@ local function ensurePanel()
         frameName = "PersonalAddonThreatPanel",
         width = state.settings.panelWidth,
         height = ROW_HEIGHT + PANEL_PADDING * 2,
-        alpha = state.settings.panelAlpha,
         ownerKey = "threat",
         ownerLabel = "the threat panel",
     })
@@ -662,7 +660,6 @@ local function renderRows(count, targetPlate, counters)
     end
     panel:SetHeight(PANEL_PADDING * 2 + max(1, drawCount) * ROW_HEIGHT
         + max(0, drawCount - 1) * ROW_SPACING)
-    ns.PanelChrome.SetAlpha(state.chrome, settings.panelAlpha)
     panel:Show()
     state.panelShown = true
     return drawCount
@@ -731,7 +728,6 @@ local function showPlaceholders()
 
     state.panel:SetHeight(PANEL_PADDING * 2 + max(1, drawCount) * ROW_HEIGHT
         + max(0, drawCount - 1) * ROW_SPACING)
-    ns.PanelChrome.SetAlpha(state.chrome, settings.panelAlpha)
     state.panel:Show()
     state.panelShown = true
     return drawCount
@@ -897,7 +893,6 @@ local function readSettings(config)
     local own = state.settings
     own.maximumRows = settings.maximumRows or own.maximumRows
     own.panelWidth = settings.panelWidth or own.panelWidth
-    own.panelAlpha = settings.panelAlpha or own.panelAlpha
     own.scale = settings.scale or own.scale
     own.anchorOffsetX = settings.anchorOffsetX or own.anchorOffsetX
     own.anchorOffsetY = settings.anchorOffsetY or own.anchorOffsetY
@@ -975,8 +970,6 @@ local function onConfigChanged(config, changedKey)
         showPlaceholders()
     elseif changedKey == "markTarget" and ns.Preview.IsEnabled() then
         showPlaceholders()
-    elseif changedKey == "panelAlpha" then
-        ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
     elseif changedKey == "updateInterval" and state.ticker then
         stopTicker()
         startTicker()
@@ -993,7 +986,6 @@ ns.Registry.Register(FEATURE_ID, {
     settings = {
         maximumRows = 6,
         panelWidth = 200,
-        panelAlpha = 0.8,
         scale = 1.0,
         anchorOffsetX = 0,
         anchorOffsetY = 8,
@@ -1018,11 +1010,6 @@ ns.Registry.Register(FEATURE_ID, {
             description = "Narrower panels drop the mob names and keep the bars and your threat.",
             minimum = ns.THREAT_PANEL_MINIMUM_WIDTH,
             maximum = ns.THREAT_PANEL_MAXIMUM_WIDTH, step = 1,
-        },
-        panelAlpha = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Panel opacity", order = 3,
-            unit = ns.ConfigSchema.UNIT.FRACTION,
-            minimum = 0.1, maximum = 1.0, step = 0.05,
         },
         scale = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Scale", order = 4,

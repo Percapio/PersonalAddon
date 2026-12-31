@@ -77,7 +77,6 @@ local DEFAULTS = {
     expiredTailSeconds = 10,
     maximumIcons = 6,
     attachToPanels = true,
-    panelAlpha = 0.8,
     scale = 1.0,
     anchorOffsetX = 0,
     anchorOffsetY = 0,
@@ -1092,7 +1091,6 @@ local function drawContents(contents, visibility)
     state.panelWidth = width
     state.panel:SetWidth(width)
     state.panel:SetHeight(ns.UPKEEP_PADDING * 2 + ns.UPKEEP_CELL_HEIGHT)
-    ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
     state.panel:Show()
     state.panelShown = true
     state.visibility = visibility or VISIBILITY.SHOWN
@@ -1548,7 +1546,6 @@ local function ensurePanel()
         frameName = "PersonalAddonUpkeep",
         width = ns.UPKEEP_PADDING * 2 + ns.UPKEEP_CELL_WIDTH,
         height = ns.UPKEEP_PADDING * 2 + ns.UPKEEP_CELL_HEIGHT,
-        alpha = state.settings.panelAlpha,
         ownerKey = "upkeep",
         ownerLabel = "the upkeep panel",
     })
@@ -1651,8 +1648,6 @@ local function onConfigChanged(config, changedKey)
     if changedKey == "anchorOffsetX" or changedKey == "anchorOffsetY" or changedKey == "scale"
         or changedKey == "attachToPanels" then
         anchorPanel()
-    elseif changedKey == "panelAlpha" then
-        ns.PanelChrome.SetAlpha(state.chrome, state.settings.panelAlpha)
     elseif changedKey == "shortBuffSeconds" or changedKey == "showWeaponEnchants"
         or changedKey == "showSupplies" then
         requestRefresh()
@@ -1680,7 +1675,6 @@ ns.Registry.Register(FEATURE_ID, {
         expiredTailSeconds = DEFAULTS.expiredTailSeconds,
         maximumIcons = DEFAULTS.maximumIcons,
         attachToPanels = DEFAULTS.attachToPanels,
-        panelAlpha = DEFAULTS.panelAlpha,
         scale = DEFAULTS.scale,
         anchorOffsetX = DEFAULTS.anchorOffsetX,
         anchorOffsetY = DEFAULTS.anchorOffsetY,
@@ -1723,11 +1717,6 @@ ns.Registry.Register(FEATURE_ID, {
         },
         attachToPanels = {
             kind = ns.ConfigSchema.KIND.TOGGLE, label = "Attach to the damage and threat panels", order = 8,
-        },
-        panelAlpha = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Panel opacity", order = 9,
-            unit = ns.ConfigSchema.UNIT.FRACTION,
-            minimum = 0.1, maximum = 1.0, step = 0.05,
         },
         scale = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Scale", order = 10,

@@ -1380,6 +1380,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Consumable macros",
+    shortLabel = "Macros",
     description = "Keeps character macros that use the best food, water, bandage and healing item you carry. They change only out of combat. Put them on your bar with the action bar editor.",
     settingsPage = ns.SETTINGS_PAGE.CONSUMABLES,
     settingsOrder = 10,

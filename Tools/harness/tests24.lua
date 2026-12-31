@@ -1,7 +1,8 @@
 -- Phase 24 offline checks (Architecture/20261205-Phase24.md section 13.1).
 -- Sessions: "phase24", everything on; "phase24-noskills", the skills window off from login.
--- Check names follow the design's groups: W the window, T tabs and rows, A applying,
--- R reflecting, D Defaults, K colours, L the Options button, S mouse only, P position.
+-- Check names follow the design's groups: W the window, T rows, A applying, R reflecting,
+-- K colours, L the Options button, S mouse only, P position. The list, the pages and the resets that
+-- took the tabs' and Defaults' place in Phase 31 are in tests31.lua.
 
 local ns = HARNESS_NS
 local format = string.format
@@ -107,6 +108,11 @@ end
 
 -- V1 moved to tests25.lua when Phase 25 bumped the version.
 
+-- A page opens by its feature's name in the list.
+local function open(featureId)
+    HARNESS.click(view().entries[featureId].name)
+end
+
 local function openBag()
     ContainerFrameCombinedBags:Show()
     frames(2)
@@ -144,73 +150,6 @@ else
     check("W1 built once at enable, hidden", v.built == true and v.shown == false
         and _G.PersonalAddonSettings == window.frame and window.frame.shown == false)
 
-    local labels = {}
-    for index = 1, #v.tabOrder do
-        labels[index] = v.tabOrder[index].label
-    end
-    local expected = {}
-    for index = 1, #ns.SETTINGS_TAB_ORDER do
-        expected[index] = ns.SETTINGS_TAB_ORDER[index].label
-    end
-    check("T1 seven tabs in order", table.concat(labels, "|") == table.concat(expected, "|"), table.concat(labels, "|"))
-
-    local misplaced = {}
-    for _, featureId in ipairs(ns.Registry.PublicIds()) do
-        local page = ns.Registry.PlacementOf(featureId)
-        local known = false
-        for index = 1, #ns.SETTINGS_TAB_ORDER do
-            if ns.SETTINGS_TAB_ORDER[index].page == page then
-                known = true
-            end
-        end
-        local record = v.controls[featureId .. ".enabled"]
-        if not record or record.page ~= (known and page or PAGE.GENERAL) then
-            misplaced[#misplaced + 1] = featureId
-        end
-    end
-    check("T2 every public feature on its page", #misplaced == 0, table.concat(misplaced, ","))
-    check("T2 internal features absent", v.controls["settingsWindow.enabled"] == nil
-        and v.controls["recipeIndex.enabled"] == nil)
-
-    local general = v.tabs[PAGE.GENERAL]
-    check("T3 General starts with the preview toggle", general.rows[1].kind == "PreviewRow"
-        and general.rows[1].variable == "preview.showAll", general.rows[1].kind)
-
-    local headingWrong = {}
-    for page, tab in pairs(v.tabs) do
-        local switches, sections = 0, 0
-        for index = 1, #tab.rows do
-            local row = tab.rows[index]
-            if row.kind == "SectionHeader" then
-                sections = sections + 1
-            elseif row.variable and v.controls[row.variable] and v.controls[row.variable].target == "Switch" then
-                switches = switches + 1
-            end
-        end
-        local wanted = switches >= 2 and switches or 0
-        if sections ~= wanted then
-            headingWrong[#headingWrong + 1] = format("%s:%d/%d", page, sections, switches)
-        end
-    end
-    check("T4 section headers only on pages with two or more features", #headingWrong == 0, table.concat(headingWrong, ","))
-
-    local plates = v.tabs[PAGE.NAMEPLATES].rows
-    local groupBefore, switchUnindented, optionIndented = false, false, false
-    for index = 1, #plates do
-        local row = plates[index]
-        if row.label == "Can fight you, or you them" then
-            local previous = plates[index - 1]
-            groupBefore = previous ~= nil and previous.kind == "GroupHeader" and previous.label == "Player names"
-            optionIndented = row.indented
-        end
-        if row.variable == "nameplates.enabled" then
-            switchUnindented = not row.indented
-        end
-    end
-    check("T5 switch first and unindented, options indented, a group header before its group",
-        groupBefore and switchUnindented and optionIndented,
-        format("%s/%s/%s", tostring(groupBefore), tostring(switchUnindented), tostring(optionIndented)))
-
     local pixels, percents = false, false
     for _, record in pairs(v.controls) do
         if type(record.label) == "string" then
@@ -234,9 +173,9 @@ else
         #skipped == 2 and skipped[1]:find("zzWindowTest.note (", 1, true) == 1
         and skipped[2]:find("zzWindowTest.mode (3 choices", 1, true) == 1, table.concat(skipped, " | "))
 
-    check("T10 an unknown page goes to General, said once",
-        v.controls["zzWindowElsewhere.enabled"] ~= nil and v.controls["zzWindowElsewhere.enabled"].page == PAGE.GENERAL
-        and occurrences(bootChat, "names a settings page that does not exist") == 1)
+    check("T10 an unknown group goes to General, said once",
+        v.entries.zzWindowElsewhere ~= nil and v.entries.zzWindowElsewhere.group == PAGE.GENERAL
+        and occurrences(bootChat, "names a settings group that does not exist") == 1)
 
     -- P1, W2, W3: showing and hiding --------------------------------------------------------------
     slash("options")
@@ -253,7 +192,7 @@ else
     slash("options")
 
     -- A: applying ----------------------------------------------------------------------------------
-    HARNESS.click(window.tabButtons[PAGE.TRADE])
+    open("itemAdvice")
     local usedIn = control("itemAdvice.showUsedIn")
     local appliesBefore = counter("applies")
     HARNESS.click(usedIn.widget)
@@ -312,7 +251,7 @@ else
     HARNESS.frame()
 
     ns.Preview.SetEnabled(true)
-    HARNESS.click(window.tabButtons[PAGE.COMBAT])
+    open("threatPanel")
     local width = control("threatPanel.panelWidth")
     HARNESS.slide(width.widget, 160)
     HARNESS.frame()
@@ -327,7 +266,7 @@ else
     ns.WorkQueue.Start = function() return nil, "QueueFull" end
     appliesBefore = counter("applies")
     mark = #HARNESS.chat
-    HARNESS.click(window.tabButtons[PAGE.TRADE])
+    open("itemAdvice")
     HARNESS.click(control("itemAdvice.showUsedIn").widget)
     ns.WorkQueue.Start = realStart
     check("A7 a refused queue applies at once and says so once", counter("applies") == appliesBefore + 1
@@ -354,7 +293,7 @@ else
     ns.ConfigStore.Set = realSet
     check("R3 reflecting stores nothing", sets == 0, sets)
 
-    HARNESS.click(window.tabButtons[PAGE.GENERAL])
+    open("appearance")
     local preview = control("preview.showAll")
     HARNESS.click(preview.widget)
     check("R4 the toggle turns the preview on", ns.Preview.IsEnabled() == true and control("preview.showAll").value == true)
@@ -383,78 +322,10 @@ else
     slash("on settingsWindow")
     slash("options")
 
-    -- D: Defaults -----------------------------------------------------------------------------------
-    local trade = view().tabs[PAGE.TRADE]
-    HARNESS.click(window.tabButtons[PAGE.TRADE])
-    HARNESS.click(trade.defaults)
-    check("D1 the first click arms and relabels", view().armed == PAGE.TRADE
-        and trade.defaults.label.text == "Click again to reset", trade.defaults.label.text)
-    local agedWhenArmed = ns.ConfigStore.Get("itemAdvice", "priceMaxAgeDays")
-    local expectedCount = 0
-    for index = 1, #trade.rows do
-        local row = trade.rows[index]
-        local record = row.variable and view().controls[row.variable]
-        if record and (record.target == "Key" or record.target == "Switch") then
-            expectedCount = expectedCount + 1
-        end
-    end
-    local resetsBefore = counter("defaultsReset")
-    mark = #HARNESS.chat
-    HARNESS.click(trade.defaults)
-    HARNESS.frame()
-    check("D2 the first click resets nothing; a second resets the tab, and counts", agedWhenArmed == 9
-        and ns.ConfigStore.Get("itemAdvice", "priceMaxAgeDays") == 7
-        and counter("defaultsReset") == resetsBefore + 1
-        and chatSince(mark):find(format("%d setting(s) on the Auction & professions tab", expectedCount), 1, true) ~= nil,
-        chatSince(mark))
-
-    HARNESS.click(trade.defaults)
-    HARNESS.now = HARNESS.now + 5
-    resetsBefore = counter("defaultsReset")
-    HARNESS.click(trade.defaults)
-    check("D3 a click after the deadline arms again", view().armed == PAGE.TRADE and counter("defaultsReset") == resetsBefore)
-    HARNESS.click(window.tabButtons[PAGE.COMBAT])
-    check("D4 switching tabs disarms", view().armed == nil)
-    HARNESS.click(window.tabButtons[PAGE.TRADE])
-    HARNESS.click(trade.defaults)
-    HARNESS.advance(5)
-    check("D5 the deadline passing relabels without a click", view().armed == nil
-        and trade.defaults.label.text == "Defaults", trade.defaults.label.text)
-
-    HARNESS.click(window.tabButtons[PAGE.GENERAL])
-    HARNESS.click(control("preview.showAll").widget)
-    local generalTab = view().tabs[PAGE.GENERAL]
-    HARNESS.click(generalTab.defaults)
-    HARNESS.click(generalTab.defaults)
-    HARNESS.frame()
-    ns.ConfigStore.Set("zzWindowTest", "note", "y")
-    slash("off zzWindowTest")
-    local quests = view().tabs[PAGE.QUESTS]
-    HARNESS.click(window.tabButtons[PAGE.QUESTS])
-    local questsCount = 0
-    for index = 1, #quests.rows do
-        local row = quests.rows[index]
-        local record = row.variable and view().controls[row.variable]
-        if record and (record.target == "Key" or record.target == "Switch") then
-            questsCount = questsCount + 1
-        end
-    end
-    mark = #HARNESS.chat
-    HARNESS.click(quests.defaults)
-    HARNESS.click(quests.defaults)
-    HARNESS.frame()
-    check("D6 the preview and skipped keys are untouched", ns.Preview.IsEnabled() == true
-        and ns.ConfigStore.Get("zzWindowTest", "note") == "y")
-    check("D7 a switch reset reaches SetEnabled, and the count is every key and switch",
-        ns.Registry.State("zzWindowTest") == ns.FEATURE_STATE.ENABLED
-        and chatSince(mark):find(format("%d setting(s) on the Quests tab", questsCount), 1, true) ~= nil,
-        chatSince(mark))
-    ns.Preview.SetEnabled(false)
-
     -- K: colours -------------------------------------------------------------------------------------
-    HARNESS.click(window.tabButtons[PAGE.NAMEPLATES])
+    open("nameplates")
     local colourVariables = {}
-    for _, row in ipairs(view().tabs[PAGE.NAMEPLATES].rows) do
+    for _, row in ipairs(view().pages.nameplates.rows) do
         local record = row.variable and view().controls[row.variable]
         if record and record.kind == "ColourRow" then
             colourVariables[#colourVariables + 1] = row.variable
@@ -491,25 +362,25 @@ else
     check("K6 /pa set moves an open editor", view().editor.hex.text == "102030"
         and view().editor.red.slider.value == 16, view().editor.hex.text)
 
-    local platesTab = view().tabs[PAGE.NAMEPLATES]
-    local openHeight = platesTab.height
+    local plates = view().pages.nameplates
+    local openHeight = plates.height
     local nextRow
-    for index, row in ipairs(platesTab.rows) do
+    for index, row in ipairs(plates.rows) do
         if row.variable == second then
-            nextRow = platesTab.rows[index + 1]
+            nextRow = plates.rows[index + 1]
         end
     end
     local openY = nextRow and nextRow.frame.points[1][5]
     HARNESS.click(control(second).widget)
-    local closedHeight = view().tabs[PAGE.NAMEPLATES].height
+    local closedHeight = view().pages.nameplates.height
     local closedY = nextRow and nextRow.frame.points[1][5]
     check("K7 the editor moves the next row down and lengthens the child; closing restores both",
         view().editor.variable == nil and openHeight > closedHeight and openY ~= nil
         and closedY - openY == openHeight - closedHeight,
         format("%s/%s %s/%s", tostring(openHeight), tostring(closedHeight), tostring(openY), tostring(closedY)))
     HARNESS.click(control(second).widget)
-    HARNESS.click(window.tabButtons[PAGE.COMBAT])
-    check("K7 a tab switch closes the editor", view().editor.variable == nil)
+    open("threatPanel")
+    check("K7 another page closes the editor", view().editor.variable == nil)
     slash("set " .. featureId .. " " .. key .. " " .. stored)
 
     -- P: position -------------------------------------------------------------------------------------
@@ -528,17 +399,17 @@ else
     HARNESS.withholdCenter = false
     check("P5 a withheld centre keeps the stored position", view().x == 120 and view().y == -34
         and counter("positionUnread") == unreadBefore + 1)
-    HARNESS.click(window.tabButtons[PAGE.COMBAT])
-    check("P6 a tab click stores lastTab", ns.ConfigStore.Get("settingsWindow", "lastTab") == PAGE.COMBAT)
+    open("damageBreakdown")
+    check("P6 opening a page stores lastPage", ns.ConfigStore.Get("settingsWindow", "lastPage") == "damageBreakdown")
     slash("options")
     slash("options reset")
-    check("P4 /pa options reset stores 0, 0 and General", ns.ConfigStore.Get("settingsWindow", "windowX") == 0
+    check("P4 /pa options reset stores 0, 0 and Appearance", ns.ConfigStore.Get("settingsWindow", "windowX") == 0
         and ns.ConfigStore.Get("settingsWindow", "windowY") == 0
-        and ns.ConfigStore.Get("settingsWindow", "lastTab") == PAGE.GENERAL)
+        and ns.ConfigStore.Get("settingsWindow", "lastPage") == "appearance")
     slash("options")
     local centred = window.frame.points[1]
     check("P4 and a hidden window comes back there on show", centred[4] == 0 and centred[5] == 0
-        and view().tab == PAGE.GENERAL)
+        and view().page == "appearance")
     slash("options")
 
     -- L: the Options button --------------------------------------------------------------------------
@@ -585,7 +456,7 @@ else
     check("L8 and true shows it again", view().launcherShown == true)
 
     -- A9, L9, L10, W4, W5: off and on ---------------------------------------------------------------
-    HARNESS.click(window.tabButtons[PAGE.TRADE])
+    open("itemAdvice")
     appliesBefore = counter("applies")
     HARNESS.click(control("itemAdvice.showUsedIn").widget)
     local frameCount = #HARNESS.frames

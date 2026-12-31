@@ -371,6 +371,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Item advice on tooltips",
+    shortLabel = "Item advice",
     description = "On an item's tooltip: KEEP, VENDOR or AUCTION, the auction price from the last scan, and which of your characters' professions use it. Each character opens each profession window once to fill in its recipes.",
     settingsPage = ns.SETTINGS_PAGE.TRADE,
     settingsOrder = 20,

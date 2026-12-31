@@ -1612,7 +1612,7 @@ local function commandHelp()
     ns.Log.Info("/pa plates              nameplate tracking, ledger, capability state, player name colours and the draw distance")
     ns.Log.Info("/pa dps                 refresh the damage breakdown panel and report it")
     ns.Log.Info("/pa options [status|reset]  the settings window: open or close it, report it, or centre it")
-    ns.Log.Info("/pa preview [on|off|threat|dps]  show every window with sample contents while you adjust")
+    ns.Log.Info("/pa preview [on|off|threat|dps|flight]  show every window with sample contents while you adjust")
     ns.Log.Info("/pa threat              the threat panel's rows, timer and counters")
     ns.Log.Info("/pa role [tank|dps|auto] the role the threat colours are for; with a word, set it")
     ns.Log.Info("/pa upkeep [test]       what Upkeep shows and how it read it; test posts a low-supply toast")
@@ -1660,8 +1660,10 @@ local function reportPreview(subcommand)
         ns.Preview.Focus(ns.PREVIEW_PANEL.THREAT_PANEL)
     elseif wanted == "dps" then
         ns.Preview.Focus(ns.PREVIEW_PANEL.DAMAGE_BREAKDOWN)
+    elseif wanted == "flight" then
+        ns.Preview.Focus(ns.PREVIEW_PANEL.FLIGHT_COUNTDOWN)
     elseif wanted ~= "" then
-        ns.Log.Warn("/pa preview [on | off | threat | dps]")
+        ns.Log.Warn("/pa preview [on | off | threat | dps | flight]")
         return
     end
 

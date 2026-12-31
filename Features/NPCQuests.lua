@@ -457,6 +457,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Available quests on NPC tooltips",
+    shortLabel = "Quests on tooltips",
     description = "Which quests an NPC has for you, on its mouseover tooltip. Needs the QuestieDB addon enabled.",
     settingsPage = ns.SETTINGS_PAGE.QUESTS,
     settingsOrder = 10,

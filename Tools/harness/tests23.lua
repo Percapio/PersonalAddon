@@ -1003,10 +1003,10 @@ if MAIN then
     check("B5 showScanBox off hides the box", Scan.Inspect().boxShown == false)
     setNow("auctionScan", "showScanBox", true)
     check("B5 and on shows it", Scan.Inspect().boxShown == true)
-    setNow("equippedSkills", "panelAlpha", 0.5)
-    HARNESS.advance(1.2)
-    check("B6 the box follows the skills window's opacity", Scan.Inspect().boxAlpha == 0.5, Scan.Inspect().boxAlpha)
-    setNow("equippedSkills", "panelAlpha", 0.8)
+    setNow("appearance", "backgroundOpacity", 0.5)
+    check("B6 the box has every window's opacity", Scan.Inspect().boxFrame.background.alpha == 0.5,
+        Scan.Inspect().boxFrame.background.alpha)
+    setNow("appearance", "backgroundOpacity", 0.9)
 
     -- HB: the wording.
     local holder = CreateFrame("Frame")

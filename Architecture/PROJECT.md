@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-26 (3).
+Revised 2026-12-30.
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -164,6 +164,9 @@ README rules 1–11 give the detail.
 - Forever's flight maps open `TaxiFrame`: all three are of the client's taxi system (`UiMap`, `System` 1; the client
   said so of Kalimdor's, 2026-12-26). The newer flight map, `Blizzard_FlightMap`, loads and never opens, so its code is
   no evidence (Phase 30 §3.1).
+- The world map's `isUndiscovered` (`C_TaxiMap.GetTaxiNodesForMap`) is `false` for every flight point, both factions' and
+  the retired ones' included, so it says nothing (the user's run, 2026-12-27). On the flight map a point that is not
+  discovered is of the kind `DISTANT` (`TaxiNodeGetType`; Patch 07 §2.2, §3.4).
 - QuestieDB's data is third-party and attacker-reachable: `LibQuestieDB.RegisterCorrection`,
   `RegisterRuntimeCorrection` and `GetRegistrar` are public (`QuestieDB/src/api.lua`).
 - Every QuestieDB table read returns a fresh copy (`QuestieDB/src/read/shared.lua`, "Value ownership"):
@@ -175,6 +178,14 @@ README rules 1–11 give the detail.
   or a hand-picked `Enum.byExpansion` entry (Patch 02 §4.3).
 - QuestieDB marks neutral creatures, wildlife among them, as friendly to `AH`: they can be fought and looted. Its area
   ids 9999 to 10999 are its own numbers, for wings and continents: never hand one to the client (Phase 29 §3.5).
+- A line of one UI unit is not one pixel: on the user's screen a unit is 1.2 pixels, and of five such lines side by side
+  one comes out two thick. A frame that ignores its parents' scale, at 768 over the screen's height in pixels, has one
+  unit to a pixel (the user's screenshot, 2026-12-30; premise `SCREEN-PIXEL-UNIT`, defined in Phase 31 §11; Phase 31
+  §3.2). Where a window's edge stands on exactly half a pixel such lines still come out uneven: the client rounds each
+  side of a texture by itself, and `SetRoundLayoutToNearestPixel` does not mend it. Moved by 0.0275 of a pixel they were
+  even at every tenth of a pixel (the user's screenshots, 2026-12-30; Phase 31 §5.2).
+- `ConfigStore` writes every default into the saved file at first load (`mergeDefaults`, `Core/ConfigStore.lua`), so a
+  changed default never reaches an existing install. Give the setting a new key (Phase 31 §3.4).
 - A probe or diagnostic writes to a SavedVariable that is read off disk after `/reload` or logout. Output
   that exists only in chat is not evidence.
 - Taint follows the write, and shared frames keep it.
@@ -251,3 +262,7 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S18 | Declined | A landing alert | Phase 30, D9 (user, 2026-12-26) |
 | S19 | Decision | A route's time is the average of its last ten complete flights. A route is the flight as picked, not its legs | Patch 07, D4 (user, 2026-12-26) |
 | S20 | Decision | The legs on which a flight mount is faster are the user's choice of sources: the user's recorded flights, and other players' published times. A review must not drop one because the client's tables do not show it; a flight that contradicts one is evidence, and goes to the user | Patch 07, D2 and App. A.3 (user, 2026-12-26) |
+| S21 | Decision | The angle the flight camera keeps need not be exact: a speed of 1 is taken to be `cameraYawMoveSpeed`, measured to a sixth. A review must not ask for a closer measurement. Controls turned round after a landing, or a view that turns away from the mount's turns, are defects | Patch 07, D16 (user, 2026-12-27) |
+| S22 | Decision | The windows' border is five one-pixel lines in the user's colours, outside in: 39260A, 6E5029, 997A52, 503C22, 362208; their background is the bags' own, 1F1E21. A review must not "correct" them to other art. A break of `BAG-BACKGROUND-COLOUR`, `BAG-BORDER-LAYOUT` or `BAG-BORDER-ART` is a reason to ask the user | Phase 31, D2, D3 (user, 2026-12-30) |
+| S23 | Decision | One background opacity for every window, and none per window | Phase 31, D9 (user, 2026-12-30) |
+| S24 | Decision | Only "Reset everything" turns features on or off. A page's reset leaves its feature's switch alone | Phase 31, D13 (user, 2026-12-30) |

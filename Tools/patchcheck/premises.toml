@@ -444,7 +444,7 @@ check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex 
 id = "GUILD-LABEL-FONT-TEMPLATE"
 statement = "The font the nameplate guild label inherits is still defined"
 source = "Phase 18 section 2"
-consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list and the flight countdown have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1 and Phase 30 section 6.1 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FlightCountdown.lua)"
+consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list, the flight countdown and the settings window's list and pages have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1, Phase 30 section 6.1 and Phase 31 section 7.2 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FlightCountdown.lua, Features/SettingsWindow.lua)"
 check = { kind = "Defined", name = "GameFontHighlightSmall" }
 
 [[premise]]
@@ -1581,7 +1581,7 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SystemDoc
 id = "COUNTDOWN-TIME-FONT"
 statement = "The font the countdown's time inherits is still defined"
 source = "Phase 30 section 6.1"
-consequence = "The countdown has no font, so its first text raises. Re-read section 6.1 (Features/FlightCountdown.lua)"
+consequence = "The countdown and the settings window's page titles have no font, so their first text raises. Re-read section 6.1, and Phase 31 section 7.4 (Features/FlightCountdown.lua, Features/SettingsWindow.lua)"
 check = { kind = "Defined", name = "GameFontHighlightLarge" }
 
 [[premise]]
@@ -1625,3 +1625,40 @@ statement = "The flight map hides a point of the kind DISTANT until a route pass
 source = "Patch 07 section 3.4"
 consequence = "The countdown names stops the character has not discovered, or no route passes over one any more. Re-read sections 3.4 and 5.1 (Core/Flight.lua)"
 check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Shared/TaxiFrame.lua", regex = 'if \( type == "DISTANT" \) then\s*\n\s*button:Hide\(\);[\s\S]*?local dstType = TaxiNodeGetType\(dstSlot\);\s*\n\s*if \( dstType == "DISTANT" \) then\s*\n[^\n]*\n\s*taxiButton:Show\(\);', expect = "Present" }
+
+# Phase 31: the bags' look (Architecture/20261230-Phase31.md section 11) -------------------------------
+
+[[premise]]
+id = "SCREEN-PIXEL-UNIT"
+statement = "A UI unit is a pixel at a scale of 768 over the screen's height in pixels"
+source = "Phase 31 section 3.2"
+consequence = "Our windows' borders are no longer one pixel thick. Re-read section 3.2, and run section 2.2's test 3 again (Core/PanelChrome.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/PixelUtil.lua", regex = 'function PixelUtil\.GetPixelToUIUnitFactor\(\)\s*\n\s*local physicalWidth, physicalHeight = GetPhysicalScreenSize\(\);\s*\n\s*return 768\.0 / physicalHeight;', expect = "Present" }
+
+[[premise]]
+id = "BAG-BACKGROUND-COLOUR"
+statement = "The bags' background is PANEL_BACKGROUND_COLOR"
+source = "Phase 31 section 3.1"
+consequence = "The game may draw its bags another way, and our windows have the look of before. /dump PANEL_BACKGROUND_COLOR:GetRGBA(), measure a screenshot, and ask the user (Core/Constants.lua, LOOK_COLOURS and BORDER_LINES; PROJECT.md S22)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua", regex = 'function ContainerFrameMixin:GetBackgroundColor\(\)[\s\S]{0,300}?return PANEL_BACKGROUND_COLOR;', expect = "Present" }
+
+[[premise]]
+id = "BAG-BORDER-LAYOUT"
+statement = "The combined bag wears the border layout HeldBagLayout"
+source = "Phase 31 section 3.1"
+consequence = "The game may draw its bags another way, and our windows have the look of before. Measure a screenshot of the bags' edge, and ask the user (Core/Constants.lua, BORDER_LINES; PROJECT.md S22)"
+check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml", regex = '<Frame name="ContainerFrameCombinedBags" inherits="PortraitFrameFlatTemplate"[\s\S]{0,600}?<KeyValue key="layoutType" value="HeldBagLayout" type="string"/>', expect = "Present" }
+
+[[premise]]
+id = "BAG-BORDER-ART"
+statement = "The edges of the layout HeldBagLayout are the UI-Frame-Metal art"
+source = "Phase 31 section 3.1"
+consequence = "The game may draw its bags another way, and our windows have the look of before. Measure a screenshot of the bags' edge, and ask the user (Core/Constants.lua, BORDER_LINES; PROJECT.md S22)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/Mainline/NineSliceLayouts.lua", regex = 'HeldBagLayout =\s*\n\s*\{[\s\S]{0,900}?LeftEdge = \{ layer = "OVERLAY", atlas = "!UI-Frame-Metal-EdgeLeft"', expect = "Present" }
+
+[[premise]]
+id = "BORDER-SHARES-LEVEL"
+statement = "Blizzard's inset draws its border in a child at its parent's level"
+source = "Phase 31 section 3.3"
+consequence = "Our borders may be drawn a level above their windows, which covers nothing but a sliver of an icon in the breakdown at 50%. Re-read section 3.3 (Core/PanelChrome.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml", regex = '<Frame name="InsetFrameTemplate" useParentLevel="true" virtual="true">[\s\S]{0,700}?<Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate"/>', expect = "Present" }

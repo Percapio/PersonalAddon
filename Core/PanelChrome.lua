@@ -4,6 +4,10 @@
 -- window has to look like the breakdown panel, and two copies of the border chain
 -- would drift apart the first time either changed.
 --
+-- Since Phase 31 every window has two borders, and shows one: the bags' seven lines, or the
+-- grey one of before (Architecture/20261230-Phase31.md section 5). The colours are Core/Look.lua's,
+-- and one opacity serves every window's background. Features/Appearance.lua sets both.
+--
 -- Every panel built here is parented to UIParent, or to another frame of ours (Patch
 -- 03 section 6.2: the role box under the skills panel), never to a Blizzard frame.
 -- SmartNavigation post-hooks CreateFrame and rebuilds a panel's navigation state,
@@ -16,7 +20,15 @@ local ADDON_NAME, ns = ...
 local PanelChrome = {}
 ns.PanelChrome = PanelChrome
 
-local format, pcall = string.format, pcall
+local format, pcall, tostring = string.format, pcall, tostring
+
+-- Every window built, for a change of look, opacity or screen. A window is never freed, so this is as long as the
+-- addon has windows.
+local windows = {}
+local opacity = ns.PLAIN_OPACITY
+-- The scale at which a unit of a frame that ignores its parents' is one pixel; nil until the screen's height reads.
+local pixelScale = nil
+local PLAIN_BORDER_ALPHA = 0.7
 
 -- Last resort: four thin edge textures we draw ourselves. Not an in-game border,
 -- but it always works, and a visible edge beats none.
@@ -35,10 +47,22 @@ local function buildManualBorder(panel)
         return texture
     end
 
-    panel.borderTop = edge("TOPLEFT", "TOPRIGHT", nil, 1)
-    panel.borderBottom = edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
-    panel.borderLeft = edge("TOPLEFT", "BOTTOMLEFT", 1, nil)
-    panel.borderRight = edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil)
+    return {
+        edge("TOPLEFT", "TOPRIGHT", nil, 1),
+        edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1),
+        edge("TOPLEFT", "BOTTOMLEFT", 1, nil),
+        edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil),
+    }
+end
+
+local function setShown(regions, shown)
+    for index = 1, #regions do
+        if shown then
+            regions[index]:Show()
+        else
+            regions[index]:Hide()
+        end
+    end
 end
 
 -- Phase 4's first revision guarded this with `if panel.SetBackdrop then`, which on
@@ -67,6 +91,7 @@ local function createPanelFrame(frameName, parent)
     return CreateFrame("Frame", frameName, parent), nil
 end
 
+-- The border of before. Answers its kind, for /pa, and a function that shows or hides it.
 local function applyBorder(panel, ownerKey, ownerLabel)
     if panel.SetBackdrop then
         local ok = pcall(panel.SetBackdrop, panel, {
@@ -75,10 +100,11 @@ local function applyBorder(panel, ownerKey, ownerLabel)
             insets = { left = 3, right = 3, top = 3, bottom = 3 },
         })
         if ok then
-            if panel.SetBackdropBorderColor then
-                pcall(panel.SetBackdropBorderColor, panel, 1, 1, 1, 0.7)
+            return "backdrop", function(shown)
+                if panel.SetBackdropBorderColor then
+                    pcall(panel.SetBackdropBorderColor, panel, 1, 1, 1, shown and PLAIN_BORDER_ALPHA or 0)
+                end
             end
-            return "backdrop"
         end
     end
 
@@ -92,17 +118,111 @@ local function applyBorder(panel, ownerKey, ownerLabel)
             local anchored = pcall(child.SetAllPoints, child, panel)
             if anchored then
                 panel.borderFrame = child
-                return BORDER_TEMPLATES[index]
+                return BORDER_TEMPLATES[index], function(shown) setShown({ child }, shown) end
             end
             pcall(child.Hide, child)
         end
     end
 
-    buildManualBorder(panel)
+    local edges = buildManualBorder(panel)
     ns.Log.Once(ownerKey .. ":manualborder", format(
         "no in-game border template was available on this client; %s draws a plain edge instead",
         ownerLabel))
-    return "manual"
+    return "manual", function(shown) setShown(edges, shown) end
+end
+
+-- The bags' border (Phase 31 section 5.2) -------------------------------------------
+
+-- 768 over the screen's height in pixels, the client's own conversion (premise SCREEN-PIXEL-UNIT). Nil when the height
+-- does not read, or is no height: a minimised client may answer 0, and 768 / 0 is no scale (Phase 31 audit finding 1).
+local function readPixelScale()
+    local kind, height = ns.ClientRead.CallNth(_G.GetPhysicalScreenSize, 2, "number")
+    if kind == ns.ClientRead.PLAIN and height > 0 and height < math.huge then
+        return 768 / height
+    end
+    return nil
+end
+
+-- A border that is not one pixel to a line. Nothing else is wrong with the window, so it is counted, and said once.
+local function noteUneven(reason)
+    ns.Diagnostics.Bump(ns.Diagnostics.CountersFor("appearance"), "linesUneven")
+    ns.Log.Once("chrome:uneven", "the window borders may look uneven: " .. reason)
+end
+
+local function ignoreScales(lines, scale)
+    lines:SetIgnoreParentScale(true)
+    lines:SetScale(scale)
+end
+
+-- Gives a border's lines a pixel to a unit. Both calls or neither: with one of them the lines would have a third size.
+-- Guarded, because a border is decoration, and one that raises must not take down the feature whose window it edges.
+local function fitToPixel(lines)
+    if not pixelScale then
+        noteUneven("this client does not say how high the screen is")
+        return false
+    end
+    if pcall(ignoreScales, lines, pixelScale) then
+        lines.fitted = true
+        return true
+    end
+    -- The first call may have gone through before the second raised. A border that fitted before keeps that fit.
+    if not lines.fitted then
+        pcall(lines.SetIgnoreParentScale, lines, false)
+    end
+    noteUneven("this client cannot fit them to the screen's pixels")
+    return false
+end
+
+-- One side of a line runs from its first corner to its second; x and y are the way in from each corner.
+local CORNERS = {
+    { point = "TOPLEFT", x = 1, y = -1 },
+    { point = "TOPRIGHT", x = -1, y = -1 },
+    { point = "BOTTOMRIGHT", x = -1, y = 1 },
+    { point = "BOTTOMLEFT", x = 1, y = 1 },
+}
+
+-- One line, all four sides, `depth` in from the frame's edge. Each side reaches in as far as the innermost line does and
+-- lies under the ones inside it, so of each only its outer pixel is seen, and where the client rounds a line's side the
+-- wrong way the next one shows there and not the scene (the user's test 2).
+local function drawLine(lines, depth, red, green, blue)
+    local thickness = #ns.BORDER_LINES - depth
+    for side = 1, #CORNERS do
+        local band = lines:CreateTexture(nil, "BORDER", nil, depth)
+        band:SetColorTexture(red, green, blue, 1)
+        -- The two corners decide the length; the other of the two is the thickness.
+        band:SetWidth(thickness)
+        band:SetHeight(thickness)
+        for step = 0, 1 do
+            local corner = CORNERS[(side + step - 1) % #CORNERS + 1]
+            band:SetPoint(corner.point, lines, corner.point, corner.x * depth, corner.y * depth)
+        end
+    end
+end
+
+-- Seven lines around a window, three of them outside its edge, on a frame of their own that ignores every scale but the
+-- screen's and shares the window's level: over the window's background and under what the window shows (premise
+-- BORDER-SHARES-LEVEL; the user's test 2). It has no script and takes no mouse.
+local function buildLines(panel)
+    local lines = CreateFrame("Frame", nil, panel)
+    lines:EnableMouse(false)
+    local outside, shift = ns.BORDER_LINES_OUTSIDE, ns.BORDER_SHIFT
+    lines:SetPoint("TOPLEFT", panel, "TOPLEFT", shift - outside, shift + outside)
+    lines:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", shift + outside, shift - outside)
+    -- Without it the lines are drawn a level higher, which covers nothing.
+    pcall(lines.SetUsingParentLevel, lines, true)
+    pixelScale = pixelScale or readPixelScale()
+    fitToPixel(lines)
+    for index = 1, #ns.BORDER_LINES do
+        drawLine(lines, index - 1, ns.ConfigSchema.HexToRgb(ns.BORDER_LINES[index]))
+    end
+    return lines
+end
+
+-- Shows the border of the look in use and hides the other.
+local function wearLook(chrome)
+    local bagLook = ns.Look.Current() == ns.LOOK.BAG
+    setShown({ chrome.lines }, bagLook)
+    chrome.showPlainBorder(not bagLook)
 end
 
 -- Builds a panel frame styled as the damage breakdown panel is. The frame comes
@@ -111,14 +231,16 @@ end
 -- spec.frameName   global name, or nil
 -- spec.width       width in pixels
 -- spec.height      initial height in pixels
--- spec.alpha       background opacity, 0 to 1
 -- spec.strata      frame strata, or nil to inherit UIParent's
 -- spec.ownerKey    prefix for this panel's once-only notices
 -- spec.ownerLabel  how a notice names the panel, e.g. "the breakdown panel"
 -- spec.parent      one of OUR frames, or nil for UIParent (Patch 03 section 6.2).
 --                  Never a Blizzard frame: README rule 6
 --
--- Returns { frame, background, borderStyle }.
+-- Its opacity is every window's, and no spec's (Phase 31 decision D9).
+--
+-- Returns { name, frame, background, lines, borderStyle, baseStrata }. name is the frame's, or the
+-- ownerKey where it has none.
 function PanelChrome.Build(spec)
     local panel, frameTemplate = createPanelFrame(spec.frameName, spec.parent or _G.UIParent)
     panel:SetWidth(spec.width)
@@ -150,14 +272,10 @@ function PanelChrome.Build(spec)
 
     local background = panel:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(panel)
-    if background.SetColorTexture then
-        background:SetColorTexture(0, 0, 0, 1)
-    else
-        background:SetTexture(0, 0, 0, 1)
-    end
+    ns.Look.Fill(background, "Interior")
     panel.background = background
 
-    local borderStyle = applyBorder(panel, spec.ownerKey, spec.ownerLabel)
+    local borderStyle, showPlainBorder = applyBorder(panel, spec.ownerKey, spec.ownerLabel)
     if frameTemplate then
         borderStyle = borderStyle .. " via " .. frameTemplate
     end
@@ -166,15 +284,63 @@ function PanelChrome.Build(spec)
     -- faded the rows, icons and border with it, so a readable panel and a subtle one
     -- were the same slider and could not both be had.
     panel:SetAlpha(1)
-    background:SetAlpha(spec.alpha)
+    background:SetAlpha(opacity)
     panel:Hide()
 
-    return {
+    local chrome = {
+        name = spec.frameName or spec.ownerKey,
         frame = panel,
         background = background,
+        lines = buildLines(panel),
+        showPlainBorder = showPlainBorder,
         borderStyle = borderStyle,
         baseStrata = baseStrata,
     }
+    windows[#windows + 1] = chrome
+    wearLook(chrome)
+    return chrome
+end
+
+-- The look, for every window built and to be built. Both borders exist since Build, so no frame is made here.
+function PanelChrome.UseLook(look)
+    ns.Look.Use(look)
+    for index = 1, #windows do
+        wearLook(windows[index])
+    end
+end
+
+-- The opacity of every window's background, built and to be built. Frames, borders and text stay solid.
+function PanelChrome.SetOpacity(fraction)
+    opacity = fraction
+    for index = 1, #windows do
+        windows[index].background:SetAlpha(fraction)
+    end
+end
+
+-- Fits every border to the screen as it is now. When the screen's height does not read, each keeps the scale it has.
+function PanelChrome.FitToScreen()
+    local scale = readPixelScale()
+    if not scale then
+        noteUneven("this client does not say how high the screen is")
+        return
+    end
+    pixelScale = scale
+    for index = 1, #windows do
+        fitToPixel(windows[index].lines)
+    end
+end
+
+-- What /pa dps and /pa skills call a window's border.
+function PanelChrome.BorderStyle(chrome)
+    if not chrome then
+        return "none"
+    end
+    return ns.Look.Current() == ns.LOOK.BAG and "bag lines" or tostring(chrome.borderStyle)
+end
+
+-- For /pa options status and the harness.
+function PanelChrome.Inspect()
+    return { windows = windows, look = ns.Look.Current(), opacity = opacity, pixelScale = pixelScale }
 end
 
 -- Raising a panel over Blizzard's Options window, and putting it back (Phase 13
@@ -202,12 +368,6 @@ function PanelChrome.Restore(frame, baseStrata)
         baseStrata = "MEDIUM"
     end
     return (pcall(frame.SetFrameStrata, frame, baseStrata))
-end
-
-function PanelChrome.SetAlpha(chrome, alpha)
-    if chrome and chrome.background then
-        chrome.background:SetAlpha(alpha)
-    end
 end
 
 -- Scales a panel and anchors it (Phase 12 section 4). A frame's anchor offsets are

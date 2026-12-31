@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.20.1-patch07"
+ns.VERSION = "1.21.0-phase31"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -125,9 +125,10 @@ ns.THREAT_ROW_CAPACITY = 16
 
 -- Phase 12 (Architecture/20261006-Phase12.md) ---------------------------------
 
--- The pages of the settings menu, in the order they appear under PersonalAddon
--- (section 3.1). General is the parent page itself. A feature names its page in
--- its registration; one that names none goes on the parent page.
+-- The groups of the settings window's list. A feature names its group in its
+-- registration, as settingsPage: they were the pages of the Options menu, and the
+-- window's tabs, before Phase 31 gave each feature a page. One that names none is
+-- under General.
 ns.SETTINGS_PAGE = {
     GENERAL = "General",
     COMBAT = "Combat",
@@ -137,6 +138,8 @@ ns.SETTINGS_PAGE = {
     QUESTS = "Quests",
     -- Phase 23 section 8.2: auction prices, the recipe index and item advice.
     TRADE = "Trade",
+    -- Phase 31 section 7.3: the countdown and the camera.
+    FLIGHTS = "Flights",
 }
 -- After every declared settingsOrder, so an unplaced feature sorts last, in
 -- registration order.
@@ -511,8 +514,9 @@ ns.UPKEEP_CELL_HEIGHT = 38
 ns.UPKEEP_CELL_SPACING = 2
 -- The threat panel's padding, so the two read as one family (decision D7).
 ns.UPKEEP_PADDING = 6
--- Between Upkeep and the panel it attaches to (section 6.2).
-ns.UPKEEP_ATTACH_GAP = 4
+-- Between Upkeep and the panel it attaches to (section 6.2): room for both borders since
+-- Phase 31 (section 5.5).
+ns.UPKEEP_ATTACH_GAP = 8
 -- Both combat panels default to this anchorOffsetY on PlayerFrame's corner, so
 -- detaching moves nothing in the default layout.
 ns.UPKEEP_DETACHED_BASE_Y = 8
@@ -607,9 +611,10 @@ ns.ITEM_ADVICE_COLOUR = {
 
 -- Phase 24: a settings window of our own (Architecture/20261205-Phase24.md section 7.1) -------
 
--- The tabs, in the order the Options pages had, from ns.SETTINGS_PAGE.
-ns.SETTINGS_TAB_ORDER = {
+-- The list's groups, top to bottom, from ns.SETTINGS_PAGE (Phase 31 section 7.3).
+ns.SETTINGS_GROUP_ORDER = {
     { page = ns.SETTINGS_PAGE.GENERAL, label = "General" },
+    { page = ns.SETTINGS_PAGE.FLIGHTS, label = "Flights" },
     { page = ns.SETTINGS_PAGE.COMBAT, label = "Combat" },
     { page = ns.SETTINGS_PAGE.NAMEPLATES, label = "Nameplates" },
     { page = ns.SETTINGS_PAGE.BAGS_AND_LOOT, label = "Bags & loot" },
@@ -617,11 +622,20 @@ ns.SETTINGS_TAB_ORDER = {
     { page = ns.SETTINGS_PAGE.QUESTS, label = "Quests" },
     { page = ns.SETTINGS_PAGE.TRADE, label = "Auction & professions" },
 }
-ns.SETTINGS_WINDOW_WIDTH = 560
-ns.SETTINGS_WINDOW_HEIGHT = 520
+-- The height is the least: the window is as tall as its list needs (Phase 31 section 7.2).
+ns.SETTINGS_WINDOW_WIDTH = 720
+ns.SETTINGS_WINDOW_HEIGHT = 600
+ns.SETTINGS_LIST_WIDTH = 168
+ns.SETTINGS_LIST_ROW_HEIGHT = 16
+ns.SETTINGS_LIST_GROUP_GAP = 3
+ns.SETTINGS_FOOTER_HEIGHT = 36
+-- The mark beside a changed setting.
+ns.SETTINGS_RESET_WIDTH = 36
 ns.SETTINGS_WINDOW_STRATA = "HIGH"
 ns.SETTINGS_ROW_HEIGHT = 22
 ns.SETTINGS_DESCRIPTION_HEIGHT = 14
+-- The most lines a description has (Phase 31 decision D20).
+ns.SETTINGS_DESCRIPTION_LINES = 6
 ns.SETTINGS_INDENT = 18
 ns.SETTINGS_SCROLL_STEP = 40
 ns.SETTINGS_DEFAULTS_CONFIRM_SECONDS = 4
@@ -629,7 +643,7 @@ ns.SETTINGS_DEFAULTS_CONFIRM_SECONDS = 4
 -- The Options button at the top of the bag-side group (section 5). The origin is the skills
 -- panel's default place: its top right at the bag's top left, 4 pixels left.
 ns.LAUNCHER_HEIGHT = 18
-ns.LAUNCHER_GAP = 2
+ns.LAUNCHER_GAP = 8
 ns.LAUNCHER_WIDTH = 96
 ns.LAUNCHER_ORIGIN_X = -4
 ns.LAUNCHER_ORIGIN_Y = 0
@@ -691,11 +705,10 @@ ns.QUEST_LIST_TIME_WARNING_SECONDS = 60
 -- The hover poll's rhythm (section 6.5).
 ns.QUEST_LIST_HOVER_SECONDS = 0.1
 -- The hover's own tooltip: never GameTooltip (D17). Its height is replaced by its text's at
--- each show; its opacity is on PanelChrome's black.
+-- each show.
 ns.QUEST_LIST_TOOLTIP_WIDTH = 280
 ns.QUEST_LIST_TOOLTIP_STRATA = "TOOLTIP"
 ns.QUEST_LIST_TOOLTIP_HEIGHT = 40
-ns.QUEST_LIST_TOOLTIP_ALPHA = 0.9
 ns.QUEST_LIST_TOOLTIP_LINES = 12
 -- The most lines a title and an objective's words wrap to.
 ns.QUEST_LIST_TITLE_LINES = 2
@@ -878,7 +891,7 @@ ns.FLIGHT_STOP_MISSED_YARDS = 400
 -- A mount lands within 13 yards of its flight point.
 ns.FLIGHT_LANDED_YARDS = 100
 -- The countdown's box: as wide as the damage breakdown, whose place it takes. With the breakdown off
--- it stands where that would by default, this far above the player frame, at this opacity.
+-- it stands where that would by default, this far above the player frame.
 ns.FLIGHT_BOX_WIDTH = 132
 -- The most it widens to for two long names, and how wide a letter of the names and a digit of the time are when the
 -- client does not measure one.
@@ -888,7 +901,6 @@ ns.FLIGHT_BOX_DIGIT_WIDTH = 10
 ns.FLIGHT_BOX_HEIGHT = 42
 ns.FLIGHT_BOX_PADDING = 6
 ns.FLIGHT_BOX_ALONE_UP = 8
-ns.FLIGHT_BOX_ALPHA = 0.8
 -- The camera (section 7.2). It catches up over the first, and takes the second to reach full speed. A
 -- turn is over within a degree. A frame longer than a tenth of a second counts as one.
 ns.FLIGHT_CAMERA_CATCH_UP_SECONDS = 1.5
@@ -899,3 +911,71 @@ ns.FLIGHT_CAMERA_PAD_POLL_SECONDS = 0.1
 -- The right stick at full tilt, in degrees a second, when the client's own settings do not read: what
 -- the test flight had (section 7.4).
 ns.FLIGHT_CAMERA_FULL_STICK = 180
+
+-- Phase 31: the bags' look, and one opacity (Architecture/20261230-Phase31.md section 9.1) -----------
+
+-- The bags' own look, and the one these windows had before it (decision D4).
+ns.LOOK = { BAG = "Bag", PLAIN = "Plain" }
+
+local function hex(digits)
+    return {
+        tonumber(digits:sub(1, 2), 16) / 255,
+        tonumber(digits:sub(3, 4), 16) / 255,
+        tonumber(digits:sub(5, 6), 16) / 255,
+        1,
+    }
+end
+
+local WHITE = { 1, 1, 1, 1 }
+local GOLD, PLAIN_GOLD = hex("FFD100"), { 1.0, 0.82, 0.0, 1 }
+local PLAIN_GREY = { 0.62, 0.62, 0.62, 1 }
+
+-- What a colour is for, and what it is in each look: red, green, blue and alpha (section 4). The plain look's are the
+-- values the features had in files of their own. Every ink reads on its fill at 4.5 to 1 or better in the bag look;
+-- the harness counts it (check L5).
+ns.LOOK_COLOURS = {
+    Interior = { Bag = hex("1F1E21"), Plain = { 0, 0, 0, 1 } },
+    ListFill = { Bag = hex("141312"), Plain = { 0.08, 0.08, 0.08, 0.95 } },
+    SelectedFill = { Bag = hex("503C22"), Plain = { 0.40, 0.31, 0.05, 0.95 } },
+    -- A button's four states: chosen or ready, not now, at rest, and waiting for the second click.
+    LitFill = { Bag = hex("6E5029"), Plain = { 0.22, 0.42, 0.80, 0.95 } },
+    LitInk = { Bag = GOLD, Plain = WHITE },
+    DimFill = { Bag = hex("2F2A26"), Plain = { 0.12, 0.12, 0.12, 0.70 } },
+    DimInk = { Bag = hex("A79C8B"), Plain = PLAIN_GREY },
+    RestFill = { Bag = hex("43311A"), Plain = { 0.22, 0.22, 0.22, 0.95 } },
+    RestInk = { Bag = hex("F0E6D2"), Plain = WHITE },
+    ArmedFill = { Bag = hex("8C1F1F"), Plain = { 0.55, 0.12, 0.12, 0.95 } },
+    ArmedInk = { Bag = WHITE, Plain = WHITE },
+    -- The Options button by the bags is all button, so in the bag look its window's background shows through it.
+    LauncherFill = { Bag = { 0, 0, 0, 0 }, Plain = { 0.22, 0.22, 0.22, 0.95 } },
+    LauncherInk = { Bag = GOLD, Plain = WHITE },
+    BoxFill = { Bag = hex("6E5029"), Plain = { 0.30, 0.30, 0.30, 1 } },
+    TickFill = { Bag = GOLD, Plain = PLAIN_GOLD },
+    TrackFill = { Bag = hex("503C22"), Plain = { 0.25, 0.25, 0.25, 1 } },
+    ThumbFill = { Bag = hex("997A52"), Plain = { 0.85, 0.85, 0.85, 1 } },
+    FieldFill = { Bag = hex("0B0A09"), Plain = { 0.04, 0.04, 0.04, 1 } },
+    EditorFill = { Bag = hex("141312"), Plain = { 0.08, 0.08, 0.08, 0.95 } },
+    LabelInk = { Bag = WHITE, Plain = WHITE },
+    QuietInk = { Bag = hex("C2B8A6"), Plain = PLAIN_GREY },
+    HeadingInk = { Bag = GOLD, Plain = PLAIN_GOLD },
+    ResetInk = { Bag = hex("D9B36A"), Plain = PLAIN_GOLD },
+}
+
+-- The bags' border from the outside in, one pixel each: the user's five colours, then the bag's own shadow (decision
+-- D2; PROJECT.md S22). Do not "correct" them to other art.
+ns.BORDER_LINES = { "39260A", "6E5029", "997A52", "503C22", "362208", "170F05", "0C0B0C" }
+-- How many of them stand outside the window's edge (decision D7).
+ns.BORDER_LINES_OUTSIDE = 3
+-- How far the border stands off its window, in pixels, right and up. A window's edge is often on exactly half a pixel,
+-- where the client rounds the two sides of a line apart; this moves the border off that place, and is not seen
+-- (section 3.2; the user's tests 2 and 3).
+ns.BORDER_SHIFT = 0.0275
+-- What the windows had before, and have while `appearance` is off.
+ns.PLAIN_OPACITY = 0.8
+-- Between two windows of ours that stand side by side: each border reaches three pixels out (section 5.5).
+ns.WINDOW_GAP = 8
+
+-- The countdown's window in the preview, in the player frame's group, and its sample (section 8.2).
+ns.PREVIEW_PANEL.FLIGHT_COUNTDOWN = "FlightCountdown"
+ns.FLIGHT_SAMPLE_HEADING = "Tarren Mill : Grom'gol"
+ns.FLIGHT_SAMPLE_TIME = "4:32"

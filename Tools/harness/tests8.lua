@@ -179,7 +179,7 @@ else
     local skillsView = ns.EquippedSkills.Inspect()
     check("skills rows prewarmed", skillsView.poolConstructed == 8 and skillsView.poolFree == 8,
         skillsView.poolConstructed)
-    check("skills border matches the breakdown's", skillsView.borderStyle == "backdrop via BackdropTemplate",
+    check("skills border matches the breakdown's", skillsView.borderStyle == "bag lines",
         skillsView.borderStyle)
     local toastView = ns.Toasts.Inspect()
     check("toast pool prewarmed", toastView.poolConstructed == 5, toastView.poolConstructed)
@@ -198,9 +198,9 @@ else
     local mark = chatMark()
     slash("dps")
     local dps = chatSince(mark)
-    check("breakdown border unchanged", dps:find("border=backdrop via BackdropTemplate", 1, true) ~= nil, dps)
+    check("breakdown border is the bags'", dps:find("border=bag lines", 1, true) ~= nil, dps)
     local breakdown = _G.PersonalAddonDamageBreakdown
-    check("breakdown background alone carries the opacity", breakdown.background.alpha == 0.8
+    check("breakdown background alone carries the opacity", breakdown.background.alpha == 0.9
         and breakdown.alpha == 1, tostring(breakdown.background.alpha))
     check("breakdown still anchored to PlayerFrame", select(2, breakdown:GetPoint(1)) == PlayerFrame)
 
@@ -279,7 +279,7 @@ else
     slash("set equippedSkills anchorOffsetX 10")
     point, relativeTo, relativePoint, x = panel:GetPoint(1)
     check("offset re-anchors", x == 10, x)
-    slash("set equippedSkills panelAlpha 0.5")
+    slash("set appearance backgroundOpacity 0.5")
     check("opacity on the background", panel.background.alpha == 0.5, panel.background.alpha)
 
     -- Close: hidden a frame later, poll stopped.

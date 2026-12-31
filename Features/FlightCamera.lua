@@ -442,7 +442,7 @@ ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Flight camera",
     description = "On a flight, with the controller: the view slowly follows the mount's turns. Move the right stick, and it follows from where you let go.",
-    settingsPage = ns.SETTINGS_PAGE.GENERAL,
+    settingsPage = ns.SETTINGS_PAGE.FLIGHTS,
     settingsOrder = 30,
     settings = {
         speed = 0.2,

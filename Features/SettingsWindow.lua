@@ -2,6 +2,12 @@
 -- Phase 24 (Architecture/20261205-Phase24.md): PersonalAddon's settings in a window of its
 -- own, after Patch 04 took the pages out of Blizzard's Options (PROJECT.md S9).
 --
+-- Since Phase 31 (Architecture/20261230-Phase31.md section 7) it has a list on the left, as the
+-- game's Options has: every public feature under its group, with its on/off box, and a page for
+-- each. The preview's toggle and the page's reset stand in a footer that does not scroll. Settings
+-- go back to their defaults one by one, by the page, or all at once, and only the last turns
+-- features on or off (PROJECT.md S24). A section number below is Phase 24's unless it says Phase 31.
+--
 -- Every frame here is ours, made once at enable under UIParent through our own frames, so the
 -- pad cursor never collects one (premise PAD-NAV-PANEL-DESCENDANTS-ONLY) and a click moves no
 -- pad state (PAD-MOUSE-FOCUS-MANAGED-ONLY). No frame carries an enter or leave script, which is
@@ -9,7 +15,7 @@
 -- is handed to Blizzard code: no Settings control, menu, colour picker or dialog.
 --
 -- A change is stored at once and applied a frame later through the WorkQueue, coalesced per
--- control, through the same path as /pa set (section 4.1). Values are tracked rather than read
+-- setting, through the same path as /pa set (section 4.1). Values are tracked rather than read
 -- back from the widgets, and every secret-capable read goes through ClientRead (section 6).
 
 local ADDON_NAME, ns = ...
@@ -17,7 +23,7 @@ local ADDON_NAME, ns = ...
 local FEATURE_ID = "settingsWindow"
 
 local format, floor, ceil, tostring, type, pairs, ipairs = string.format, math.floor, math.ceil, tostring, type, pairs, ipairs
-local min, max = math.min, math.max
+local min, max, abs = math.min, math.max, math.abs
 
 local ClientRead = ns.ClientRead
 local PLAIN = ClientRead.PLAIN
@@ -25,29 +31,16 @@ local PAGE = ns.SETTINGS_PAGE
 local KIND = ns.ConfigSchema.KIND
 local UNIT = ns.ConfigSchema.UNIT
 local STEP = ns.WorkQueue.STEP
+local Look = ns.Look
+local BUTTON = Look.STATE
 
--- One font object, already guarded by premise GUILD-LABEL-FONT-TEMPLATE (audit finding 8).
-local FONT = "GameFontHighlightSmall"
+-- Guarded by premises GUILD-LABEL-FONT-TEMPLATE (audit finding 8) and COUNTDOWN-TIME-FONT.
+local FONT, TITLE_FONT = "GameFontHighlightSmall", "GameFontHighlightLarge"
 
-local TEXT_COLOUR = {
-    label = { 1, 1, 1 },
-    description = { 0.62, 0.62, 0.62 },
-    header = { 1.0, 0.82, 0.0 },
-}
-
--- Solid colours only, as on the role box: no art file is relied on.
-local FILL = {
-    box = { 0.10, 0.10, 0.10, 1 },
-    tick = { 1.0, 0.82, 0.0, 1 },
-    track = { 0.25, 0.25, 0.25, 1 },
-    thumb = { 0.85, 0.85, 0.85, 1 },
-    tab = { 0.15, 0.15, 0.15, 0.95 },
-    tabLit = { 0.40, 0.31, 0.05, 0.95 },
-    button = { 0.22, 0.22, 0.22, 0.95 },
-    armed = { 0.55, 0.12, 0.12, 0.95 },
-    field = { 0.04, 0.04, 0.04, 1 },
-    editor = { 0.08, 0.08, 0.08, 0.95 },
-}
+-- The page that opens first and when the last one is gone. "Reset everything" is on it.
+local FIRST_PAGE = "appearance"
+-- What a click on that button arms; a page's button arms the page's feature id.
+local EVERYTHING = "everything"
 
 local UNIT_SUFFIX = { [UNIT.PIXELS] = " (px)", [UNIT.FRACTION] = " (%)" }
 
@@ -57,42 +50,55 @@ local SHOW = {
     PERCENT = "PercentSlider", COLOUR = "ColourRow",
 }
 local ROW = {
-    SECTION = "SectionHeader", GROUP = "GroupHeader", CONTROL = "ControlRow",
-    PREVIEW = "PreviewRow", DEFAULTS = "DefaultsRow",
+    TITLE = "Title", GROUP = "GroupHeader", CONTROL = "ControlRow", NOTE = "Note", EVERYTHING = "ResetEverything",
 }
 local ORIGIN = { LAUNCHER = "Launcher", COMMAND = "Command" }
 local ANCHOR = { ABOVE_SKILLS = "AboveSkills", AT_ORIGIN = "AtOrigin", HIDDEN = "Hidden" }
 local HIDDEN = { DISABLED = "Disabled", SETTING_OFF = "SettingOff", BAG_CLOSED = "BagClosed", NO_BAG = "NoBag" }
 local OUTCOME = { ACCEPTED = "Accepted", REFUSED = "Refused", UNREADABLE = "Unreadable" }
-local DEFAULTS = { ARMED = "Armed", RESET = "Reset", EXPIRED = "Expired" }
+local RESET = { NOTHING = "NothingToDo", ARMED = "Armed", DONE = "Done" }
 
 local PREVIEW_VARIABLE = "preview.showAll"
 local PREVIEW_LABEL = "Show all windows for adjusting"
-local PREVIEW_DESCRIPTION = "Shows this addon's windows with sample contents while you adjust them. A fight turns it off."
+local EVERYTHING_DESCRIPTION = "Every setting in this window, and which features are on."
+    .. " Recorded prices, recipes and flight times stay."
+local ARMED_LABEL = "Click again to reset"
 
-local TITLE_HEIGHT, TAB_HEIGHT, TAB_GAP, PADDING, BAR_WIDTH = 24, 20, 2, 8, 10
+-- Layout, in units (Phase 31 section 7.2).
+local TITLE_HEIGHT, PADDING, BAR_WIDTH = 26, 8, 10
+local LIST_WIDTH, LIST_ROW = ns.SETTINGS_LIST_WIDTH, ns.SETTINGS_LIST_ROW_HEIGHT
+local LIST_GROUP_GAP = ns.SETTINGS_LIST_GROUP_GAP
+local LIST_BOX_X, LIST_BOX_SIZE, LIST_NAME_X = 12, 12, 30
+local FOOTER_HEIGHT, RESET_WIDTH = ns.SETTINGS_FOOTER_HEIGHT, ns.SETTINGS_RESET_WIDTH
+-- The page's left edge, and its top.
+local PAGE_LEFT, PAGE_TOP = 2 * PADDING + LIST_WIDTH + 4, TITLE_HEIGHT + 4
+local PAGE_TITLE_HEIGHT, HEADER_HEIGHT, EVERYTHING_HEIGHT = 24, 18, 38
 local BOX_SIZE, SLIDER_WIDTH, SWATCH_WIDTH, ROW_GAP = 14, 180, 44, 4
 local EDITOR_HEIGHT, EDITOR_ROW = 92, 22
-local HEADER_HEIGHT = 18
+local RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT = 140, 20
 -- An estimate of the small font's average glyph width, to size wrapped descriptions without
 -- measuring them (GetStringHeight is secret-capable).
 local GLYPH_WIDTH = 5.4
-local DESCRIPTION_LINES_MAXIMUM = 3
+-- Two numbers closer than this are one setting's value: a control shows two decimals at most.
+local SAME_VALUE_WITHIN = 0.005
 
 local COUNTER_NAMES = {
     "opens", "launcherClicks", "applies", "appliesRefused", "coloursInvalid", "defaultsArmed",
-    "defaultsReset", "queueRefused", "rowsSkipped", "positionUnread", "previewRefused",
+    "defaultsReset", "settingReset", "queueRefused", "rowsSkipped", "positionUnread", "previewRefused",
 }
 
 local state = {
     enabled = false,
     counters = nil,
-    settings = { showLauncher = true, windowX = 0, windowY = 0, lastTab = PAGE.GENERAL },
+    settings = { showLauncher = true, windowX = 0, windowY = 0, lastPage = FIRST_PAGE },
     built = false,
     window = nil,
-    tabs = {},
-    tabOrder = {},
-    tab = nil,
+    -- The list's groups in order, its entries by feature id, and the pages by feature id.
+    groups = {},
+    entries = {},
+    pages = {},
+    -- The open page's feature id.
+    page = nil,
     windowShown = false,
     controls = {},
     controlCount = 0,
@@ -103,9 +109,11 @@ local state = {
     reflecting = false,
     scrollGuard = false,
     scrollOffset = 0,
+    -- A page's feature id or EVERYTHING, until the second click or the deadline.
     armed = nil,
     armedUntil = 0,
     armJob = nil,
+    everythingButton = nil,
     editor = nil,
     launcher = nil,
     anchorKind = nil,
@@ -122,27 +130,29 @@ local function bump(name)
     end
 end
 
-local function paint(texture, colour)
-    if texture.SetColorTexture then
-        texture:SetColorTexture(colour[1], colour[2], colour[3], colour[4] or 1)
-    else
-        texture:SetTexture(colour[1], colour[2], colour[3], colour[4] or 1)
-    end
-end
-
-local function newText(parent, colour, justify)
-    local text = parent:CreateFontString(nil, "OVERLAY", FONT)
-    text:SetTextColor(colour[1], colour[2], colour[3])
+local function newText(parent, role, justify, font)
+    local text = parent:CreateFontString(nil, "OVERLAY", font or FONT)
+    Look.Ink(text, role)
     text:SetJustifyH(justify or "LEFT")
     return text
 end
 
-local function newFill(parent, layer, colour)
+local function newFill(parent, layer, role)
     local texture = parent:CreateTexture(nil, layer)
-    paint(texture, colour)
+    Look.Fill(texture, role)
     return texture
 end
 
+-- A swatch's colour is the setting itself, so it has no role in the look (Phase 31 decision D8).
+local function paintSwatch(texture, red, green, blue)
+    if texture.SetColorTexture then
+        texture:SetColorTexture(red, green, blue, 1)
+    else
+        texture:SetTexture(red, green, blue, 1)
+    end
+end
+
+-- A setting's name among the controls and the pending changes; without a key, the feature's switch.
 local function variableFor(featureId, key)
     return featureId .. "." .. tostring(key or "enabled")
 end
@@ -156,52 +166,44 @@ local function combinedBagShown()
     return kind == PLAIN and shown == true
 end
 
-local function tabLabel(page)
-    for index = 1, #ns.SETTINGS_TAB_ORDER do
-        if ns.SETTINGS_TAB_ORDER[index].page == page then
-            return ns.SETTINGS_TAB_ORDER[index].label
-        end
-    end
-    return tostring(page)
-end
-
-local function knownPage(page)
-    for index = 1, #ns.SETTINGS_TAB_ORDER do
-        if ns.SETTINGS_TAB_ORDER[index].page == page then
+local function knownGroup(group)
+    for index = 1, #ns.SETTINGS_GROUP_ORDER do
+        if ns.SETTINGS_GROUP_ORDER[index].page == group then
             return true
         end
     end
     return false
 end
 
--- Pages and rows (section 3.3) -----------------------------------------------------------------
+-- Groups, pages and rows (Phase 31 sections 7.3 and 7.4) -----------------------------------------
 
--- The public features on each page, in each feature's declared order.
-local function entriesByPage()
-    local byPage = {}
+-- The public features by group, each group in its features' declared order (section 3.3's rule). A
+-- feature that names no known group is under General, and it is said once.
+local function entriesByGroup()
+    local byGroup = {}
     local ids = ns.Registry.PublicIds()
     for index = 1, #ids do
         local featureId = ids[index]
-        local page, position = ns.Registry.PlacementOf(featureId)
-        if not knownPage(page) then
+        local group, position = ns.Registry.PlacementOf(featureId)
+        if not knownGroup(group) then
             ns.Log.Once("window:unknownpage:" .. featureId, format(
-                "%s names a settings page that does not exist (%s); it is shown on the General tab",
-                featureId, tostring(page)))
-            page = PAGE.GENERAL
+                "%s names a settings group that does not exist (%s); it is listed under General",
+                featureId, tostring(group)))
+            group = PAGE.GENERAL
         end
-        local list = byPage[page] or {}
-        byPage[page] = list
-        list[#list + 1] = { featureId = featureId, position = position }
+        local features = byGroup[group] or {}
+        byGroup[group] = features
+        features[#features + 1] = { featureId = featureId, position = position }
     end
-    for _, list in pairs(byPage) do
-        table.sort(list, function(left, right)
+    for _, features in pairs(byGroup) do
+        table.sort(features, function(left, right)
             if left.position ~= right.position then
                 return left.position < right.position
             end
             return left.featureId < right.featureId
         end)
     end
-    return byPage
+    return byGroup
 end
 
 local function percent(value)
@@ -262,53 +264,42 @@ local function labelFor(declaration, presentation)
     return tostring(declaration.label) .. (UNIT_SUFFIX[declaration.unit] or "")
 end
 
--- The rows of one tab, top to bottom.
-local function rowsForPage(page, entries)
-    local rows = {}
-    if page == PAGE.GENERAL then
-        rows[#rows + 1] = {
-            kind = ROW.PREVIEW, label = PREVIEW_LABEL, description = PREVIEW_DESCRIPTION,
-            binding = { featureId = "preview", key = "showAll", target = TARGET.PREVIEW },
-            presentation = { kind = SHOW.CHECKBOX }, indented = false,
-        }
-    end
-    local headed = #entries >= 2
-    for index = 1, #entries do
-        local featureId = entries[index].featureId
-        local defaults = ns.Registry.Defaults(featureId) or {}
-        local label = defaults.label or featureId
-        if headed then
-            rows[#rows + 1] = { kind = ROW.SECTION, label = label, description = defaults.description }
-        end
-        rows[#rows + 1] = {
-            kind = ROW.CONTROL, label = label, description = (not headed) and defaults.description or nil,
-            binding = { featureId = featureId, target = TARGET.SWITCH },
-            presentation = { kind = SHOW.CHECKBOX }, indented = false,
-        }
-        local currentGroup = nil
-        local keys = ns.ConfigSchema.CuratedKeysInOrder(featureId)
-        for keyIndex = 1, #keys do
-            local key = keys[keyIndex]
-            local declaration = ns.ConfigSchema.For(featureId, key)
-            local presentation, why = presentationFor(declaration)
-            if not presentation then
-                state.skipped[#state.skipped + 1] = format("%s.%s (%s)", featureId, tostring(key), tostring(why))
-                bump("rowsSkipped")
-            else
-                if declaration.group and declaration.group ~= currentGroup then
-                    currentGroup = declaration.group
-                    rows[#rows + 1] = { kind = ROW.GROUP, label = declaration.group, description = declaration.groupDescription }
-                end
+-- One feature's page, top to bottom: its title, then its curated settings in declared order, each
+-- group's header before the group's first. A setting that cannot be shown is left out and recorded.
+local function rowsForPage(featureId)
+    local defaults = ns.Registry.Defaults(featureId) or {}
+    local rows = { { kind = ROW.TITLE, label = defaults.label or featureId, description = defaults.description } }
+    local currentGroup, controls = nil, 0
+    local keys = ns.ConfigSchema.CuratedKeysInOrder(featureId)
+    for index = 1, #keys do
+        local key = keys[index]
+        local declaration = ns.ConfigSchema.For(featureId, key)
+        local presentation, why = presentationFor(declaration)
+        if not presentation then
+            state.skipped[#state.skipped + 1] = format("%s.%s (%s)", featureId, tostring(key), tostring(why))
+            bump("rowsSkipped")
+        else
+            if declaration.group and declaration.group ~= currentGroup then
+                currentGroup = declaration.group
                 rows[#rows + 1] = {
-                    kind = ROW.CONTROL, label = labelFor(declaration, presentation),
-                    description = declaration.description,
-                    binding = { featureId = featureId, key = key, target = TARGET.KEY },
-                    presentation = presentation, indented = true,
+                    kind = ROW.GROUP, label = declaration.group, description = declaration.groupDescription,
                 }
             end
+            rows[#rows + 1] = {
+                kind = ROW.CONTROL, label = labelFor(declaration, presentation),
+                description = declaration.description,
+                binding = { featureId = featureId, key = key, target = TARGET.KEY },
+                presentation = presentation,
+            }
+            controls = controls + 1
         end
     end
-    rows[#rows + 1] = { kind = ROW.DEFAULTS, page = page }
+    if controls == 0 then
+        rows[#rows + 1] = { kind = ROW.NOTE, label = "It has no other settings." }
+    end
+    if featureId == FIRST_PAGE then
+        rows[#rows + 1] = { kind = ROW.EVERYTHING, label = "Reset everything", description = EVERYTHING_DESCRIPTION }
+    end
     return rows
 end
 
@@ -404,6 +395,97 @@ local function channelsOf(hex)
     return red, green, blue
 end
 
+-- What has changed, and the two reset buttons (Phase 31 section 7.6) -----------------------------
+
+local function storedDefault(record)
+    local defaults = ns.Registry.Defaults(record.binding.featureId)
+    return defaults and defaults.settings and defaults.settings[record.binding.key]
+end
+
+-- Whether a setting differs from its default, both as its control has them: a fraction in whole
+-- percents. Two numbers are not compared bit by bit, since 0.09 can be stored as
+-- 0.09000000000000001; nor by the slider's steps, since /pa set can store a value between two.
+local function isChanged(record)
+    if record.binding.target ~= TARGET.KEY then
+        return false
+    end
+    local default = panelForm(record, storedDefault(record))
+    if type(default) == "number" and type(record.value) == "number" then
+        return abs(record.value - default) >= SAME_VALUE_WITHIN
+    end
+    return record.value ~= default
+end
+
+local function changedRecords(page)
+    local changed = {}
+    for index = 1, #page.records do
+        if isChanged(page.records[index]) then
+            changed[#changed + 1] = page.records[index]
+        end
+    end
+    return changed
+end
+
+local function openPage()
+    return state.page and state.pages[state.page] or nil
+end
+
+local function drawResetButton(button, label, armed, atRest)
+    button.label:SetText(armed and ARMED_LABEL or label)
+    Look.Dress(button, armed and BUTTON.ARMED or atRest)
+end
+
+local function drawPageButton()
+    local page = openPage()
+    if page then
+        drawResetButton(state.window.pageReset, "Reset this page", state.armed == page.featureId,
+            #changedRecords(page) > 0 and BUTTON.REST or BUTTON.DIM)
+    end
+end
+
+local function drawEverythingButton()
+    if state.everythingButton then
+        drawResetButton(state.everythingButton, "Reset everything", state.armed == EVERYTHING, BUTTON.REST)
+    end
+end
+
+-- Whichever button waits for its second click stops waiting.
+local function letGo()
+    state.armed, state.armedUntil = nil, 0
+    if state.armJob then
+        ns.WorkQueue.Cancel(state.armJob)
+    end
+    state.armJob = nil
+    drawPageButton()
+    drawEverythingButton()
+end
+
+-- What the page's button can do now, after any change of a setting on it. With nothing left to put
+-- back it does not wait for a second click (Phase 31 audit finding 3).
+local function refreshPageButton()
+    local page = openPage()
+    if page and state.armed == page.featureId and #changedRecords(page) == 0 then
+        letGo()
+    else
+        drawPageButton()
+    end
+end
+
+-- The mark beside a setting, and the button of the page it is on.
+local function markChanged(record)
+    if not record.reset then
+        return
+    end
+    if isChanged(record) then
+        record.reset:Show()
+    else
+        record.reset:Hide()
+    end
+    if record.page == state.page then
+        refreshPageButton()
+    end
+end
+
 -- Drawing a control's value (never read back from the widget) ------------------------------------
 
 local function drawCheck(record, checked)
@@ -421,7 +503,7 @@ end
 
 local function drawSwatch(record, hex)
     local red, green, blue = channelsOf(hex)
-    paint(record.swatch, { red / 255, green / 255, blue / 255, 1 })
+    paintSwatch(record.swatch, red / 255, green / 255, blue / 255)
     record.hexText:SetText(hex)
 end
 
@@ -442,6 +524,7 @@ local function setVisual(record, value)
     elseif kind == SHOW.COLOUR then
         drawSwatch(record, value)
     end
+    markChanged(record)
     state.reflecting = wasReflecting
 end
 
@@ -465,27 +548,71 @@ local function reflectRecord(record)
     end
 end
 
--- Applying (section 4.1) ---------------------------------------------------------------------------
+-- A feature's place in the list, and its page's status (Phase 31 sections 7.3 and 7.5) -------------
+
+-- The open page's name is lit whether its feature is on or off, since dim on the lit fill does not
+-- read (Phase 31 audit finding 2). Any other is dim while its feature is off.
+local function drawEntry(featureId)
+    local entry = state.entries[featureId]
+    if not entry then
+        return
+    end
+    local open, on = state.page == featureId, ns.ConfigStore.IsEnabled(featureId)
+    Look.Fill(entry.name.background, open and "SelectedFill" or "ListFill")
+    Look.Ink(entry.name.label, (open or on) and "LabelInk" or "DimInk")
+    if entry.box then
+        setVisual(entry.box, on)
+    end
+end
+
+-- Why the settings on this page may do nothing now; "" while the feature runs.
+local function statusText(page)
+    local featureId = page.featureId
+    if not ns.ConfigStore.IsEnabled(featureId) then
+        if not state.entries[featureId].box then
+            return format("Off. /pa on %s turns it on.", featureId)
+        end
+        return #page.records > 0 and "Off. Its settings apply once it is on." or "Off."
+    end
+    local featureState, reason = ns.Registry.State(featureId)
+    if featureState == ns.FEATURE_STATE.UNAVAILABLE or featureState == ns.FEATURE_STATE.FAULTED then
+        return "Not running: " .. ns.EscapeGuard.Neutralize(tostring(reason or "no reason given"))
+    end
+    return ""
+end
+
+local function drawStatus(featureId)
+    local page = state.pages[featureId]
+    if page then
+        page.statusText = statusText(page)
+        page.status:SetText(page.statusText)
+    end
+end
+
+-- Applying (section 4.1; Phase 31 section 7.7) ------------------------------------------------------
 
 local function flushNow()
-    local queued, order = state.pending, state.pendingOrder
+    local changes, order = state.pending, state.pendingOrder
     state.pending, state.pendingOrder = {}, {}
     for index = 1, #order do
-        local entry = queued[order[index]]
-        local binding = entry and entry.record.binding
-        if binding and ns.Registry.Exists(binding.featureId) then
-            if binding.target == TARGET.SWITCH then
-                ns.Registry.SetEnabled(binding.featureId, entry.target == true)
-                reflectRecord(entry.record)
+        local variable = order[index]
+        local change = changes[variable]
+        local featureId = change.featureId
+        if ns.Registry.Exists(featureId) then
+            if change.key == nil then
+                ns.Registry.SetEnabled(featureId, change.wanted)
+                drawEntry(featureId)
             else
-                ns.Preview.FocusFeature(binding.featureId)
-                local outcome = ns.Registry.NotifyConfigChanged(binding.featureId, binding.key)
+                ns.Preview.FocusFeature(featureId)
+                local outcome = ns.Registry.NotifyConfigChanged(featureId, change.key)
                 bump("applies")
                 if outcome == ns.CONFIG_RESULT.RELOAD_REQUIRED then
-                    ns.Log.Once("window:reload:" .. entry.record.variable,
-                        format("%s takes effect after a reload", tostring(entry.record.label)))
+                    ns.Log.Once("window:reload:" .. variable,
+                        format("%s takes effect after a reload", tostring(state.controls[variable].label)))
                 end
             end
+            -- A switch, and a setting the feature faulted on, both change what the page says.
+            drawStatus(featureId)
         end
     end
 end
@@ -496,13 +623,15 @@ local function flushStep()
     return STEP.DONE
 end
 
--- Coalesces per control: a slider dragged across five values applies once, with the last.
-local function queueApply(record, target)
-    local variable = record.variable
+-- Queues one change for the next frame. Coalesced: a slider dragged across five values applies once,
+-- with the last. Without a key it is the feature's switch, and wanted its new state. By feature and
+-- not by control, because Appearance has a switch and no box (Phase 31 audit finding 3).
+local function queueApply(featureId, key, wanted)
+    local variable = variableFor(featureId, key)
     if not state.pending[variable] then
         state.pendingOrder[#state.pendingOrder + 1] = variable
     end
-    state.pending[variable] = { record = record, target = target }
+    state.pending[variable] = { featureId = featureId, key = key, wanted = wanted }
     if ns.WorkQueue.IsLive(state.flushJob) then
         return
     end
@@ -535,7 +664,7 @@ local function onControlChanged(record, panelValue)
     end
     if binding.target == TARGET.SWITCH then
         -- Registry.SetEnabled stores the flag itself; the click's state is the target (audit finding 2).
-        queueApply(record, panelValue == true)
+        queueApply(binding.featureId, nil, panelValue == true)
         return OUTCOME.ACCEPTED
     end
     local value = storeForm(record, panelValue)
@@ -553,26 +682,26 @@ local function onControlChanged(record, panelValue)
         reflectRecord(record)
         return OUTCOME.REFUSED
     end
-    queueApply(record)
+    queueApply(binding.featureId, binding.key)
     return OUTCOME.ACCEPTED
 end
 
 -- Scrolling (section 3.5): the offset is the one we last set, the range is from our own numbers.
-local function scrollRange(tab)
+local function scrollRange(page)
     local window = state.window
-    if not window or not tab then
+    if not window or not page then
         return 0
     end
-    return max(0, tab.height - window.viewHeight)
+    return max(0, page.height - window.viewHeight)
 end
 
 local function setScroll(offset)
     local window = state.window
-    local tab = state.tab and state.tabs[state.tab] or nil
-    if not window or not tab then
+    local page = openPage()
+    if not window or not page then
         return
     end
-    local range = scrollRange(tab)
+    local range = scrollRange(page)
     offset = max(0, min(range, floor((offset or 0) + 0.5)))
     state.scrollOffset = offset
     window.scroll:SetVerticalScroll(offset)
@@ -587,25 +716,25 @@ local function setScroll(offset)
     end
 end
 
--- Lays a tab's rows out top to bottom, with the colour editor under its row when open.
-local function layoutTab(tab)
+-- Lays a page's rows out top to bottom, with the colour editor under its row when open.
+local function layoutPage(page)
     local y = 0
     local editor = state.editor
-    for index = 1, #tab.rows do
-        local row = tab.rows[index]
+    for index = 1, #page.rows do
+        local row = page.rows[index]
         row.frame:ClearAllPoints()
-        row.frame:SetPoint("TOPLEFT", tab.child, "TOPLEFT", row.x, -y)
-        row.frame:SetPoint("RIGHT", tab.child, "RIGHT", 0, 0)
+        row.frame:SetPoint("TOPLEFT", page.child, "TOPLEFT", 0, -y)
+        row.frame:SetPoint("RIGHT", page.child, "RIGHT", 0, 0)
         y = y + row.height + ROW_GAP
         if editor and editor.record and editor.record.row == row then
             editor.frame:ClearAllPoints()
-            editor.frame:SetPoint("TOPLEFT", tab.child, "TOPLEFT", row.x + ns.SETTINGS_INDENT, -y)
-            editor.frame:SetPoint("RIGHT", tab.child, "RIGHT", -4, 0)
+            editor.frame:SetPoint("TOPLEFT", page.child, "TOPLEFT", ns.SETTINGS_INDENT, -y)
+            editor.frame:SetPoint("RIGHT", page.child, "RIGHT", -4, 0)
             y = y + EDITOR_HEIGHT + ROW_GAP
         end
     end
-    tab.height = y + PADDING
-    tab.child:SetHeight(tab.height)
+    page.height = y + PADDING
+    page.child:SetHeight(page.height)
 end
 
 -- The colour editor (section 4.6) -------------------------------------------------------------------
@@ -615,15 +744,15 @@ local function closeEditor()
     if not editor or not editor.record then
         return
     end
-    local tab = state.tabs[editor.record.page]
+    local page = state.pages[editor.record.page]
     editor.record = nil
     editor.frame:Hide()
     if editor.hex.ClearFocus then
         editor.hex:ClearFocus()
     end
-    if tab then
-        layoutTab(tab)
-        if state.tab == tab.page then
+    if page then
+        layoutPage(page)
+        if state.page == page.featureId then
             setScroll(state.scrollOffset)
         end
     end
@@ -646,7 +775,7 @@ syncEditor = function()
     editor.channels.green.text:SetText(format("%d", green))
     editor.channels.blue.text:SetText(format("%d", blue))
     editor.hex:SetText(hex)
-    paint(editor.sample, { red / 255, green / 255, blue / 255, 1 })
+    paintSwatch(editor.sample, red / 255, green / 255, blue / 255)
     editor.values = { red = red, green = green, blue = blue }
     state.reflecting = wasReflecting
 end
@@ -658,12 +787,12 @@ local function openEditor(record)
         return
     end
     closeEditor()
-    local tab = state.tabs[record.page]
+    local page = state.pages[record.page]
     editor.record = record
-    editor.frame:SetParent(tab.child)
+    editor.frame:SetParent(page.child)
     editor.frame:Show()
     syncEditor()
-    layoutTab(tab)
+    layoutPage(page)
     setScroll(state.scrollOffset)
 end
 
@@ -709,111 +838,122 @@ local function onHexEntered(box)
     end
 end
 
--- Defaults (section 4.5) ---------------------------------------------------------------------------
+-- Resets (Phase 31 section 7.6) --------------------------------------------------------------------
 
-local function drawDefaults(tab, armed)
-    if not tab or not tab.defaults then
-        return
+-- Puts one setting back: stored, queued to apply, and shown. False when the store refuses the
+-- default; the stored value is shown again then.
+local function resetSetting(record)
+    local binding = record.binding
+    local stored = ns.ConfigStore.Set(binding.featureId, binding.key, storedDefault(record))
+    if stored then
+        queueApply(binding.featureId, binding.key)
     end
-    tab.defaults.label:SetText(armed and "Click again to reset" or "Defaults")
-    paint(tab.defaults.background, armed and FILL.armed or FILL.button)
+    reflectRecord(record)
+    return stored
 end
 
-local function disarmDefaults()
-    if state.armed then
-        drawDefaults(state.tabs[state.armed], false)
+local function resetPage(page)
+    local count = 0
+    for _, record in ipairs(changedRecords(page)) do
+        if resetSetting(record) then
+            count = count + 1
+        end
     end
-    state.armed = nil
-    state.armedUntil = 0
-    if state.armJob then
-        ns.WorkQueue.Cancel(state.armJob)
-    end
-    state.armJob = nil
+    return count
 end
 
-local function armWatchStep()
-    if not state.armed then
-        state.armJob = nil
-        return STEP.DONE
-    end
-    if GetTime() > state.armedUntil then
-        state.armJob = nil
-        disarmDefaults()
-        return STEP.DONE
-    end
-    return STEP.CONTINUE
-end
-
-local function onDefaultsClick(page, now)
-    local tab = state.tabs[page]
-    if not tab then
-        return nil
-    end
-    if state.armed == page and now <= state.armedUntil then
-        local count = 0
-        for index = 1, #tab.records do
-            local record = tab.records[index]
-            local binding = record.binding
-            local defaults = ns.Registry.Defaults(binding.featureId)
-            if binding.target == TARGET.KEY then
-                local default = defaults and defaults.settings and defaults.settings[binding.key]
-                if default ~= nil then
-                    if ns.ConfigStore.Set(binding.featureId, binding.key, default) then
-                        queueApply(record)
-                        count = count + 1
-                    end
-                    reflectRecord(record)
-                end
-            elseif binding.target == TARGET.SWITCH then
-                local wanted = defaults ~= nil and defaults.enabledByDefault == true
-                queueApply(record, wanted)
-                setVisual(record, wanted)
+-- Each public feature's switch as a fresh install has it, Appearance's among them.
+local function queueDefaultSwitches()
+    local count = 0
+    for _, group in ipairs(state.groups) do
+        for _, featureId in ipairs(group.features) do
+            local wanted = ns.Registry.Defaults(featureId).enabledByDefault == true
+            if ns.ConfigStore.IsEnabled(featureId) ~= wanted then
+                queueApply(featureId, nil, wanted)
                 count = count + 1
             end
         end
-        disarmDefaults()
+    end
+    return count
+end
+
+local function counted(number, singular, plural)
+    return format("%d %s", number, number == 1 and singular or plural)
+end
+
+local function resetEverything()
+    local count = 0
+    for _, group in ipairs(state.groups) do
+        for _, featureId in ipairs(group.features) do
+            count = count + resetPage(state.pages[featureId])
+        end
+    end
+    return count, queueDefaultSwitches()
+end
+
+local function armWatchStep()
+    if state.armed and GetTime() <= state.armedUntil then
+        return STEP.CONTINUE
+    end
+    state.armJob = nil
+    letGo()
+    return STEP.DONE
+end
+
+-- A click on one of the two buttons. scope is a page's feature id or EVERYTHING. The second click
+-- within the confirm time does it, and one line in chat gives the numbers.
+local function onResetClick(scope, now)
+    local page = state.pages[scope]
+    if scope ~= EVERYTHING and (not page or #changedRecords(page) == 0) then
+        return RESET.NOTHING
+    end
+    if state.armed == scope and now <= state.armedUntil then
+        letGo()
         bump("defaultsReset")
-        ns.Log.Info(format("%d setting(s) on the %s tab are back to their defaults", count, tab.label))
-        return DEFAULTS.RESET, count
+        local settings, switches = 0, 0
+        if page then
+            settings = resetPage(page)
+            ns.Log.Info(format("%s: %s back to the default", page.label, counted(settings, "setting", "settings")))
+        else
+            settings, switches = resetEverything()
+            ns.Log.Info(format("everything is back to its defaults: %s, and %s turned on or off",
+                counted(settings, "setting", "settings"), counted(switches, "feature", "features")))
+        end
+        return RESET.DONE, settings, switches
     end
-    disarmDefaults()
-    state.armed = page
-    state.armedUntil = now + ns.SETTINGS_DEFAULTS_CONFIRM_SECONDS
-    drawDefaults(tab, true)
+    letGo()
+    state.armed, state.armedUntil = scope, now + ns.SETTINGS_DEFAULTS_CONFIRM_SECONDS
+    drawPageButton()
+    drawEverythingButton()
     bump("defaultsArmed")
-    local job = ns.WorkQueue.Start(FEATURE_ID, "settings window defaults deadline", armWatchStep)
-    state.armJob = job
-    return DEFAULTS.ARMED, state.armedUntil
+    state.armJob = ns.WorkQueue.Start(FEATURE_ID, "settings window reset deadline", armWatchStep)
+    return RESET.ARMED, state.armedUntil
 end
 
--- Tabs, showing and hiding (section 3.6) ---------------------------------------------------------
+-- Pages, showing and hiding (Phase 31 section 7.4) --------------------------------------------------
 
-local function lightTab(tab, lit)
-    paint(tab.button.background, lit and FILL.tabLit or FILL.tab)
-end
-
-local function selectTab(page, store)
-    local tab = state.tabs[page] or state.tabs[PAGE.GENERAL]
-    if not tab or not state.window then
-        return
-    end
-    disarmDefaults()
+-- Opens a page from its top; an id with none, such as a feature's that is gone, opens Appearance.
+-- With remember, it is the page the window opens at next time.
+local function selectPage(featureId, remember)
+    local page = state.pages[featureId] or state.pages[FIRST_PAGE]
     closeEditor()
-    for _, other in pairs(state.tabs) do
-        if other ~= tab then
+    for _, other in pairs(state.pages) do
+        if other ~= page then
             other.child:Hide()
-            lightTab(other, false)
         end
     end
-    tab.child:Show()
-    lightTab(tab, true)
-    state.window.scroll:SetScrollChild(tab.child)
-    state.tab = tab.page
+    page.child:Show()
+    state.window.scroll:SetScrollChild(page.child)
+    state.page = page.featureId
+    for listed in pairs(state.entries) do
+        drawEntry(listed)
+    end
+    drawStatus(page.featureId)
+    letGo()
     setScroll(0)
-    if store and state.settings.lastTab ~= tab.page then
-        if ns.ConfigStore.Set(FEATURE_ID, "lastTab", tab.page) then
-            state.settings.lastTab = tab.page
-        end
+    if remember and state.settings.lastPage ~= page.featureId
+        and ns.ConfigStore.Set(FEATURE_ID, "lastPage", page.featureId) then
+        state.settings.lastPage = page.featureId
     end
 end
 
@@ -827,7 +967,7 @@ local function showWindow()
     for _, record in pairs(state.controls) do
         reflectRecord(record)
     end
-    selectTab(state.settings.lastTab, false)
+    selectPage(state.settings.lastPage, false)
     placeWindow()
     state.window.frame:Show()
     state.windowShown = true
@@ -835,7 +975,7 @@ local function showWindow()
 end
 
 local function hideWindow()
-    disarmDefaults()
+    letGo()
     closeEditor()
     if state.window then
         state.window.frame:Hide()
@@ -897,18 +1037,20 @@ local function descriptionLines(text, width)
         return 0
     end
     local perLine = max(20, floor(width / GLYPH_WIDTH))
-    return min(DESCRIPTION_LINES_MAXIMUM, max(1, ceil(#text / perLine)))
+    return min(ns.SETTINGS_DESCRIPTION_LINES, max(1, ceil(#text / perLine)))
 end
 
-local function newButton(parent, width, height, labelText, fill)
+-- A flat button with a background and a label. The caller gives it its colours, by state or by role.
+local function newButton(parent, width, height, labelText)
     local button = CreateFrame("Button", nil, parent)
     button:SetWidth(width)
     button:SetHeight(height)
     button:EnableMouse(true)
     button:RegisterForClicks("LeftButtonUp")
-    button.background = newFill(button, "BACKGROUND", fill or FILL.button)
+    button.background = button:CreateTexture(nil, "BACKGROUND")
     button.background:SetAllPoints(button)
-    button.label = newText(button, TEXT_COLOUR.label, "CENTER")
+    button.label = button:CreateFontString(nil, "OVERLAY", FONT)
+    button.label:SetJustifyH("CENTER")
     button.label:SetPoint("CENTER", button, "CENTER", 0, 0)
     button.label:SetText(labelText)
     return button
@@ -918,10 +1060,9 @@ local function newSlider(parent, orientation)
     local slider = CreateFrame("Slider", nil, parent)
     slider:SetOrientation(orientation)
     slider:EnableMouse(true)
-    slider.track = newFill(slider, "BACKGROUND", FILL.track)
+    slider.track = newFill(slider, "BACKGROUND", "TrackFill")
     slider.track:SetAllPoints(slider)
-    local thumb = slider:CreateTexture(nil, "OVERLAY")
-    paint(thumb, FILL.thumb)
+    local thumb = newFill(slider, "OVERLAY", "ThumbFill")
     if orientation == "HORIZONTAL" then
         thumb:SetWidth(8)
         thumb:SetHeight(12)
@@ -934,16 +1075,16 @@ local function newSlider(parent, orientation)
     return slider
 end
 
-local function buildCheckbox(record, row, x)
-    local box = CreateFrame("CheckButton", nil, row)
-    box:SetWidth(BOX_SIZE)
-    box:SetHeight(BOX_SIZE)
-    box:SetPoint("TOPLEFT", row, "TOPLEFT", x, -4)
+-- A box to tick, unanchored: the caller places it.
+local function buildCheckbox(record, parent, size)
+    local box = CreateFrame("CheckButton", nil, parent)
+    box:SetWidth(size)
+    box:SetHeight(size)
     box:EnableMouse(true)
     box:RegisterForClicks("LeftButtonUp")
-    box.background = newFill(box, "BACKGROUND", FILL.box)
+    box.background = newFill(box, "BACKGROUND", "BoxFill")
     box.background:SetAllPoints(box)
-    local tick = newFill(box, "ARTWORK", FILL.tick)
+    local tick = newFill(box, "ARTWORK", "TickFill")
     tick:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
     tick:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
     tick:Hide()
@@ -962,12 +1103,12 @@ local function buildSlider(record, row)
     local slider = newSlider(row, "HORIZONTAL")
     slider:SetWidth(SLIDER_WIDTH)
     slider:SetHeight(12)
-    slider:SetPoint("TOPRIGHT", row, "TOPRIGHT", -44, -5)
+    slider:SetPoint("TOPRIGHT", row, "TOPRIGHT", -44 - RESET_WIDTH, -5)
     slider:SetMinMaxValues(presentation.minimum, presentation.maximum)
     slider:SetValueStep(presentation.step)
     slider:SetObeyStepOnDrag(true)
-    local text = newText(row, TEXT_COLOUR.label, "RIGHT")
-    text:SetPoint("TOPRIGHT", row, "TOPRIGHT", -2, -5)
+    local text = newText(row, "LabelInk", "RIGHT")
+    text:SetPoint("TOPRIGHT", row, "TOPRIGHT", -2 - RESET_WIDTH, -5)
     text:SetWidth(40)
     slider:SetScript("OnValueChanged", function(_, value)
         if state.reflecting then
@@ -979,6 +1120,7 @@ local function buildSlider(record, row)
         end
         record.value = snapped
         text:SetText(valueText(record, snapped))
+        markChanged(record)
         onControlChanged(record, snapped)
     end)
     record.widget, record.valueText = slider, text
@@ -989,13 +1131,13 @@ local function buildSwatch(record, row)
     local button = CreateFrame("Button", nil, row)
     button:SetWidth(SWATCH_WIDTH)
     button:SetHeight(14)
-    button:SetPoint("TOPRIGHT", row, "TOPRIGHT", -58, -4)
+    button:SetPoint("TOPRIGHT", row, "TOPRIGHT", -58 - RESET_WIDTH, -4)
     button:EnableMouse(true)
     button:RegisterForClicks("LeftButtonUp")
     local swatch = button:CreateTexture(nil, "ARTWORK")
     swatch:SetAllPoints(button)
-    paint(swatch, { 1, 1, 1, 1 })
-    local hexText = newText(row, TEXT_COLOUR.label, "LEFT")
+    paintSwatch(swatch, 1, 1, 1)
+    local hexText = newText(row, "LabelInk", "LEFT")
     hexText:SetPoint("TOPLEFT", button, "TOPRIGHT", 6, 0)
     hexText:SetWidth(52)
     button:SetScript("OnClick", function()
@@ -1009,13 +1151,13 @@ local function buildEditor(window)
     local frame = CreateFrame("Frame", nil, window.frame)
     frame:SetHeight(EDITOR_HEIGHT)
     frame:Hide()
-    local background = newFill(frame, "BACKGROUND", FILL.editor)
+    local background = newFill(frame, "BACKGROUND", "EditorFill")
     background:SetAllPoints(frame)
     local editor = { frame = frame, channels = {}, values = { red = 255, green = 255, blue = 255 } }
     local names = { { key = "red", label = "Red" }, { key = "green", label = "Green" }, { key = "blue", label = "Blue" } }
     for index = 1, #names do
         local channel = names[index]
-        local label = newText(frame, TEXT_COLOUR.label, "LEFT")
+        local label = newText(frame, "LabelInk", "LEFT")
         label:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -6 - (index - 1) * EDITOR_ROW)
         label:SetWidth(44)
         label:SetText(channel.label)
@@ -1026,7 +1168,7 @@ local function buildEditor(window)
         slider:SetMinMaxValues(0, 255)
         slider:SetValueStep(1)
         slider:SetObeyStepOnDrag(true)
-        local text = newText(frame, TEXT_COLOUR.label, "LEFT")
+        local text = newText(frame, "LabelInk", "LEFT")
         text:SetPoint("TOPLEFT", slider, "TOPRIGHT", 6, 1)
         text:SetWidth(30)
         slider:SetScript("OnValueChanged", function(_, value)
@@ -1034,7 +1176,7 @@ local function buildEditor(window)
         end)
         editor.channels[channel.key] = { slider = slider, text = text }
     end
-    local hexLabel = newText(frame, TEXT_COLOUR.label, "LEFT")
+    local hexLabel = newText(frame, "LabelInk", "LEFT")
     hexLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -6 - 3 * EDITOR_ROW)
     hexLabel:SetWidth(44)
     hexLabel:SetText("Hex")
@@ -1045,7 +1187,7 @@ local function buildEditor(window)
     hex:SetAutoFocus(false)
     hex:SetMaxLetters(7)
     hex:SetFontObject(FONT)
-    local field = newFill(hex, "BACKGROUND", FILL.field)
+    local field = newFill(hex, "BACKGROUND", "FieldFill")
     field:SetAllPoints(hex)
     hex:SetScript("OnEnterPressed", onHexEntered)
     hex:SetScript("OnEscapePressed", function(box)
@@ -1061,89 +1203,225 @@ local function buildEditor(window)
     sample:SetWidth(24)
     sample:SetHeight(24)
     sample:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -8)
-    paint(sample, { 1, 1, 1, 1 })
+    paintSwatch(sample, 1, 1, 1)
     editor.hex, editor.sample = hex, sample
     return editor
 end
 
-local function buildRow(tab, spec, width)
-    local row = CreateFrame("Frame", nil, tab.child)
-    local x = spec.indented and ns.SETTINGS_INDENT or 0
-    local entry = { frame = row, x = x, spec = spec }
-    if spec.kind == ROW.SECTION or spec.kind == ROW.GROUP then
-        local label = newText(row, TEXT_COLOUR.header, "LEFT")
-        label:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
-        label:SetText(spec.label)
-        local lines = descriptionLines(spec.description, width - x)
-        local height = HEADER_HEIGHT
-        if lines > 0 then
-            local description = newText(row, TEXT_COLOUR.description, "LEFT")
-            description:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
-            description:SetWidth(width - x)
-            description:SetHeight(lines * ns.SETTINGS_DESCRIPTION_HEIGHT)
-            description:SetWordWrap(true)
-            description:SetText(spec.description)
-            height = height + lines * ns.SETTINGS_DESCRIPTION_HEIGHT
-        end
-        entry.height = height + (spec.kind == ROW.SECTION and 6 or 2)
-    elseif spec.kind == ROW.DEFAULTS then
-        local button = newButton(row, 140, 20, "Defaults")
-        button:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -6)
-        local page = spec.page
-        button:SetScript("OnClick", function()
-            onDefaultsClick(page, GetTime())
-        end)
-        tab.defaults = button
-        entry.height = 30
-    else
-        local binding = spec.binding
-        local variable = binding.target == TARGET.PREVIEW and PREVIEW_VARIABLE or variableFor(binding.featureId, binding.key)
-        local record = {
-            variable = variable, binding = binding, presentation = spec.presentation,
-            label = spec.label, page = tab.page, row = entry, value = nil,
-        }
-        local labelX = 0
-        local kind = spec.presentation.kind
-        if kind == SHOW.CHECKBOX or kind == SHOW.CHOICE then
-            buildCheckbox(record, row, 0)
-            labelX = BOX_SIZE + 6
-        elseif kind == SHOW.SLIDER or kind == SHOW.PERCENT then
-            buildSlider(record, row)
-        elseif kind == SHOW.COLOUR then
-            buildSwatch(record, row)
-        end
-        local label = newText(row, TEXT_COLOUR.label, "LEFT")
-        label:SetPoint("TOPLEFT", row, "TOPLEFT", labelX, -5)
-        label:SetText(spec.label)
-        local lines = descriptionLines(spec.description, width - x - labelX)
-        local height = ns.SETTINGS_ROW_HEIGHT
-        if lines > 0 then
-            local description = newText(row, TEXT_COLOUR.description, "LEFT")
-            description:SetPoint("TOPLEFT", row, "TOPLEFT", labelX, -ns.SETTINGS_ROW_HEIGHT + 2)
-            description:SetWidth(width - x - labelX)
-            description:SetHeight(lines * ns.SETTINGS_DESCRIPTION_HEIGHT)
-            description:SetWordWrap(true)
-            description:SetText(spec.description)
-            height = height + lines * ns.SETTINGS_DESCRIPTION_HEIGHT
-        end
-        entry.height = height
-        entry.record = record
-        state.controls[variable] = record
-        tab.records[#tab.records + 1] = record
-        state.controlCount = state.controlCount + 1
+-- A description under a row, inset like its label, down from the row's top by `below`. Answers its height.
+local function addDescription(row, words, width, inset, below)
+    local lines = descriptionLines(words, width - inset)
+    if lines == 0 then
+        return 0
     end
-    row:SetHeight(entry.height)
-    tab.rows[#tab.rows + 1] = entry
-    return entry
+    local height = lines * ns.SETTINGS_DESCRIPTION_HEIGHT
+    local text = newText(row, "QuietInk", "LEFT")
+    text:SetPoint("TOPLEFT", row, "TOPLEFT", inset, -below)
+    text:SetWidth(width - inset)
+    text:SetHeight(height)
+    text:SetWordWrap(true)
+    text:SetText(words)
+    return height
 end
 
-local function buildWindow()
-    local width, height = ns.SETTINGS_WINDOW_WIDTH, ns.SETTINGS_WINDOW_HEIGHT
+local function addRowLabel(row, words, role, x, y)
+    local label = newText(row, role, "LEFT")
+    label:SetPoint("TOPLEFT", row, "TOPLEFT", x, y)
+    label:SetText(words)
+end
+
+-- The mark that puts one setting back, at the end of its row while the setting differs.
+local function addMark(record, row)
+    local mark = CreateFrame("Button", nil, row)
+    mark:SetWidth(RESET_WIDTH)
+    mark:SetHeight(ns.SETTINGS_DESCRIPTION_HEIGHT)
+    mark:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, -4)
+    mark:EnableMouse(true)
+    mark:RegisterForClicks("LeftButtonUp")
+    mark.label = newText(mark, "ResetInk", "RIGHT")
+    mark.label:SetPoint("RIGHT", mark, "RIGHT", -2, 0)
+    mark.label:SetText("reset")
+    mark:SetScript("OnClick", function()
+        if resetSetting(record) then
+            bump("settingReset")
+        end
+    end)
+    mark:Hide()
+    record.reset = mark
+end
+
+local function addRecord(record)
+    state.controls[record.variable] = record
+    state.controlCount = state.controlCount + 1
+    return record
+end
+
+local function buildControl(page, entry, spec, width)
+    local row, kind = entry.frame, spec.presentation.kind
+    local record = addRecord({
+        variable = variableFor(spec.binding.featureId, spec.binding.key), binding = spec.binding,
+        presentation = spec.presentation, label = spec.label, page = page.featureId, row = entry, value = nil,
+    })
+    local inset = 0
+    if kind == SHOW.CHECKBOX or kind == SHOW.CHOICE then
+        buildCheckbox(record, row, BOX_SIZE):SetPoint("TOPLEFT", row, "TOPLEFT", 0, -4)
+        inset = BOX_SIZE + 6
+    elseif kind == SHOW.SLIDER or kind == SHOW.PERCENT then
+        buildSlider(record, row)
+    elseif kind == SHOW.COLOUR then
+        buildSwatch(record, row)
+    end
+    addMark(record, row)
+    addRowLabel(row, spec.label, "LabelInk", inset, -5)
+    entry.record = record
+    page.records[#page.records + 1] = record
+    return ns.SETTINGS_ROW_HEIGHT + addDescription(row, spec.description, width, inset, ns.SETTINGS_ROW_HEIGHT - 2)
+end
+
+-- The heights are Phase 31 section 7.2's.
+local function buildRow(page, spec, width)
+    local row = CreateFrame("Frame", nil, page.child)
+    local entry = { frame = row, spec = spec }
+    if spec.kind == ROW.TITLE then
+        local title = newText(row, "HeadingInk", "LEFT", TITLE_FONT)
+        title:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
+        title:SetText(spec.label)
+        local height = PAGE_TITLE_HEIGHT + addDescription(row, spec.description, width, 0, PAGE_TITLE_HEIGHT)
+        page.status = newText(row, "HeadingInk", "LEFT")
+        page.status:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -height - 2)
+        entry.height = height + ns.SETTINGS_DESCRIPTION_HEIGHT + 4
+    elseif spec.kind == ROW.GROUP then
+        addRowLabel(row, spec.label, "HeadingInk", 0, -2)
+        entry.height = HEADER_HEIGHT + addDescription(row, spec.description, width, 0, HEADER_HEIGHT) + 2
+    elseif spec.kind == ROW.NOTE then
+        addRowLabel(row, spec.label, "QuietInk", 0, -5)
+        entry.height = ns.SETTINGS_ROW_HEIGHT
+    elseif spec.kind == ROW.EVERYTHING then
+        local button = newButton(row, RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT, spec.label)
+        button:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -14)
+        button:SetScript("OnClick", function()
+            onResetClick(EVERYTHING, GetTime())
+        end)
+        state.everythingButton = button
+        drawEverythingButton()
+        entry.height = EVERYTHING_HEIGHT + addDescription(row, spec.description, width, 0, EVERYTHING_HEIGHT)
+    else
+        entry.height = buildControl(page, entry, spec, width)
+    end
+    row:SetHeight(entry.height)
+    page.rows[#page.rows + 1] = entry
+end
+
+local function buildPage(window, featureId)
+    local child = CreateFrame("Frame", nil, window.scroll)
+    child:SetWidth(window.viewWidth)
+    child:Hide()
+    local page = {
+        featureId = featureId, label = ns.Registry.Defaults(featureId).label or featureId,
+        child = child, rows = {}, records = {}, height = 0, status = nil, statusText = "",
+    }
+    state.pages[featureId] = page
+    for _, spec in ipairs(rowsForPage(featureId)) do
+        buildRow(page, spec, window.viewWidth)
+    end
+    layoutPage(page)
+end
+
+-- One feature in the list: its box, unless its registration says it has none, and its name.
+local function buildEntry(panel, group, featureId, y)
+    local defaults = ns.Registry.Defaults(featureId)
+    local label = defaults.label or featureId
+    local name = newButton(panel, LIST_WIDTH - LIST_NAME_X - 2, LIST_ROW, defaults.shortLabel or label)
+    name:SetPoint("TOPLEFT", panel, "TOPLEFT", LIST_NAME_X, -y)
+    name.label:ClearAllPoints()
+    name.label:SetPoint("LEFT", name, "LEFT", 2, 0)
+    name:SetScript("OnClick", function()
+        selectPage(featureId, true)
+    end)
+    local entry = {
+        featureId = featureId, group = group, label = defaults.shortLabel or label, name = name, box = nil,
+    }
+    if not defaults.switchless then
+        entry.box = addRecord({
+            variable = variableFor(featureId, nil), binding = { featureId = featureId, target = TARGET.SWITCH },
+            presentation = { kind = SHOW.CHECKBOX }, label = label, page = featureId,
+        })
+        buildCheckbox(entry.box, panel, LIST_BOX_SIZE):SetPoint("TOPLEFT", panel, "TOPLEFT",
+            LIST_BOX_X, -y - (LIST_ROW - LIST_BOX_SIZE) / 2)
+    end
+    state.entries[featureId] = entry
+end
+
+-- The list's groups, top to bottom, and the height they need. A group with no feature has no heading.
+local function listGroups()
+    local groups, byGroup, rows = {}, entriesByGroup(), 0
+    for _, declared in ipairs(ns.SETTINGS_GROUP_ORDER) do
+        local listed = byGroup[declared.page]
+        if listed then
+            local group = { group = declared.page, label = declared.label, features = {} }
+            for index, entry in ipairs(listed) do
+                group.features[index] = entry.featureId
+            end
+            groups[#groups + 1] = group
+            rows = rows + 1 + #listed
+        end
+    end
+    return groups, rows * LIST_ROW + (#groups - 1) * LIST_GROUP_GAP + PADDING
+end
+
+local function buildList(window)
+    local panel = CreateFrame("Frame", nil, window.frame)
+    panel:SetPoint("TOPLEFT", window.frame, "TOPLEFT", PADDING, -TITLE_HEIGHT)
+    panel:SetPoint("BOTTOMLEFT", window.frame, "BOTTOMLEFT", PADDING, PADDING)
+    panel:SetWidth(LIST_WIDTH)
+    newFill(panel, "BACKGROUND", "ListFill"):SetAllPoints(panel)
+    window.listPanel = panel
+    local y = PADDING / 2
+    for _, group in ipairs(state.groups) do
+        local heading = newText(panel, "HeadingInk", "LEFT")
+        heading:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -y - 2)
+        heading:SetText(group.label)
+        y = y + LIST_ROW
+        for _, featureId in ipairs(group.features) do
+            buildEntry(panel, group.group, featureId, y)
+            y = y + LIST_ROW
+        end
+        y = y + LIST_GROUP_GAP
+    end
+end
+
+-- The preview's toggle and the page's reset, in sight on every page (Phase 31 decision D11).
+local function buildFooter(window)
+    local footer = CreateFrame("Frame", nil, window.frame)
+    footer:SetPoint("BOTTOMLEFT", window.frame, "BOTTOMLEFT", PAGE_LEFT, PADDING)
+    footer:SetPoint("BOTTOMRIGHT", window.frame, "BOTTOMRIGHT", -PADDING, PADDING)
+    footer:SetHeight(FOOTER_HEIGHT - PADDING)
+    local rule = newFill(footer, "BORDER", "TrackFill")
+    rule:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, PADDING / 2)
+    rule:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, PADDING / 2)
+    rule:SetHeight(1)
+    local record = addRecord({
+        variable = PREVIEW_VARIABLE, binding = { featureId = "preview", key = "showAll", target = TARGET.PREVIEW },
+        presentation = { kind = SHOW.CHECKBOX }, label = PREVIEW_LABEL,
+    })
+    buildCheckbox(record, footer, BOX_SIZE):SetPoint("TOPLEFT", footer, "TOPLEFT", 0, -4)
+    addRowLabel(footer, PREVIEW_LABEL, "LabelInk", BOX_SIZE + 6, -5)
+    local button = newButton(footer, RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT, "Reset this page")
+    button:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, -1)
+    button:SetScript("OnClick", function()
+        onResetClick(state.page, GetTime())
+    end)
+    Look.Dress(button, BUTTON.DIM)
+    window.footer, window.pageReset = footer, button
+end
+
+local function buildWindow(listHeight)
+    local width = ns.SETTINGS_WINDOW_WIDTH
+    local height = max(ns.SETTINGS_WINDOW_HEIGHT, TITLE_HEIGHT + listHeight + PADDING)
     local chrome = ns.PanelChrome.Build({
         frameName = "PersonalAddonSettings",
         width = width,
         height = height,
-        alpha = 0.95,
         strata = ns.SETTINGS_WINDOW_STRATA,
         ownerKey = "settingswindow",
         ownerLabel = "the settings window",
@@ -1153,7 +1431,7 @@ local function buildWindow()
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
-    local window = { chrome = chrome, frame = frame, tabButtons = {} }
+    local window = { chrome = chrome, frame = frame, height = height, listHeight = listHeight }
 
     local titleBar = CreateFrame("Frame", nil, frame)
     titleBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
@@ -1165,53 +1443,34 @@ local function buildWindow()
         frame:StartMoving()
     end)
     titleBar:SetScript("OnDragStop", onDragStop)
-    local title = newText(titleBar, TEXT_COLOUR.header, "LEFT")
-    title:SetPoint("LEFT", titleBar, "LEFT", PADDING, 0)
+    local title = newText(titleBar, "HeadingInk", "LEFT")
+    title:SetPoint("LEFT", titleBar, "LEFT", PADDING + 2, 0)
     title:SetText("PersonalAddon " .. tostring(ns.VERSION))
     window.titleBar = titleBar
 
     local close = newButton(frame, 18, 18, "x")
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -3)
+    Look.Dress(close, BUTTON.REST)
+    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -5)
     close:SetScript("OnClick", function()
         hideWindow()
     end)
     window.close = close
 
-    -- Tabs across the top, wrapping to a second row only if the labels do not fit (N1).
-    local x, rowIndex = PADDING, 0
-    for index = 1, #ns.SETTINGS_TAB_ORDER do
-        local entry = ns.SETTINGS_TAB_ORDER[index]
-        local tabWidth = max(56, floor(#entry.label * 6.2 + 16))
-        if x + tabWidth > width - PADDING then
-            x, rowIndex = PADDING, rowIndex + 1
-        end
-        local button = newButton(frame, tabWidth, TAB_HEIGHT, entry.label, FILL.tab)
-        button:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -TITLE_HEIGHT - rowIndex * (TAB_HEIGHT + TAB_GAP))
-        local page = entry.page
-        button:SetScript("OnClick", function()
-            selectTab(page, true)
-        end)
-        window.tabButtons[page] = button
-        x = x + tabWidth + TAB_GAP
-    end
-    local tabsHeight = (rowIndex + 1) * (TAB_HEIGHT + TAB_GAP)
-    local top = TITLE_HEIGHT + tabsHeight + 6
-
     local scroll = CreateFrame("ScrollFrame", nil, frame)
-    scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -top)
-    scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(PADDING + BAR_WIDTH + 4), PADDING)
+    scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", PAGE_LEFT, -PAGE_TOP)
+    scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(PADDING + BAR_WIDTH + 4), PADDING + FOOTER_HEIGHT)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(_, delta)
         setScroll(state.scrollOffset - (delta or 0) * ns.SETTINGS_SCROLL_STEP)
     end)
     window.scroll = scroll
-    window.viewWidth = width - 2 * PADDING - BAR_WIDTH - 4
-    window.viewHeight = height - top - PADDING
+    window.viewWidth = width - PAGE_LEFT - PADDING - BAR_WIDTH - 4
+    window.viewHeight = height - PAGE_TOP - PADDING - FOOTER_HEIGHT
 
     local bar = newSlider(frame, "VERTICAL")
     bar:SetWidth(BAR_WIDTH)
-    bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -top)
-    bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, PADDING)
+    bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -PAGE_TOP)
+    bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, PADDING + FOOTER_HEIGHT)
     bar:SetMinMaxValues(0, 0)
     bar:SetValueStep(1)
     bar:SetScript("OnValueChanged", function(_, value)
@@ -1230,7 +1489,6 @@ local function buildLauncher()
         frameName = "PersonalAddonOptionsButton",
         width = ns.LAUNCHER_WIDTH,
         height = ns.LAUNCHER_HEIGHT,
-        alpha = 0.8,
         strata = "MEDIUM",
         ownerKey = "optionsbutton",
         ownerLabel = "the Options button",
@@ -1242,6 +1500,8 @@ local function buildLauncher()
     frame:SetPoint("TOPRIGHT", _G.ContainerFrameCombinedBags or _G.UIParent, "TOPLEFT",
         ns.LAUNCHER_ORIGIN_X, ns.LAUNCHER_ORIGIN_Y)
     local button = newButton(frame, ns.LAUNCHER_WIDTH, ns.LAUNCHER_HEIGHT, "Options")
+    Look.Fill(button.background, "LauncherFill")
+    Look.Ink(button.label, "LauncherInk")
     button:ClearAllPoints()
     button:SetAllPoints(frame)
     button:SetScript("OnClick", function()
@@ -1257,23 +1517,16 @@ local function build()
     state.skipped = {}
     state.controls = {}
     state.controlCount = 0
-    local window = buildWindow()
+    local groups, listHeight = listGroups()
+    state.groups = groups
+    local window = buildWindow(listHeight)
     state.window = window
-    local byPage = entriesByPage()
-    for index = 1, #ns.SETTINGS_TAB_ORDER do
-        local entry = ns.SETTINGS_TAB_ORDER[index]
-        local child = CreateFrame("Frame", nil, window.scroll)
-        child:SetWidth(window.viewWidth)
-        child:Hide()
-        local tab = { page = entry.page, label = entry.label, child = child, rows = {}, records = {},
-            height = 0, button = window.tabButtons[entry.page] }
-        state.tabs[entry.page] = tab
-        state.tabOrder[#state.tabOrder + 1] = tab
-        local specs = rowsForPage(entry.page, byPage[entry.page] or {})
-        for specIndex = 1, #specs do
-            buildRow(tab, specs[specIndex], window.viewWidth)
+    buildFooter(window)
+    buildList(window)
+    for _, group in ipairs(groups) do
+        for _, featureId in ipairs(group.features) do
+            buildPage(window, featureId)
         end
-        layoutTab(tab)
     end
     state.editor = buildEditor(window)
     state.launcher = buildLauncher()
@@ -1410,7 +1663,7 @@ local function readSettings(config)
     state.settings.showLauncher = settings.showLauncher ~= false
     state.settings.windowX = type(settings.windowX) == "number" and settings.windowX or 0
     state.settings.windowY = type(settings.windowY) == "number" and settings.windowY or 0
-    state.settings.lastTab = knownPage(settings.lastTab) and settings.lastTab or PAGE.GENERAL
+    state.settings.lastPage = type(settings.lastPage) == "string" and settings.lastPage or FIRST_PAGE
 end
 
 local function missingRequirement()
@@ -1457,7 +1710,6 @@ local function disable()
     stopPoll()
     state.pending, state.pendingOrder = {}, {}
     state.flushJob, state.layoutJob = nil, nil
-    disarmDefaults()
     hideWindow()
     if state.launcher then
         state.launcher.frame:Hide()
@@ -1475,19 +1727,10 @@ local function onConfigChanged(config, key)
         layoutLauncher()
     elseif (key == "windowX" or key == "windowY") and state.windowShown then
         placeWindow()
-    elseif key == "lastTab" and state.windowShown then
-        selectTab(state.settings.lastTab, false)
+    elseif key == "lastPage" and state.windowShown then
+        selectPage(state.settings.lastPage, false)
     end
     return ns.CONFIG_RESULT.APPLIED
-end
-
-local function tabChoices()
-    local choices = {}
-    for index = 1, #ns.SETTINGS_TAB_ORDER do
-        local entry = ns.SETTINGS_TAB_ORDER[index]
-        choices[index] = { value = entry.page, label = entry.label }
-    end
-    return choices
 end
 
 ns.Registry.Register(FEATURE_ID, {
@@ -1499,7 +1742,7 @@ ns.Registry.Register(FEATURE_ID, {
         showLauncher = true,
         windowX = 0,
         windowY = 0,
-        lastTab = PAGE.GENERAL,
+        lastPage = FIRST_PAGE,
     },
     schema = {
         showLauncher = {
@@ -1513,9 +1756,7 @@ ns.Registry.Register(FEATURE_ID, {
             kind = KIND.NUMBER, label = "Window offset up", order = 3, unit = UNIT.PIXELS,
             minimum = -4000, maximum = 4000, step = 1, curated = false,
         },
-        lastTab = {
-            kind = KIND.CHOICE, label = "Last tab", order = 4, choices = tabChoices(), curated = false,
-        },
+        lastPage = { kind = KIND.TEXT, label = "Last page", order = 4, maximumLength = 40, curated = false },
     },
 }, {
     enable = enable,
@@ -1532,29 +1773,30 @@ local function inspect()
             kind = record.presentation.kind, target = record.binding.target, value = record.value,
             widget = record.widget, row = record.row and record.row.frame, page = record.page,
             label = record.label, swatch = record.swatch, hexText = record.hexText, tick = record.tick,
-            valueText = record.valueText,
+            valueText = record.valueText, reset = record.reset, changed = isChanged(record),
         }
     end
-    local tabs = {}
-    for page, tab in pairs(state.tabs) do
-        local kinds = {}
-        for index = 1, #tab.rows do
-            local spec = tab.rows[index].spec
-            kinds[index] = {
-                kind = spec.kind, label = spec.label, indented = spec.indented == true,
-                variable = tab.rows[index].record and tab.rows[index].record.variable or nil,
-                frame = tab.rows[index].frame,
-            }
+    local entries = {}
+    for featureId, entry in pairs(state.entries) do
+        entries[featureId] = { group = entry.group, label = entry.label, name = entry.name,
+            box = entry.box and entry.box.widget }
+    end
+    local pages = {}
+    for id, page in pairs(state.pages) do
+        local rows = {}
+        for index = 1, #page.rows do
+            local spec = page.rows[index].spec
+            rows[index] = { kind = spec.kind, label = spec.label, frame = page.rows[index].frame,
+                variable = page.rows[index].record and page.rows[index].record.variable or nil }
         end
-        tabs[page] = { label = tab.label, child = tab.child, rows = kinds, height = tab.height,
-            button = tab.button, defaults = tab.defaults }
+        pages[id] = { label = page.label, child = page.child, rows = rows, height = page.height, status = page.statusText }
     end
     local editor = state.editor
     local launcher = state.launcher
     return {
         built = state.built,
         shown = state.windowShown,
-        tab = state.tab,
+        page = state.page,
         controlCount = state.controlCount,
         skipped = state.skipped,
         pending = #state.pendingOrder,
@@ -1568,8 +1810,11 @@ local function inspect()
         pollRunning = state.poll ~= nil,
         scrollOffset = state.scrollOffset,
         controls = controls,
-        tabs = tabs,
-        tabOrder = state.tabOrder,
+        pages = pages,
+        groups = state.groups,
+        entries = entries,
+        pageReset = state.window and state.window.pageReset,
+        everythingReset = state.everythingButton,
         window = state.window,
         launcher = launcher,
         editor = editor and {
@@ -1588,13 +1833,13 @@ local function reset()
     end
     ns.ConfigStore.Set(FEATURE_ID, "windowX", 0)
     ns.ConfigStore.Set(FEATURE_ID, "windowY", 0)
-    ns.ConfigStore.Set(FEATURE_ID, "lastTab", PAGE.GENERAL)
-    state.settings.windowX, state.settings.windowY, state.settings.lastTab = 0, 0, PAGE.GENERAL
+    ns.ConfigStore.Set(FEATURE_ID, "lastPage", FIRST_PAGE)
+    state.settings.windowX, state.settings.windowY, state.settings.lastPage = 0, 0, FIRST_PAGE
     if state.windowShown then
         placeWindow()
-        selectTab(PAGE.GENERAL, false)
+        selectPage(FIRST_PAGE, false)
     end
-    ns.Log.Info("the settings window is centred again, on the General tab")
+    ns.Log.Info("the settings window is centred again, on the Appearance page")
     return true
 end
 
@@ -1603,13 +1848,20 @@ ns.SettingsWindow = {
     ANCHOR = ANCHOR,
     HIDDEN = HIDDEN,
     OUTCOME = OUTCOME,
-    DEFAULTS = DEFAULTS,
+    RESET = RESET,
+    EVERYTHING = EVERYTHING,
     COUNTER_NAMES = COUNTER_NAMES,
     Toggle = toggleWindow,
     Reset = reset,
     Inspect = inspect,
-    -- After /pa set and /pa on|off (section 4.4). A key nil means the feature's switch.
+    -- After /pa set and /pa on|off (section 4.4). Without a key it is the feature's switch: its place
+    -- in the list and its page's status show it, whether it has a box or not (Phase 31 audit finding 3).
     Reflect = function(featureId, key)
+        if key == nil then
+            drawEntry(featureId)
+            drawStatus(featureId)
+            return
+        end
         local record = state.controls[variableFor(featureId, key)]
         if record then
             reflectRecord(record)
@@ -1626,15 +1878,19 @@ ns.SettingsWindow = {
     -- For the harness and /pa options status.
     ParseHex = parseHex,
     ComposeHex = composeHex,
-    DefaultsClick = onDefaultsClick,
+    ResetClick = onResetClick,
     Status = function()
         local view = inspect()
         local lines = {
-            format("settings window: built=%s shown=%s tab=%s controls=%d skipped=%d pending=%d position=%d,%d",
-                tostring(view.built), tostring(view.shown), tostring(view.tab), view.controlCount, #view.skipped,
+            format("settings window: built=%s shown=%s page=%s controls=%d skipped=%d pending=%d position=%d,%d",
+                tostring(view.built), tostring(view.shown), tostring(view.page), view.controlCount, #view.skipped,
                 view.pending, view.x or 0, view.y or 0),
             format("Options button: %s, anchor %s", view.launcherShown and "shown" or "hidden", tostring(view.anchorKind)),
         }
+        local chrome = ns.PanelChrome.Inspect()
+        lines[#lines + 1] = format("look: %s, opacity %d%%, %d windows, %s", chrome.look, percent(chrome.opacity),
+            #chrome.windows, chrome.pixelScale and format("one pixel is a scale of %.4f", chrome.pixelScale)
+                or "one pixel is not known")
         for index = 1, #view.skipped do
             lines[#lines + 1] = "  skipped " .. view.skipped[index]
         end

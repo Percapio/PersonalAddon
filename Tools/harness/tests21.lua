@@ -756,7 +756,7 @@ local breakdownAnchors = counter("anchorBreakdown")
 HARNESS.fire("PLAYER_ENTERING_WORLD")
 HARNESS.frame()
 check("V3 attached to the breakdown", point()[1] == "BOTTOMRIGHT" and point()[2] == _G.PersonalAddonDamageBreakdown
-    and point()[3] == "BOTTOMLEFT" and point()[4] == -4 and point()[5] == 0,
+    and point()[3] == "BOTTOMLEFT" and point()[4] == -8 and point()[5] == 0,
     tostring(point()[1]) .. " " .. tostring(point()[3]) .. " " .. tostring(point()[4]))
 check("V3 counted", counter("anchorBreakdown") - breakdownAnchors >= 1)
 check("V3 the view says so", view().anchor == "DamageBreakdown", view().anchor)
@@ -771,7 +771,7 @@ slash("off threatPanel")
 HARNESS.fire("PLAYER_ENTERING_WORLD")
 HARNESS.frame()
 check("V5 both off: the player frame", point()[2] == PlayerFrame and point()[3] == "TOPLEFT"
-    and point()[4] == -4 and point()[5] == 8, tostring(point()[4]) .. "," .. tostring(point()[5]))
+    and point()[4] == -8 and point()[5] == 8, tostring(point()[4]) .. "," .. tostring(point()[5]))
 
 local savedPlayerFrame = _G.PlayerFrame
 _G.PlayerFrame = nil
@@ -797,7 +797,7 @@ setSetting("upkeep", "attachToPanels", false)
 check("V7 attach off: the player frame", point()[2] == PlayerFrame and view().anchor == "PlayerFrame",
     view().anchor)
 setSetting("upkeep", "scale", 2)
-check("V8 scale 2 halves the offsets", point()[4] == -2 and point()[5] == 4,
+check("V8 scale 2 halves the offsets", point()[4] == -4 and point()[5] == 4,
     tostring(point()[4]) .. "," .. tostring(point()[5]))
 setSetting("upkeep", "scale", 1)
 setSetting("upkeep", "attachToPanels", true)
@@ -838,7 +838,7 @@ check("P1 one supply sample and four expiry samples", #cellFrames() == 5 and vie
 check("P2 the samples read no client value", HARNESS.auraCalls == beforeCalls[1]
     and HARNESS.enchantCalls == beforeCalls[2] and HARNESS.itemCountCalls == beforeCalls[3]
     and HARNESS.usesAmmoCalls == beforeCalls[4])
-check("P4 six windows", #ns.Preview.Inspect().windows == 6, #ns.Preview.Inspect().windows)
+check("P4 seven windows", #ns.Preview.Inspect().windows == 7, #ns.Preview.Inspect().windows)
 setSetting("upkeep", "maximumIcons", 2)
 check("P1 maximumIcons cuts the expiry samples only", #cellFrames() == 3, #cellFrames())
 setSetting("upkeep", "maximumIcons", 6)

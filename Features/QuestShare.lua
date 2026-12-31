@@ -45,14 +45,11 @@ local OTHER_QUESTS = "Other quests"
 -- Zones the run's line in chat names before "+n more" (section 4.8).
 local ZONES_NAMED = 3
 
-local DEFAULT_ALPHA = 0.8
-local LIST_ALPHA = 0.95
 local BOX_HEIGHT = ns.QUEST_SHARE_PADDING * 2 + ns.QUEST_SHARE_BUTTON_HEIGHT
     + (ns.QUEST_SHARE_GAP + ns.QUEST_SHARE_LINE_HEIGHT) * 2
 local ROW_TEXT_INSET = 4
 
-local LIT = { background = { 0.22, 0.42, 0.80, 0.95 }, text = { 1, 1, 1 } }
-local DIM = { background = { 0.12, 0.12, 0.12, 0.70 }, text = { 0.62, 0.62, 0.62 } }
+local BUTTON = ns.Look.STATE
 local ROW_HIGHLIGHT = { 1, 1, 1, 0.18 }
 
 local PARTY = { PARTY = "Party", NOT_A_PARTY = "NotAParty", UNREAD = "Unread" }
@@ -1184,14 +1181,6 @@ end
 
 -- The box and the zone list (section 6) -----------------------------------------------------------------------
 
-local function panelAlpha()
-    local alpha = ns.ConfigStore.Get("equippedSkills", "panelAlpha")
-    if type(alpha) ~= "number" then
-        return DEFAULT_ALPHA
-    end
-    return alpha
-end
-
 local function combinedBagShown()
     local bag = _G.ContainerFrameCombinedBags
     if not bag then
@@ -1261,9 +1250,7 @@ end
 -- Lit is enabled and the lit look; dim, disabled and the dim look. What was drawn is remembered: an
 -- OnClick on a button drawn dim does nothing.
 local function drawButton(button, lit)
-    local look = lit and LIT or DIM
-    colourTexture(button.background, look.background)
-    button.label:SetTextColor(look.text[1], look.text[2], look.text[3])
+    ns.Look.Dress(button, lit and BUTTON.LIT or BUTTON.DIM)
     if lit then
         button:Enable()
     else
@@ -1352,8 +1339,8 @@ local function anchorBox(box)
     local frame = box.frame
     frame:ClearAllPoints()
     if above then
-        frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -ns.QUEST_SHARE_GAP)
-        frame:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -ns.QUEST_SHARE_GAP)
+        frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -ns.WINDOW_GAP)
+        frame:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -ns.WINDOW_GAP)
     elseif target then
         frame:SetWidth(ns.QUEST_SHARE_BOX_WIDTH)
         frame:SetPoint("TOPRIGHT", target, "TOPLEFT", ns.QUEST_SHARE_OFFSET_X, ns.QUEST_SHARE_OFFSET_Y)
@@ -1384,8 +1371,6 @@ render = function()
     drawButton(box.stop, view.stop)
     box.first:SetText(view.first)
     box.second:SetText(view.second)
-    box.alpha = panelAlpha()
-    ns.PanelChrome.SetAlpha(box.chrome, box.alpha)
     if not view.share then
         closeList()
     elseif state.listOpen then
@@ -1503,7 +1488,6 @@ local function ensureFrames()
         frameName = "PersonalAddonQuestShare",
         width = ns.QUEST_SHARE_BOX_WIDTH,
         height = BOX_HEIGHT,
-        alpha = panelAlpha(),
         strata = "MEDIUM",
         ownerKey = "questshare",
         ownerLabel = "the share box",
@@ -1528,14 +1512,13 @@ local function ensureFrames()
         frameName = "PersonalAddonQuestShareZones",
         width = ns.QUEST_SHARE_LIST_WIDTH,
         height = padding * 2 + ns.QUEST_SHARE_ROW_HEIGHT,
-        alpha = LIST_ALPHA,
         strata = ns.QUEST_SHARE_LIST_STRATA,
         ownerKey = "questsharezones",
         ownerLabel = "the zone list",
     })
     local list = { chrome = listChrome, frame = listChrome.frame, rows = {}, notes = {} }
     list.frame:SetClampedToScreen(true)
-    list.frame:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
+    list.frame:SetPoint("TOPRIGHT", frame, "TOPLEFT", -ns.WINDOW_GAP, 0)
     for index = 1, ns.QUEST_SHARE_ZONE_ROWS do
         list.rows[index] = newRow(list.frame)
     end

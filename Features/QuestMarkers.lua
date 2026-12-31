@@ -812,6 +812,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Quest markers on nameplates",
+    shortLabel = "Quest markers",
     description = "A marker over any monster an active quest still wants. It goes when you have killed or collected enough for that objective. Needs nameplates on and the QuestieDB addon enabled, and it switches itself off in dungeons and raids.",
     settingsPage = ns.SETTINGS_PAGE.QUESTS,
     settingsOrder = 20,

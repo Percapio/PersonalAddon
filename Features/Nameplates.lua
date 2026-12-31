@@ -2447,6 +2447,7 @@ defaultSettings.threatRole = Threat.ROLE_CHOICE.DPS
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Nameplates",
+    shortLabel = "Colours and names",
     description = "Hostile and neutral nameplates, coloured by who the monster is attacking.",
     settingsPage = ns.SETTINGS_PAGE.NAMEPLATES,
     settingsOrder = 10,

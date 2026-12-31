@@ -9,8 +9,8 @@ variants), Patch 02's (testsPatch02.lua, three variants), Phase 21's (tests21.lu
 three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch03.lua), Phase 23's (tests23.lua,
 three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants), Phase 25's and Patch 05's
 (tests25.lua, two variants), Phase 26's (tests26.lua), Phase 27's (tests27.lua, three variants), Phase 28's
-(tests28.lua, two variants), Phase 29's (tests29.lua, three variants) and Phase 30's (tests30.lua, five
-variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
+(tests28.lua, two variants), Phase 29's (tests29.lua, three variants), Phase 30's (tests30.lua, five
+variants) and Phase 31's (tests31.lua, four variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
 generator must reproduce Media/NewQuestMark.tga byte for byte. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
@@ -102,6 +102,12 @@ SESSIONS = [
     ("phase30-login", "tests30.lua"),
     ("phase30-badsaved", "tests30.lua"),
     ("phase30-noapi", "tests30.lua"),
+    # Phase 31 (Architecture/20261230-Phase31.md section 15.1): a fresh install, a 1.20.1 store, the plain look on a
+    # screen that does not read, and a client without the two calls a border needs.
+    ("phase31", "tests31.lua"),
+    ("phase31-upgrade", "tests31.lua"),
+    ("phase31-plain", "tests31.lua"),
+    ("phase31-noapi", "tests31.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
@@ -112,7 +118,7 @@ WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSort
            "auction scan", "craftPanel", "craft panel", "Kaydee", "goldWindow", "gold window", "questList",
            "quest list", "questShare", "quest sharing", "share box", "trinketBox", "trinket box",
            "openAllMail", "Open All", "ReagentSources", "flightCountdown", "flightCamera", "flight countdown",
-           "flight camera", "flight times")
+           "flight camera", "flight times", "appearance", "window borders")
 
 
 def toc_files():
@@ -147,6 +153,7 @@ def run_session(session, tests):
     lua.execute((HERE / "stubs28.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs29.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs30.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs31.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "

@@ -33,17 +33,15 @@ local PriceStore = ns.PriceStore
 
 local SCAN_BOX_WIDTH = 96
 local SCAN_BOX_OFFSET_X, SCAN_BOX_OFFSET_Y = -4, 0
-local SCAN_BOX_GAP = 2
+local SCAN_BOX_GAP = ns.WINDOW_GAP
 local SCAN_BOX_PADDING = 4
 local SCAN_BUTTON_HEIGHT = 16
 local SCAN_LINE_HEIGHT = 12
 local SCAN_BOX_HEIGHT = SCAN_BOX_PADDING * 2 + SCAN_BUTTON_HEIGHT + (2 + SCAN_LINE_HEIGHT) * 2
 local SCAN_BOX_POLL_SECONDS = 1
 local SCAN_WATCH_SECONDS = 1
-local DEFAULT_ALPHA = 0.8
 
-local LIT = { background = { 0.22, 0.42, 0.80, 0.95 }, text = { 1, 1, 1 } }
-local DIM = { background = { 0.12, 0.12, 0.12, 0.70 }, text = { 0.62, 0.62, 0.62 } }
+local BUTTON = ns.Look.STATE
 
 -- GetReplicateItemInfo's count, buyoutPrice and itemID: returns 3, 10 and 17 (premise 137).
 local ROW_SELECTION = { 3, "number", 10, "number", 17, "number" }
@@ -607,25 +605,6 @@ local function thousands(value)
     return (grouped:gsub("^,", ""))
 end
 
-local function panelAlpha()
-    local alpha = ns.ConfigStore.Get("equippedSkills", "panelAlpha")
-    if type(alpha) ~= "number" then
-        return DEFAULT_ALPHA
-    end
-    return alpha
-end
-
-local function light(button, lit)
-    local look = lit and LIT or DIM
-    local background = look.background
-    if button.background.SetColorTexture then
-        button.background:SetColorTexture(background[1], background[2], background[3], background[4])
-    else
-        button.background:SetTexture(background[1], background[2], background[3], background[4])
-    end
-    button.label:SetTextColor(look.text[1], look.text[2], look.text[3])
-end
-
 local function labelFor(view)
     local phase = view.phase
     if phase == PHASE.READY then
@@ -695,7 +674,7 @@ local function render()
     local label, lit = labelFor(view)
     box.button.label:SetText(label)
     box.labelText = label
-    light(box.button, lit)
+    ns.Look.Dress(box.button, lit and BUTTON.LIT or BUTTON.DIM)
     if lit then
         box.button:Enable()
     else
@@ -716,9 +695,6 @@ local function render()
     box.when:SetText(whenText)
     box.count:SetText(countText)
     box.whenText, box.countText = whenText, countText
-    local alpha = panelAlpha()
-    ns.PanelChrome.SetAlpha(box.chrome, alpha)
-    box.alpha = alpha
     box.frame:Show()
     box.visible = true
 end
@@ -742,7 +718,6 @@ local function ensureBox()
         frameName = "PersonalAddonAuctionScan",
         width = SCAN_BOX_WIDTH,
         height = SCAN_BOX_HEIGHT,
-        alpha = panelAlpha(),
         strata = "MEDIUM",
         ownerKey = "auctionscan",
         ownerLabel = "the auction scan box",
@@ -932,6 +907,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Auction house scan",
+    shortLabel = "Auction scan",
     description = "A Scan AH button by the bags reads the whole auction house into the item lines' prices. Clicked with the mouse; /pa scan does the same.",
     settingsPage = ns.SETTINGS_PAGE.TRADE,
     settingsOrder = 10,
@@ -1004,7 +980,6 @@ ns.AuctionScan = {
             boxPhase = box and box.phase,
             boxFrame = box and box.frame,
             boxButton = box and box.button,
-            boxAlpha = box and box.alpha,
             boxLabel = box and box.labelText,
             boxWhen = box and box.whenText,
             boxCount = box and box.countText,

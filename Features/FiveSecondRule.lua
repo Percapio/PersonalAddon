@@ -723,6 +723,7 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Five-second rule indicator",
+    shortLabel = "Five-second rule",
     description = "A line that sweeps across your mana bar while the five-second rule is running, then keeps a two-second regen rhythm while you fight.",
     settingsPage = ns.SETTINGS_PAGE.COMBAT,
     settingsOrder = 10,
