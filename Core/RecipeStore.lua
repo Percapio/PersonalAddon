@@ -32,10 +32,12 @@ local BIND = { FRESH = "Fresh", KEPT = "Kept", RESET = "Reset" }
 local COMMIT = { COMMITTED = "Committed", CHARACTERS_FULL = "CharactersFull", RECIPES_FULL = "RecipesFull" }
 local FORGET = { FORGOT = "Forgot", NO_MATCH = "NoMatch", AMBIGUOUS = "Ambiguous" }
 local INDEX_STEP = { CONTINUE = "Continue", DONE = "Done", STALE = "Stale" }
+local ROOM = { OPEN = "Open", UNTRAINED = "Untrained", HIGHEST = "Highest" }
 RecipeStore.BIND = BIND
 RecipeStore.COMMIT = COMMIT
 RecipeStore.FORGET = FORGET
 RecipeStore.INDEX_STEP = INDEX_STEP
+RecipeStore.ROOM = ROOM
 RecipeStore.COUNTER_NAMES = { "resetsOnBind", "recordsMalformed" }
 
 local state = {
@@ -384,6 +386,20 @@ function RecipeStore.Skill(characterKey, professionId)
     return { skillLevel = profession.skillLevel, maxSkillLevel = profession.maxSkillLevel }
 end
 
+-- Whether a profession's skill can still rise (Architecture/20261231-Patch08.md section 3.1).
+-- pre:  both numbers are a stored profession's
+-- post: Open below the maximum. At it, Highest when no rank goes further, and Untrained when a
+--       trainer can raise it
+function RecipeStore.SkillRoom(skillLevel, maxSkillLevel)
+    if skillLevel < maxSkillLevel then
+        return ROOM.OPEN
+    end
+    if maxSkillLevel >= ns.PROFESSION_HIGHEST_SKILL then
+        return ROOM.HIGHEST
+    end
+    return ROOM.UNTRAINED
+end
+
 -- Every craft and who knows it, for the gold window (Phase 26 section 3.3) --------------------
 
 -- post: the ids of the well-formed recipes that make an item, in no order
@@ -466,7 +482,9 @@ function RecipeStore.NewIndexBuild()
     }
 end
 
--- One recipe of one character's profession, folded into the uses being built.
+-- One recipe of one character's profession, folded into the uses being built. A reagent is kept only
+-- by a recipe that can still give the character skill-ups: learned, not grey, and the profession not at
+-- the highest skill. A maximum that a trainer can raise keeps it (Architecture/20261231-Patch08.md D3, D4).
 local function visitRecipe(build, professionId, profession, recipeId)
     local record = state.store.recipes[recipeId]
     if not validRecipe(record) then
@@ -481,6 +499,8 @@ local function visitRecipe(build, professionId, profession, recipeId)
     end
     local learnedHere = profession.learned[recipeId] == true
     local grey = type(record.maxTrivialLevel) == "number" and profession.skillLevel >= record.maxTrivialLevel
+    local keeps = learnedHere and not grey
+        and RecipeStore.SkillRoom(profession.skillLevel, profession.maxSkillLevel) ~= ROOM.HIGHEST
     for index = 1, #record.reagents do
         local reagent = record.reagents[index]
         local itemId = type(reagent) == "table" and reagent.itemId
@@ -496,7 +516,7 @@ local function visitRecipe(build, professionId, profession, recipeId)
                 use.byProfession[professionId] = recipes
             end
             recipes[recipeId] = recipes[recipeId] == true or learnedHere
-            if learnedHere and not grey then
+            if keeps then
                 use.keep = true
                 use.keepProfessions[professionId] = true
             end

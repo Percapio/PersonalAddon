@@ -29,6 +29,10 @@
 -- THE COLOUR CHECK. Core/RecipeColours.lua's points are a copy of the client's data. So each
 -- pass compares the colour they give a learned recipe with the one the client shows, and counts
 -- what it finds (Architecture/20261206-Patch05.md section 5). Nothing else depends on it.
+--
+-- THE HIGHEST SKILL is a constant, on the user's word: the client gives only a character's present
+-- maximum. So each commit looks for a maximum past it, and counts what it finds
+-- (Architecture/20261231-Patch08.md section 3.4). Nothing else depends on that either.
 
 local ADDON_NAME, ns = ...
 
@@ -73,7 +77,7 @@ local COUNTER_NAMES = {
     "skippedCharactersFull", "skippedRecipesFull", "skippedApiMissing",
     "recipesRead", "recipesSkipped", "recipesUnreadable", "schematicsRead", "schematicsUnreadable",
     "reagentSlotsSkipped", "rebuilds", "rebuildsStale", "apiMissing",
-    "coloursAgree", "coloursDiffer", "coloursUnknown",
+    "coloursAgree", "coloursDiffer", "coloursUnknown", "maximumPastHighest",
 }
 
 -- Enum.TradeskillRelativeDifficulty's names for a recipe's colour.
@@ -84,6 +88,8 @@ local COLOUR_BY_NAME = {
 
 -- Whether this UI load has noted a colour that differs: once, however often the index restarts.
 local colourNoted = false
+-- And whether it has noted a maximum past the highest skill, once in the same way.
+local maximumNoted = false
 
 local state = {
     enabled = false,
@@ -409,11 +415,28 @@ end
 
 local requestRebuild
 
+-- Whether the game has a rank that PROFESSION_HIGHEST_SKILL does not know of.
+-- pre:  the store has just committed profession
+local function checkMaximum(profession)
+    local maximum, highest = profession.maxSkillLevel, ns.PROFESSION_HIGHEST_SKILL
+    if maximum <= highest then
+        return
+    end
+    bump("maximumPastHighest")
+    if not maximumNoted then
+        maximumNoted = true
+        ns.Diagnostics.NoteFault(FEATURE_ID, format(
+            "a profession's maximum is %d, past the %d taken for the highest (PROFESSION_HIGHEST_SKILL)",
+            maximum, highest))
+    end
+end
+
 local function commitPass(pass)
     local outcome = ns.RecipeStore.CommitProfession(pass.characterKey, pass.identity, pass.professionId,
         pass.profession, pass.updates, state.build)
     if outcome == COMMIT.COMMITTED then
         bump("passesCommitted")
+        checkMaximum(pass.profession)
         requestRebuild()
         return endPass(pass, STEP.DONE)
     end

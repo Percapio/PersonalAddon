@@ -46,8 +46,8 @@ function HARNESS.showBookPage(shown)
 end
 
 -- The index would commit a recipe like this. record: characterKey, professionId, skillLevel,
--- name, learned, maxTrivialLevel, outputItemId, quantityMin, quantityMax, and reagents as
--- { { itemId, quantity }, ... }.
+-- maxSkillLevel (300 when not given), name, learned, maxTrivialLevel, outputItemId, quantityMin,
+-- quantityMax, and reagents as { { itemId, quantity }, ... }.
 function HARNESS.seedRecipe(recipeId, record)
     local ns = HARNESS_NS
     local reagents = {}
@@ -55,7 +55,8 @@ function HARNESS.seedRecipe(recipeId, record)
         reagents[index] = { itemId = reagent[1], quantity = reagent[2] }
     end
     local identity = { nameKind = ns.ClientRead.PLAIN, name = "Tester", realmKind = ns.ClientRead.PLAIN, realm = "Testrealm" }
-    local profession = { name = "Alchemy", skillLevel = record.skillLevel or 240, maxSkillLevel = 300, readAt = time() }
+    local profession = { name = "Alchemy", skillLevel = record.skillLevel or 240,
+        maxSkillLevel = record.maxSkillLevel or 300, readAt = time() }
     local update = {
         recipeId = recipeId,
         name = record.name or ("Recipe " .. recipeId),

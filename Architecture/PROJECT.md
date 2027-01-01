@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-30.
+Revised 2026-12-31.
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -183,7 +183,12 @@ README rules 1–11 give the detail.
   unit to a pixel (the user's screenshot, 2026-12-30; premise `SCREEN-PIXEL-UNIT`, defined in Phase 31 §11; Phase 31
   §3.2). Where a window's edge stands on exactly half a pixel such lines still come out uneven: the client rounds each
   side of a texture by itself, and `SetRoundLayoutToNearestPixel` does not mend it. Moved by 0.0275 of a pixel they were
-  even at every tenth of a pixel (the user's screenshots, 2026-12-30; Phase 31 §5.2).
+  even at every tenth of a pixel (the user's screenshots, 2026-12-30; Phase 31 §5.2). In a scrolled frame a side up to a
+  tenth of a pixel from a half can land on the wrong pixel too, always the same one for the same place, so a one-pixel
+  line comes out none, one or two thick; in the quest list, whose corner stands between two pixels, one side was 0.3
+  off. With the client's rounding off (`SetSnapToPixelGrid(false)`, `SetTexelSnappingBias(0)`) such lines were even at
+  every tenth of a pixel, in a scrolled frame that stood on whole pixels (the user's screenshots, 2026-12-31; Patch 08,
+  Appendix B).
 - `ConfigStore` writes every default into the saved file at first load (`mergeDefaults`, `Core/ConfigStore.lua`), so a
   changed default never reaches an existing install. Give the setting a new key (Phase 31 §3.4).
 - A probe or diagnostic writes to a SavedVariable that is read off disk after `/reload` or logout. Output
@@ -266,3 +271,5 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S22 | Decision | The windows' border is five one-pixel lines in the user's colours, outside in: 39260A, 6E5029, 997A52, 503C22, 362208; their background is the bags' own, 1F1E21. A review must not "correct" them to other art. A break of `BAG-BACKGROUND-COLOUR`, `BAG-BORDER-LAYOUT` or `BAG-BORDER-ART` is a reason to ask the user | Phase 31, D2, D3 (user, 2026-12-30) |
 | S23 | Decision | One background opacity for every window, and none per window | Phase 31, D9 (user, 2026-12-30) |
 | S24 | Decision | Only "Reset everything" turns features on or off. A page's reset leaves its feature's switch alone | Phase 31, D13 (user, 2026-12-30) |
+| S25 | Decision | The quest list's tag outlines stay as they are, lines of none to two pixels included. A review must not raise it again; what might even them is in Patch 08, Appendix B | Patch 08, D1 (user, 2026-12-31) |
+| S26 | Fact | 300 is the highest a profession's skill goes on Forever, by the user's word. Patch 08's `maximumPastHighest` counter, in the recipe index, re-checks it | Patch 08, D2 (user, 2026-12-31) |

@@ -3,7 +3,8 @@
 -- Check names follow the design's groups: C the cost model, K the Kaydee bridge, P the panel,
 -- N names, Z zones, U the command, L lifecycle, S structure, V the version. R is the recipe
 -- store's two reads (section 5.2). G is the skill-ups until green (Architecture/20261206-
--- Patch05.md section 10.1).
+-- Patch05.md section 10.1). SK is the skill line at and before the profession's maximum
+-- (Architecture/20261231-Patch08.md section 7.1); SK7 to SK9 are in tests23.lua.
 
 local ns = HARNESS_NS
 local format = string.format
@@ -453,6 +454,57 @@ local function skillLineChecks()
     local quiet = inspect().rows[1].left.textColor
     check("G10 and a grey recipe's line in grey", has("Grey: no skill-ups") and quiet[1] == 0.7 and quiet[2] == 0.7
         and quiet[3] == 0.7, drawn())
+end
+
+-- SK: the skill line where the profession's maximum comes in (Patch 08) ------------------------------------
+--
+-- Each recipe is committed in profession 129, at the skill and the maximum given, and shown.
+local function maximumChecks()
+    local BLUE, QUIET = "157 217 243", "178 178 178"
+    local GREY_POINT = { [4942] = 270, [8895] = 265, [3454] = 260, [17580] = 350 }
+
+    local function commit(recipeId, skillLevel, maxSkillLevel)
+        HARNESS.seedRecipe(recipeId, { outputItemId = ELIXIR, reagents = { { HERB, 1 } }, maxTrivialLevel = GREY_POINT[recipeId],
+            professionId = 129, skillLevel = skillLevel, maxSkillLevel = maxSkillLevel })
+    end
+    -- The panel's first row as drawn: its text, and its colour.
+    local function expect(name, text, colour)
+        local row = inspect().rows[1].left
+        local drawn = format("%.0f %.0f %.0f", row.textColor[1] * 255, row.textColor[2] * 255, row.textColor[3] * 255)
+        check(name, row.text == text and drawn == colour, row.text .. " / " .. drawn)
+    end
+    local function line(name, recipeId, skillLevel, maxSkillLevel, text, colour)
+        commit(recipeId, skillLevel, maxSkillLevel)
+        show(recipeId)
+        expect(name, text, colour)
+    end
+
+    line("SK1 both counts, the second to the cap", 4942, 240, 260,          -- 230, 270
+        "10 skill-ups to green at 250, 20 to your cap at 260", BLUE)
+    line("SK2 a green point at the cap is not counted to", 4942, 240, 250,
+        "10 skill-ups left, your cap is 250", BLUE)
+    line("SK2 nor one past it", 8895, 240, 250,                             -- 245, 265
+        "10 skill-ups left, your cap is 250", BLUE)
+    line("SK2 one skill-up, in the singular", 3454, 240, 241,               -- 220, 260
+        "1 skill-up left, your cap is 241", BLUE)
+    line("SK3 a cap at the grey point is not named", 4942, 240, 270,
+        "10 skill-ups to green at 250, 30 to grey at 270", BLUE)
+    line("SK3 nor one past it, for a recipe that is green", 3454, 240, 300,
+        "20 skill-ups left, grey at 260", BLUE)
+    line("SK4 at a maximum that training raises", 4942, 225, 225,
+        "No skill-ups until you train past 225", QUIET)
+    commit(4942, 225, 300)
+    tick()
+    expect("SK4 and the counts again once trained, by the poll",
+        "25 skill-ups to green at 250, 45 to grey at 270", BLUE)
+    line("SK5 at the highest skill", 17580, 300, 300,                       -- 310, 350
+        "No skill-ups: 300 is the highest", QUIET)
+    line("SK5 at a maximum past it, that maximum", 17580, 315, 315,
+        "No skill-ups: 315 is the highest", QUIET)
+    line("SK5 one below it", 17580, 299, 300,
+        "1 skill-up left, your cap is 300", BLUE)
+    line("SK6 grey comes before the maximum", 3454, 300, 300,
+        "Grey: no skill-ups", QUIET)
 end
 
 local function colourDataChecks()
@@ -1121,6 +1173,7 @@ local function body()
     bridgeChecks()
     panelChecks()
     skillLineChecks()
+    maximumChecks()
     colourDataChecks()
     nameChecks()
     zoneChecks()

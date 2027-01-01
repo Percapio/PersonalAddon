@@ -6,7 +6,7 @@ the files `PersonalAddon.toc` lists. The design is
 
 | Folder | What it does |
 |---|---|
-| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: sixty sessions, 3,418 checks after Phase 31. After the lint it runs G1, which checks that `glyphs/` reproduces `Media/NewQuestMark.tga` |
+| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: sixty sessions, 3,437 checks after Patch 08. After the lint it runs G1, which checks that `glyphs/` reproduces `Media/NewQuestMark.tga` |
 | `lint/` | The secret-read lint (README rule 10): fails any read of a value the client may make secret that bypasses `ClientRead`. Eight lines are allowlisted, each with its reason, in `secret_lint_allow.txt` |
 | `patchcheck/` | The patch check (README rule 11): after a client patch, tests every fact our designs rely on about Blizzard's code against the new UI export |
 | `glyphs/` | Draws the quest list's new-in-Forever mark, `Media/NewQuestMark.tga`: a white lemniscate, 32 by 32, the same bytes on every run (Architecture/20261210-Phase27.md section 7.2) |
@@ -78,6 +78,11 @@ checks them. The recipe index does, in game: if `recipeIndex`'s `coloursDiffer` 
 `coloursUnknown` grows after a patch, download
 `https://wago.tools/db2/SkillLineAbility/csv?build=<build>` into an empty folder and run
 `make_table.py` on it (Architecture/20261206-Patch05.md section 3.3).
+
+**The highest skill** a profession reaches is 300 by the user's word
+(Architecture/PROJECT.md, S26). If `recipeIndex`'s `maximumPastHighest` grows after a
+patch, the game has a new rank: ask the user, and change `PROFESSION_HIGHEST_SKILL` in
+`Core/Constants.lua` (Architecture/20261231-Patch08.md section 3.4).
 
 **The flight paths** are the client's data too. Any of three things is the sign after a patch: `flightTimes`'
 `legsUnknown` grows, or `flight`'s `landedElsewhere`, both of which `/pa flight` prints; or flights take much

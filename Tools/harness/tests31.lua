@@ -1234,7 +1234,7 @@ local SESSIONS = {
     ["phase31-noapi"] = noApiSession,
 }
 
-check("V1 the version is Phase 31's", ns.VERSION == "1.21.0-phase31", ns.VERSION)
+check("V1 the version is Patch 08's", ns.VERSION == "1.21.1-patch08", ns.VERSION)
 -- The body runs under pcall, so a breakage that raises still reports the checks before it.
 local bodyOk, bodyError = pcall(SESSIONS[SESSION])
 if not bodyOk then

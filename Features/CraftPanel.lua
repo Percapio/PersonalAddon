@@ -40,6 +40,7 @@ local PLAIN = ClientRead.PLAIN
 local WorkQueue = ns.WorkQueue
 local STEP = WorkQueue.STEP
 local RecipeStore, PriceStore = ns.RecipeStore, ns.PriceStore
+local ROOM = RecipeStore.ROOM
 local KaydeeBridge, CraftCost, RecipeColours = ns.KaydeeBridge, ns.CraftCost, ns.RecipeColours
 local SOURCE, SALE = CraftCost.SOURCE, CraftCost.SALE
 local ReagentSources, QuestieDBBridge = ns.ReagentSources, ns.QuestieDBBridge
@@ -307,23 +308,35 @@ local function skillUps(count)
     return format("%d skill-up%s", count, count == 1 and "" or "s")
 end
 
--- The skill line and its colour, or nil (Patch 05 section 4). A recipe still orange or yellow
--- gives both counts, when its green point is known.
+-- The skill line and its colour, or nil (Architecture/20261231-Patch08.md section 3.2). The count ends
+-- at the grey point, or at the profession's maximum when that comes first; at a maximum there are no
+-- skill-ups to count. A recipe still orange or yellow gives both counts, when its green point is known
+-- and comes before that end.
 local function skillText(recipe, characterKey)
     local skill, grey = RecipeStore.Skill(characterKey, recipe.professionId), recipe.maxTrivialLevel
     if not skill or not grey then
         return nil
     end
-    local level = skill.skillLevel
+    local level, maximum = skill.skillLevel, skill.maxSkillLevel
     if level >= grey then
         return "Grey: no skill-ups", COLOUR.QUIET
     end
-    local kind, _, green = RecipeColours.Points(recipe.recipeId, grey)
-    if kind == RecipeColours.KNOWN and level < green and green < grey then
-        return format("%s to green at %d, %d to grey at %d", skillUps(green - level), green, grey - level, grey),
-            COLOUR.SKILL
+    local room = RecipeStore.SkillRoom(level, maximum)
+    if room == ROOM.HIGHEST then
+        return format("No skill-ups: %d is the highest", maximum), COLOUR.QUIET
     end
-    return format("%s left, grey at %d", skillUps(grey - level), grey), COLOUR.SKILL
+    if room == ROOM.UNTRAINED then
+        return format("No skill-ups until you train past %d", maximum), COLOUR.QUIET
+    end
+    local capped = maximum < grey
+    local lastSkill = min(maximum, grey)
+    local kind, _, green = RecipeColours.Points(recipe.recipeId, grey)
+    if kind == RecipeColours.KNOWN and level < green and green < lastSkill then
+        return format("%s to green at %d, %d to %s at %d", skillUps(green - level), green, lastSkill - level,
+            capped and "your cap" or "grey", lastSkill), COLOUR.SKILL
+    end
+    return format(capped and "%s left, your cap is %d" or "%s left, grey at %d", skillUps(lastSkill - level), lastSkill),
+        COLOUR.SKILL
 end
 
 local function reagentTexts(line, name)

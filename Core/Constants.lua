@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.21.0-phase31"
+ns.VERSION = "1.21.1-patch08"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -579,6 +579,10 @@ ns.REAGENT_INDEX_RECIPES_PER_FRAME = 200
 ns.RECIPE_CHARACTER_CAPACITY = 16
 ns.RECIPE_CAPACITY = 6000
 ns.RECIPES_FORMAT_VERSION = 1
+-- The highest a profession's skill goes on Forever. The user's word (Architecture/PROJECT.md, S26):
+-- the client gives only a character's present maximum. The recipe index counts a maximum past it,
+-- maximumPastHighest (Architecture/20261231-Patch08.md section 3).
+ns.PROFESSION_HIGHEST_SKILL = 300
 
 -- The price store (section 7.3): the most items one snapshot holds, and how far in the
 -- future a saved request time may lie before it is taken for a clock change and cleared.

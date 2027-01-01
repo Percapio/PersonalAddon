@@ -4,7 +4,9 @@
 -- no GetAllRecipeIDs, no ReplicateItems, no Item tooltip data type, and a price table of the
 -- wrong shape. Check names follow the design's table: W the queue, CR CallSelected, M money,
 -- P the price store, R the recipe index, A the item lines, C commands, S the scan, B its
--- box, HB the hold-back wording, G the page, N no API, V the version.
+-- box, HB the hold-back wording, G the page, N no API, V the version. SK7 to SK9 are KEEP at a
+-- profession's maximum, and the note of one past the highest (Architecture/20261231-Patch08.md
+-- section 7.1); SK1 to SK6 are in tests25.lua.
 
 local ns = HARNESS_NS
 local format = string.format
@@ -337,6 +339,56 @@ if MAIN then
     check("R8 no KEEP from a grey or unlearned recipe", crystal and not crystal.keep, crystal and tostring(crystal.keep))
     check("R8 a missing grey point counts as not grey", unknownGrey and unknownGrey.keep)
 
+    -- SK7, SK8: KEEP at a profession's maximum. A table of characters stands in for the store's while
+    -- an index is built. Each has learned 9003, its grey point past the highest skill for these checks,
+    -- and 9006, which has none; their reagents are 7003 and 7004.
+    do
+        local store, elixir = PersonalAddonRecipes, PersonalAddonRecipes.recipes[9003]
+        local realCharacters, realGreyPoint = store.characters, elixir.maxTrivialLevel
+        local function rebuild()
+            local build, step = ns.RecipeStore.NewIndexBuild(), nil
+            repeat
+                step = ns.RecipeStore.IndexBuildStep(build, 1000)
+            until step ~= ns.RecipeStore.INDEX_STEP.CONTINUE
+            return ns.RecipeStore.InstallIndex(build)
+        end
+        -- skills: one { skill, maximum } a character. Answers the two reagents' uses, and what they say.
+        local function usesWith(skills)
+            local known = { [9003] = true, [9006] = true }
+            store.characters = {}
+            for index, skill in ipairs(skills) do
+                store.characters["Player-8-" .. index] = { name = "Crafter" .. index, seenAt = 1, professions = { [171] = {
+                    name = "Alchemy", skillLevel = skill[1], maxSkillLevel = skill[2], listed = known, learned = known, readAt = 1,
+                } } }
+            end
+            local installed = rebuild()
+            store.characters = realCharacters
+            local crystalUse, noGreyUse = ns.RecipeStore.ReagentUse(7003) or {}, ns.RecipeStore.ReagentUse(7004) or {}
+            return crystalUse, noGreyUse, format("installed %s; %s, %s; %s, %s", tostring(installed), tostring(crystalUse.keepText),
+                tostring(crystalUse.usedInText), tostring(noGreyUse.keepText), tostring(noGreyUse.usedInText))
+        end
+        local function bothKept(skills)
+            local crystalUse, noGreyUse, said = usesWith(skills)
+            return crystalUse.keep == true and noGreyUse.keep == true and crystalUse.keepText == "Alchemy" and noGreyUse.keepText == "Alchemy", said
+        end
+        local function neitherKept(skills)
+            local crystalUse, noGreyUse, said = usesWith(skills)
+            return crystalUse.keep == false and noGreyUse.keep == false and crystalUse.keepText == nil and noGreyUse.keepText == nil
+                and crystalUse.usedInText == "Used in: Alchemy (1 known)" and noGreyUse.usedInText == "Used in: Alchemy (1 known)", said
+        end
+
+        elixir.maxTrivialLevel = 330
+        check("SK7 one below the highest skill, KEEP", bothKept({ { 299, 300 } }))
+        check("SK7 at it, no KEEP, and still Used in", neitherKept({ { 300, 300 } }))
+        check("SK7 nor at a maximum past it", neitherKept({ { 315, 315 } }))
+        check("SK8 at a maximum that training raises, KEEP", bothKept({ { 225, 225 } }))
+        local firstOrder, firstSaid = bothKept({ { 300, 300 }, { 299, 300 } })
+        local secondOrder, secondSaid = bothKept({ { 299, 300 }, { 300, 300 } })
+        check("SK8 another character's skill keeps it, in either order", firstOrder and secondOrder, firstSaid .. " / " .. secondSaid)
+        elixir.maxTrivialLevel = realGreyPoint
+        rebuild()
+    end
+
     local schematicsBefore = HARNESS.trade.calls.GetRecipeSchematic
     HARNESS.fire("TRADE_SKILL_LIST_UPDATE")
     frames(6)
@@ -380,6 +432,37 @@ if MAIN then
     check("R12 a zero id or maximum skips as ProfessionUnreadable",
         count("recipeIndex", "skippedProfessionUnreadable") == zeroBefore + 2)
     HARNESS.trade.profession = saved
+
+    -- SK9: a maximum past the highest skill is counted at each commit, and noted once. The pass after
+    -- it puts the session's own profession back.
+    do
+        local function pastHighest()
+            local _, session = ns.Diagnostics.Sessions()
+            local messages = {}
+            for _, note in ipairs(session.faults) do
+                if note.featureId == "recipeIndex" then
+                    messages[#messages + 1] = note.message
+                end
+            end
+            return count("recipeIndex", "maximumPastHighest"), table.concat(messages, "; ")
+        end
+        local function pass()
+            HARNESS.fire("TRADE_SKILL_LIST_UPDATE")
+            frames(6)
+        end
+        local counted, noted = pastHighest()
+        check("SK9 a maximum at the highest is neither counted nor noted", count("recipeIndex", "passesCommitted") > 0
+            and counted == 0 and noted == "", counted .. "; " .. noted)
+        HARNESS.trade.profession = { professionID = 171, professionName = "Alchemy", skillLevel = 240, maxSkillLevel = 375 }
+        pass()
+        pass()
+        counted, noted = pastHighest()
+        check("SK9 one past it is counted at each commit, and noted once", counted == 2
+            and noted == "a profession's maximum is 375, past the 300 taken for the highest (PROFESSION_HIGHEST_SKILL)",
+            counted .. "; " .. noted)
+        HARNESS.trade.profession = saved
+        pass()
+    end
 
     -- R4: a profession change mid-pass commits nothing; the pass queued after it reads the new one.
     local committedBefore = count("recipeIndex", "passesCommitted")
