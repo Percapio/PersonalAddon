@@ -219,8 +219,8 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 | Craft panel beside the profession window |
 | :---: |
-| ![An elixir's recipe in the profession window, and beside it the craft panel with its reagents, cost, sale price and loss](Images/craft_panel.png) |
-| *This elixir costs 22 silver 67 copper to make and sells for 17 silver 5 copper, so crafting it loses 6 silver 47 copper once the auction house has its cut.* |
+| ![A blacksmithing recipe in the profession window, and beside it the craft panel with its skill-ups, reagents, cost, vendor value and loss](Images/craft_panel.png) |
+| *These wristguards cost 6 gold 76 silver 13 copper to make. The last scan has no auction price for them, so they count at their vendor price, 95 silver 35 copper, and crafting them loses 5 gold 80 silver 78 copper.* |
 
 | A reagent's tooltip | Gold window |
 | :---: | :---: |
