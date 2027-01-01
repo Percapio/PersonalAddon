@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.21.1-patch08"
+ns.VERSION = "1.22.0-phase32"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -983,3 +983,73 @@ ns.WINDOW_GAP = 8
 ns.PREVIEW_PANEL.FLIGHT_COUNTDOWN = "FlightCountdown"
 ns.FLIGHT_SAMPLE_HEADING = "Tarren Mill : Grom'gol"
 ns.FLIGHT_SAMPLE_TIME = "4:32"
+
+-- Phase 32: the posture gauge, the runner markers and the fight log (Architecture/20270101-Phase32.md section 11.1) ---
+
+-- PersonalAddonFights: its format, the fights it keeps, and the kinds of creature that have run (section 4.3).
+ns.FIGHTS_FORMAT_VERSION = 1
+ns.FIGHT_LOG_CAPACITY = 50
+ns.RUNNER_KIND_CAPACITY = 200
+
+-- The fight watch: four looks a second, in a fight only, and what it holds of one at most (section 6).
+ns.FIGHT_SWEEP_SECONDS = 0.25
+ns.FIGHT_MOBS_CAPACITY = 60
+ns.FIGHT_RUNS_CAPACITY = 20
+ns.FLEE_INBOX_CAPACITY = 10
+
+-- What a mob's emote says as it breaks, "%s" and all, and the type of creature that may (section 3.2). Both are the
+-- English client's words (D20).
+ns.FLEE_EMOTE = "%s attempts to run away in fear!"
+ns.HUMANOID_TYPE = "Humanoid"
+
+-- Choices, and no facts about the game: to be changed by what the fight log shows, never "corrected" to game data
+-- (PROJECT.md S28). A mob that joins within the opening belongs to the pull. LOW lights at this fraction of a mob's
+-- health. A run lasts this long at least, this long when the distance does not read, and this long at most. Being low
+-- on mana lasts until the costliest heal has been affordable for so long.
+ns.FIGHT_OPENING_SECONDS = 5
+ns.RUNNER_BREAK_HEALTH = 0.25
+ns.RUN_SHORTEST_SECONDS = 8
+ns.RUN_UNSEEN_SECONDS = 15
+ns.RUN_LONGEST_SECONDS = 20
+ns.LOW_MANA_OVER_SECONDS = 8
+
+-- The pips each row of the gauge lights, with mana enough and low: defence, runner, offence. Every cell adds up to six
+-- (section 6.4; PROJECT.md S27 and S28).
+ns.POSTURE_TABLE = {
+    Pulled = { normal = { sys = 1, eng = 0, wep = 5 }, low = { sys = 3, eng = 0, wep = 3 } },
+    Pressed = { normal = { sys = 3, eng = 0, wep = 3 }, low = { sys = 5, eng = 0, wep = 1 } },
+    Overrun = { normal = { sys = 5, eng = 0, wep = 1 }, low = { sys = 6, eng = 0, wep = 0 } },
+    Running = { normal = { sys = 1, eng = 4, wep = 1 }, low = { sys = 2, eng = 4, wep = 0 } },
+    RunningPressed = { normal = { sys = 3, eng = 3, wep = 0 }, low = { sys = 3, eng = 3, wep = 0 } },
+}
+
+-- A paladin's spells, each by one id of the client's. The ranks are found by that spell's name (section 5.2).
+ns.PALADIN_SPELLS = {
+    HolyLight = 635,
+    FlashOfLight = 19750,
+    HolyShock = 1311606,
+    HammerOfJustice = 853,
+    HammerOfWrath = 24275,
+    Judgement = 20271,
+}
+-- No spellbook is this long; this only bounds the walk if the client counts wrong.
+ns.SPELLBOOK_ENTRIES_MAXIMUM = 400
+-- Two items with ranges of 5 and 10 yards, which say how far a mob is without being carried (section 3.2).
+ns.REACH_ITEMS = { 8149, 9606 }
+
+-- The gauge (section 7). A lit pip's opacity in the table's first cell, where nothing calls for care; and how many mobs
+-- about to run its warning can show at once. The colours mean something, so they are the same in both looks.
+ns.GAUGE_DIM = 0.55
+ns.GAUGE_OUTLINES = 8
+ns.GAUGE_COLOURS = { SYS = hex("4DA6FF"), ENG = hex("E61A1A"), WEP = hex("C2B8A6"), BREAK = hex("E69900") }
+ns.PREVIEW_PANEL.POSTURE_GAUGE = "PostureGauge"
+ns.PREVIEW_GROUP.POSTURE_GAUGE = "PostureGauge"
+
+-- The markers made at enable: more mobs than this on one player are marked no further (section 8).
+ns.RUNNER_MARKER_CAPACITY = 16
+
+-- The log (section 9): the shortest fight it keeps, when it asks the game's meter for the damage taken, as the damage
+-- breakdown does, and the lines of its window.
+ns.FIGHT_LOG_SHORTEST_SECONDS = 10
+ns.FIGHT_METER_SECONDS = { 0.6, 2.0 }
+ns.FIGHT_LOG_ROWS = 15

@@ -455,8 +455,9 @@ class RealExportTests(unittest.TestCase):
         # (Phase 27 section 10). Phase 28 added six, premises 177-182 (Phase 28 section 10). Phase 29
         # added twenty-three, premises 183-205 (Phase 29 section 10). Phase 30 added twenty, premises
         # 206-225 (Phase 30 section 10). Patch 07 retired 225 and added two, 226 and 227: 214 - 1 + 2
-        # (Patch 07 section 10). Phase 31 added five, premises 228-232 (Phase 31 section 11).
-        self.assertEqual(len(register), 220)
+        # (Patch 07 section 10). Phase 31 added five, premises 228-232 (Phase 31 section 11). Phase 32 added
+        # nineteen, premises 233-251 (Phase 32 section 10).
+        self.assertEqual(len(register), 239)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -837,6 +838,29 @@ class RealExportTests(unittest.TestCase):
             self.assertIn(check["file"], current.load_set.files)
             text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
             self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t42_the_phase32_premises_hold_on_the_current_export(self):
+        # Architecture/20270101-Phase32.md section 10. As T34: how a frame is lit by a health nobody may read,
+        # what the client says of spells, casts, a mob that flees and the damage taken, and the structures,
+        # enumerations and orders of answers that the check's own index does not hold.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        phase32 = ("ALPHA-TAKES-HIDDEN", "HEALTH-PERCENT-TAKES-CURVE", "CURVE-LINEAR-TYPE",
+                   "COOLDOWN-ACTIVE-NEVER-SECRET", "USABLE-SAYS-SHORT-OF-POWER", "MONSTER-EMOTE-PAYLOAD",
+                   "CAST-SENT-PAYLOAD", "METER-DAMAGE-TAKEN", "LOW-HEALTH-FLASH", "SCALED-FRAME-CENTRE",
+                   "SPELLBOOK-LINE-FIELDS", "SPELLBOOK-ITEM-FIELDS", "SPELLBOOK-KINDS", "SPELL-INFO-NAME",
+                   "UNIT-CLASS-ORDER", "CREATURE-TYPE-ORDER", "IN-INSTANCE-ORDER", "METER-CURRENT-SESSION",
+                   "METER-SOURCE-TOTAL")
+        self.assertEqual(len(phase32), 19)
+        for premise_id in phase32:
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if check["kind"] == "Pattern":
+                self.assertIn(check["file"], current.load_set.files)
+                text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+                self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
 
     def test_t15_every_file_in_running_stacks_is_in_the_load_set(self):
         loaded = {name.lower() for name in load_set.resolve_load_set(paths.EXPORT).files}

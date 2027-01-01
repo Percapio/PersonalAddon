@@ -64,7 +64,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. The list on the left has every feature under its group: General, Flights, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. A feature's box turns it on or off, and its name opens its page: what it does, and its settings. The name of a feature that is off is dim, and its page says so, or says why a feature that is on cannot run. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
   - **Colours:** click a colour's swatch for red, green and blue sliders from 0 to 255 and a hex box, which takes `ff4040` or `#FF4040`. Enter applies the hex; Esc puts the stored colour back.
   - **Preview:** *Show all windows for adjusting*, at the bottom of every page, shows every window with sample contents. While it is on, adjusting a window's setting shows that window. A fight turns it off.
-  - **Defaults, three ways:** a setting that is not at its default has a small *reset* at the end of its row. **Reset this page**, at the bottom, puts back the page's settings and leaves the feature on or off as it is. **Reset everything**, on the Appearance page, puts back every setting in the window, and turns each feature on or off as a fresh install has it. Both buttons ask for a second click within four seconds. Recorded prices, recipes and flight times stay, and so do the macros' names, the threat role and the window's place.
+  - **Defaults, three ways:** a setting that is not at its default has a small *reset* at the end of its row. **Reset this page**, at the bottom, puts back the page's settings and leaves the feature on or off as it is. **Reset everything**, on the Appearance page, puts back every setting in the window, and turns each feature on or off as a fresh install has it. Both buttons ask for a second click within four seconds. Recorded prices, recipes, flight times and fights stay, and so do the macros' names, the threat role and the window's place.
   - **Position:** drag the title bar, and the window opens where you left it, on the page you left. `/pa options reset` centres it again, on the Appearance page.
   - **Mouse only, and no Esc:** the controller's cursor never reaches the window or the Options button, on purpose (see [Tried and Not Possible](#tried-and-not-possible)). Esc does not close it, because that needs an entry in Blizzard's `UISpecialFrames`, which rule 2 forbids; its **x** button and `/pa options` close it. `/pa set settingsWindow showLauncher false` hides the Options button.
 - **Appearance ([`Features/Appearance.lua`](Features/Appearance.lua), [`Core/Look.lua`](Core/Look.lua), [`Core/PanelChrome.lua`](Core/PanelChrome.lua)):**
@@ -103,6 +103,42 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Ammo and soul shards:** an ammo count whenever the game says you use ammo (the same test the character pane uses for its ammo slot), and a soul shard count on a warlock. Amber below 200 ammo or 3 shards, red below 50 ammo or at 0 shards. Dropping into red posts one toast, in combat too.
   - **Hidden in combat:** the game hides buff timers from addons during combat, so the panel steps aside rather than show stale numbers.
   - **Placement:** one checkbox attaches it to the left of the damage breakdown, or the threat panel when the breakdown is off. Otherwise it sits by the player frame. Offsets and scale are in its settings, its opacity is every window's, on the Appearance page, and *"Show all windows for adjusting"* shows it with sample icons.
+- **Combat Posture Gauge ([`Features/PostureGauge.lua`](Features/PostureGauge.lua)):**
+  For a paladin fighting outdoors: six pips near your character, shared by three columns that show the style the fight calls for. **SYS** is defence, healing included. **ENG** is a runner to stop before it brings friends. **WEP** is offence.
+
+  | In the fight | SYS · ENG · WEP | Low on mana |
+  |---|---|---|
+  | One or two mobs on you, none uninvited | 1 · 0 · 5 | 3 · 0 · 3 |
+  | One uninvited, or three in all | 3 · 0 · 3 | 5 · 0 · 1 |
+  | Two uninvited, or four in all | 5 · 0 · 1 | 6 · 0 · 0 |
+  | A mob is running | 1 · 4 · 1 | 2 · 4 · 0 |
+  | A mob is running, and an uninvited one is on you | 3 · 3 · 0 | 3 · 3 · 0 |
+
+  - **Uninvited:** a mob that joins more than five seconds into the fight and is not your target as it joins.
+  - **Dim pips:** the table's first cell. Nothing calls for care.
+  - **Hollow ENG pips:** you have no answer to the runner. Hammer of Wrath is not ready, and Hammer of Justice is not ready or the runner is past its 10 yards.
+  - **Amber frame around ENG:** a mob on you that may run is at 25% health or less.
+  - **Never your mana:** the game hides that from addons. *Low* means you cannot afford your costliest Holy Light, and it lasts until you have been able to for eight seconds.
+  - **Placement:** drag it with the mouse while *Show all windows for adjusting* is on, or use its settings. In a fight it takes no clicks.
+  - **Instances:** it rests in every kind of them.
+
+  > [!TIP]
+  > The gauge counts mobs by their nameplates, as the threat panel does. Keep enemy nameplates on, and turn on **Options → Nameplates → Offscreen Nameplates**: without it, a mob behind the camera is not counted.
+- **Fight Log ([`Features/FightLog.lua`](Features/FightLog.lua)):**
+  A paladin's last fifty outdoor fights of ten seconds or more, newest first. **Fight log**, the lowest of the boxes beside your open bags, opens and closes it, and so does `/pa fights`. The mouse wheel scrolls it.
+
+  | Column | What it says |
+  |---|---|
+  | Began | The time today, the date before today |
+  | Length | Minutes and seconds. A fight you died in says "died", and its line is red |
+  | On you | The most mobs on you at once |
+  | Adds | The mobs that joined uninvited |
+  | Ran, away | The mobs that ran, and how many of those got more than 10 yards away |
+  | Attacks · heals · hammers | What your mana went on. Hammers are Hammer of Justice and Hammer of Wrath |
+  | Low | The seconds you were low on mana |
+  | Taken | The damage you took, from the game's own meter, or a dash when it has none |
+
+  `/pa fights last` adds how long each row of the gauge held. The log keeps no mob's name. All your paladins share it. The mana of the pull itself is in no column, and a fight cut by a `/reload` is left out.
 
 ### Nameplates
 
@@ -143,6 +179,13 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   Scales nameplate bar height from 30% to 100% of Blizzard's base layout, automatically adapting to the player's selected UI Style and Global Scale.
 - **Rare Alerts ([`Features/RareAlerts.lua`](Features/RareAlerts.lua)):**
   A toast with the name and level, and the raid-warning sound, when a rare or rare-elite mob gets a nameplate in the open world. World bosses don't count. Each creature alerts once every 10 minutes (a setting), and dead rares and ones another player has tagged are skipped. The toast carries the same rarity art the nameplate shows, and the sound has its own switch. Needs enemy nameplates on. **Nothing fires in dungeons and raids.**
+- **Runner Markers ([`Features/RunnerMarkers.lua`](Features/RunnerMarkers.lua)):**
+  Over the nameplates of the mobs fighting you, outdoors: **LOW**, amber, on one that may run and is at 25% health or less, and **RUN**, red, on one that is running. For every class, with the game in English.
+  - **Who may run:** every humanoid, and any other kind of mob once one of it has run from you. Up to 200 such kinds are remembered, by the creature's id; `/pa fights forget` forgets them.
+  - **LOW is no promise:** some humanoids never run, and LOW shows on them too. It still tells you which mob is nearly dead, in time for Hammer of Wrath.
+  - **RUN can show on two mobs:** the game says that a mob of some name runs, and not which one. Each mob of that name on you is marked, and a marker shows at 25% health or less only.
+  - **The game lights them:** a mob's health is hidden from addons. PersonalAddon hands the game a marker for each mob and never learns which ones show.
+  - Needs enemy nameplates on. The markers' place and size are settings.
 - **Quest Markers on Nameplates ([`Features/QuestMarkers.lua`](Features/QuestMarkers.lua)):**
   Renders an indicator beside the nameplates of monsters an active quest objective still wants. The marker **clears as soon as that objective is satisfied** — the kill count filled, or enough of the item collected — including on the creatures that drop a quest item rather than only on named kill targets. A setting keeps markers until the quest leaves the log instead, for farming a mob whose objective is already done. Requires QuestieDB and enemy nameplates enabled. **Automatically disabled in dungeons and raids** where the client withholds unit GUIDs to prevent misleading false negatives.
 
@@ -262,7 +305,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 ### Developer & Preview Tools
 
 - **Comprehensive Preview Mode ([`Core/Preview.lua`](Core/Preview.lua)):**
-  `/pa preview on`, or *Show all windows for adjusting* at the bottom of the settings window, renders mock instances of the skills panel, damage breakdown/threat HUD/flight countdown, Upkeep, and toast notifications above other windows to facilitate spatial positioning. The breakdown, the threat HUD and the countdown share a place, so they show in turn: the one you adjusted last, or the one you name (`/pa preview dps`, `threat` or `flight`). Upkeep's samples show beside them. Automatically dismisses upon entering combat.
+  `/pa preview on`, or *Show all windows for adjusting* at the bottom of the settings window, renders mock instances of the skills panel, damage breakdown/threat HUD/flight countdown, Upkeep, the posture gauge, and toast notifications above other windows to facilitate spatial positioning. The breakdown, the threat HUD and the countdown share a place, so they show in turn: the one you adjusted last, or the one you name (`/pa preview dps`, `threat` or `flight`). Upkeep's samples and the gauge show beside them, and the gauge can be dragged. Automatically dismisses upon entering combat.
 - **Fast UI Reload ([`Features/ReloadCommand.lua`](Features/ReloadCommand.lua)):**
   Provides `/rl` to reload the user interface. Its switch is *Reload command* in the settings window's list.
 
@@ -296,6 +339,8 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa craft`, `/pa craft <item>` | Reports what the craft panel shows, or why it is hidden, and whether Kaydee's vendor prices can be read; with an item's number, its auction price, its vendor price and every zone it comes from: for a fish, which site says so; for a looted item, how many creatures drop it; and when it could not be read, why |
 | `/pa gold`, `/pa gold status` | Shows or hides the most profitable crafts; `status` reports the ranking, what it is based on and what was left out |
 | `/pa dps`, `/pa threat`, `/pa plates`, `/pa fsr` | Dumps state of the damage meter (entries merged per spell, the shares' sum), threat monitor, nameplates (guild names, NPC roles and whether they can be read, name alignment and its capability, player name colours and why each name was left alone, and the draw distance), and FSR tracker (casts that spent mana, cost nothing, or could not be priced, and the regen ticks: started, skipped and stopped, by reason) |
+| `/pa gauge` | Whether the posture gauge and the runner markers are on, or why not; the fight under way: how long, the mobs on you, those uninvited, those that may run, the runs, and the pips; the spells it goes by, with their mana; how many kinds beside humanoids are known to run; and the counters |
+| `/pa fights`, `/pa fights last`, `/pa fights clear`, `/pa fights forget` | Opens or closes the fight log; `last` prints the newest fight, with how long each row of the gauge held, and the counters; `clear` forgets the fights, and `forget` the kinds of mob that have run from you |
 | `/pa preview [on\|off\|threat\|dps\|flight]` | Manages visual adjustment preview mode and picks which window shows in the HUD's place |
 | `/pa blocked`, `/pa blocked stack <n>`, `/pa blocked clear`, `/pa blocked selftest` | Lists the refusals the client blamed on PersonalAddon, with their paths; `stack` prints one record's saved stack, `clear` empties the saved log, `selftest` checks the recorder against fixed samples |
 | `/pa taint`, `/pa taint <name>` | Asks the client whether the Blizzard variables past refusals named are tainted, and by whom; with a name, checks that one |
@@ -456,8 +501,28 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### A Mob Vanished from the Threat Panel
 
-- **Mechanism:** The threat panel lists mobs that have a nameplate. When the client removes a plate — the mob is behind you, or off the edge of the screen — its row goes with it, even while the mob is still fighting you.
+- **Mechanism:** The threat panel lists mobs that have a nameplate. When the client removes a plate — the mob is behind you, or off the edge of the screen — its row goes with it, even while the mob is still fighting you. The posture gauge and the fight log count mobs the same way.
 - **Fix:** Turn on **Options → Nameplates → Offscreen Nameplates**. With it, the client keeps the plate of anything in combat with you or your group, so the panel keeps the row. PersonalAddon never changes this option itself; it is yours to set. Details in [`Architecture/20261021-Phase20.md`](Architecture/20261021-Phase20.md) §4.
+
+### The Gauge Is Not There
+
+- **Mechanism:** The posture gauge shows in a fight, outdoors, on a paladin. In an instance of any kind it rests.
+- **Fix:** `/pa gauge` says whether it is on, or why it is not. *Show all windows for adjusting* shows where it stands.
+
+### LOW on a Mob That Never Ran
+
+- **Mechanism:** LOW shows on every humanoid at 25% health or less. Not every kind runs, and the game does not say which do.
+- **Fix:** None needed: the mob is nearly dead, and LOW says so. `/pa off runnerMarkers` turns both markers off. For a mob that is no humanoid, `/pa fights forget` empties the list of kinds that have run.
+
+### RUN on Two Mobs
+
+- **Mechanism:** The game's message names the mob that runs, and two mobs of one name look the same in it. RUN shows on each of them that is at 25% health or less.
+- **Fix:** None: the game does not say more (see [Tried and Not Possible](#tried-and-not-possible)).
+
+### No Runner Markers
+
+- **Mechanism:** The markers need the game in English, enemy nameplates on, and a fight outdoors. A mob that is no humanoid gets LOW only once one of its kind has run from you.
+- **Fix:** `/pa gauge` says whether they are on, or why they are not. Details in [`Architecture/20270101-Phase32.md`](Architecture/20270101-Phase32.md) §8.
 
 ---
 
@@ -477,6 +542,7 @@ To eliminate redundant execution overhead, PersonalAddon intentionally omits fea
 - Your own group buffs on raid frames: **Cooldown Settings → Group Buffs**. A buff moved to Shown is drawn on the raid frame of each member who has it from you, in combat too, and a visual alert can mark it.
 - A swing timer.
 - A camera that follows you: **Options → Gamepad → Camera → Follow Camera**, everywhere and at the game's own speed. The flight camera is for flights alone, slower, and keeps the angle you leave it at.
+- A warning for your own health: the edge of the screen flashes at 35% or less, in and out of combat. One of the game's combat options turns it off. The posture gauge leaves your health to it.
 - Landing early: **Request Stop**, the pad's Back button on a flight, lands you at the next flight master. The flight countdown then shows the time to that stop.
 - Item and reagent counts on action buttons, gamepad bars included.
 - An item's vendor sell price on its tooltip ("Sell Price"). The item advice adds what the auction house would net instead.
@@ -523,6 +589,9 @@ Architectural decisions and experiments evaluated across development phases and 
 | Buff Timers in Combat | Buff durations are secret from addons during combat. Blizzard's aura container filters only by full duration, not time left, and refuses addon access while auras are secret. Upkeep hides in combat and shows what ran out when the fight ends | [Phase 21](Architecture/20261112-Phase21.md) §1.3, build 1.60.1.70938 |
 | Nameplate Draw Distance | Both distance settings are secure on Forever: all plates 45 yards, players 40. Addons are refused, Blizzard runs typed `/console` and the developer console insecurely, and Camelot leaves out the slider Classic offers. `/pa plates` shows both | [Phase 22](Architecture/20261122-Phase22.md) §7, build 1.60.1.71037 |
 | Regen Ticks from the Game | Mana is secret to addons in and out of combat; the tick line is a fixed two-second rhythm instead | [Patch 03](Architecture/20261122-Patch03.md) §1.3, §4, build 1.60.1.71037 |
+| Time Until Out of Mana | Your mana is secret to addons in and out of combat, so how fast it goes cannot be told. The posture gauge uses the one answer the game does give: whether a spell lacks only its mana | [Phase 32](Architecture/20270101-Phase32.md) §1.3, §3.3, build 1.60.1.71619 |
+| Which Mob a Flee Message Is About | The message has the mob's name and no GUID. Every mob of that name on you is marked instead, and the game lights the marker by each one's own hidden health | [Phase 32](Architecture/20270101-Phase32.md) §3.2, build 1.60.1.71619 |
+| A Mob's Speed | `GetUnitSpeed` is secret for a mob in combat, so speed cannot tell a runner. The flee message does, and the range of two items whether it is within 10 yards | [Phase 32](Architecture/20270101-Phase32.md) §1.3, §3.2, build 1.60.1.71619 |
 | Controller-Selectable Addon Buttons | The pad cursor runs an addon button's scripts inside its own execution and keeps the button as its current one: G1's carrier | [Patch 03](Architecture/20261122-Patch03.md) §6.3, [GAPBugs01](Architecture/20261002-GAPBugs01.md) §2.9 |
 | Settings Pages in Blizzard's Options | Our rows run in our name. Releasing one leaves a pooled row frame tainted for the next row drawn on it, and Blizzard's Discord rows then call the restricted `IsUserOAuthed()` in our name. A second path, through the search, is suspected but not confirmed | [Patch 04](Architecture/20261205-Patch04.md) Appendix A, build 1.60.1.71309 |
 | Closing the Settings Window with Esc | It needs an entry in Blizzard's `UISpecialFrames`, which rule 2 forbids; the close button and `/pa options` close it | [Phase 24](Architecture/20261205-Phase24.md) §3.6 |
@@ -569,7 +638,7 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 - [`Core/Log.lua`](Core/Log.lua) falls back to native `print()` only when chat frames are uninitialized.
 - Chat output routes through `AddMessage`, which enters Blizzard's message history and `FADEFRAMES` list.
 - The NPC quest tooltip block, the item tooltip lines and the craft panel's zone line execute inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua), [`Features/ItemAdvice.lua`](Features/ItemAdvice.lua), [`Features/CraftPanel.lua`](Features/CraftPanel.lua)).
-- The role switch's three buttons, the trinket box's two rows and its list, the auction scan button, the share box's two buttons and its zone list, the Options button and the settings window's controls are PersonalAddon's only clickable frames. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5, [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §6.7).
+- The role switch's three buttons, the trinket box's two rows and its list, the auction scan button, the share box's two buttons and its zone list, the Options button, the Fight log button and the settings window's controls are PersonalAddon's only clickable frames. The posture gauge takes the mouse as well, to be dragged, while the windows show for adjusting and at no other time. They stay out of the pad's navigation and carry no enter or leave scripts ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5, [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §6.7, [`Architecture/20270101-Phase32.md`](Architecture/20270101-Phase32.md) §7.3, §9.3).
 - The trinket list's rows are Blizzard's `InsecureActionButtonTemplate`. A click runs Blizzard's `/equipslot` in Blizzard's name, reading attributes our code wrote, out of combat ([`Features/TrinketBox.lua`](Features/TrinketBox.lua), [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §3.2).
 - The mailbox's Open All button is shown by one call of ours, while the inbox is off screen, and hidden by one when the option goes off ([`Features/OpenAllMail.lua`](Features/OpenAllMail.lua), [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §5.2).
 - Nameplate restyling post-hooks execute inside Blizzard's draw call to prevent single-frame color flickers; the bar height, the name's left alignment and the player name colour are re-asserted on the same hooks, and the name colour also on `CompactUnitFrame_UpdateName` ([`Features/Nameplates.lua`](Features/Nameplates.lua)).

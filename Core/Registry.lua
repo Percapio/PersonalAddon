@@ -359,6 +359,10 @@ boot:SetScript("OnEvent", function(_, event, loadedAddon)
             if ns.FlightTimes then
                 ns.FlightTimes.Bind()
             end
+            -- And the fights it kept (Phase 32 section 4.3).
+            if ns.FightStore then
+                ns.FightStore.Bind()
+            end
             boot:UnregisterEvent("ADDON_LOADED")
         end
         return

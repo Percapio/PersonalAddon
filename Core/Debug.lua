@@ -1590,6 +1590,66 @@ local function commandFlight(subcommand)
     ns.Log.Info("  camera counters: " .. ns.FlightCamera.CounterLine())
 end
 
+-- Phase 32 section 12: a feature's standing in a word, with the reason when it is not its switch.
+local function standingText(featureId)
+    local featureState, reason = ns.Registry.State(featureId)
+    if featureState == ns.FEATURE_STATE.ENABLED then
+        return "on"
+    elseif featureState == ns.FEATURE_STATE.DISABLED then
+        return "off"
+    end
+    return format("%s: %s", string.lower(tostring(featureState)),
+        ns.EscapeGuard.Neutralize(tostring(reason or "no reason given")))
+end
+
+-- The posture gauge, the runner markers, the fight under way and the paladin's spells. It reports what the last look
+-- left, asks the client nothing, and moves no counter.
+local function commandGauge()
+    if not (ns.PostureGauge and ns.RunnerMarkers and ns.FightWatch and ns.PaladinKit and ns.FightStore) then
+        ns.Log.Error("the posture gauge did not load")
+        return
+    end
+    ns.Log.Info("posture gauge: " .. standingText("postureGauge"))
+    ns.Log.Info(format("  runner markers: %s, %d on nameplates", standingText("runnerMarkers"), ns.RunnerMarkers.Count()))
+    ns.Log.Info("  fight: " .. ns.FightWatch.Describe(GetTime()))
+    ns.Log.Info("  spells: " .. ns.PaladinKit.Describe())
+    ns.Log.Info(format("  kinds known to run: %d; /pa fights forget forgets them", ns.FightStore.RunnerKindCount()))
+    ns.Log.Info("  fight counters: " .. ns.FightWatch.CounterLine())
+    ns.Log.Info("  spell counters: " .. ns.PaladinKit.CounterLine())
+    ns.Log.Info("  gauge counters: " .. ns.PostureGauge.CounterLine())
+    ns.Log.Info("  marker counters: " .. ns.RunnerMarkers.CounterLine())
+end
+
+-- The fight log: opened or closed as its button does, or the newest fight in words; or emptied. The fights and the
+-- kinds that run are two things, and each is forgotten by a word of its own.
+local function commandFights(subcommand)
+    if not (ns.FightLog and ns.FightStore) then
+        ns.Log.Error("the fight log did not load")
+        return
+    end
+    local word = string.lower(subcommand or "")
+    if word == "" then
+        if not ns.FightLog.Toggle() then
+            ns.Log.Warn("the fight log is " .. standingText("fightLog"))
+        end
+    elseif word == "last" then
+        for _, line in ipairs(ns.FightLog.DescribeLast() or { "no fights yet" }) do
+            ns.Log.Info(line)
+        end
+        ns.Log.Info("  log counters: " .. ns.FightLog.CounterLine())
+        ns.Log.Info("  store counters: " .. ns.FightStore.CounterLine())
+    elseif word == "clear" then
+        local cleared = ns.FightStore.Clear()
+        ns.FightLog.Redraw()
+        ns.Log.Info(format("cleared %d fight%s", cleared, cleared == 1 and "" or "s"))
+    elseif word == "forget" then
+        local forgotten = ns.FightStore.ForgetRunnerKinds()
+        ns.Log.Info(format("forgot %d kind%s that run", forgotten, forgotten == 1 and "" or "s"))
+    else
+        ns.Log.Warn("/pa fights [last | clear | forget]")
+    end
+end
+
 -- Phase 28 section 9: the typed route to the share box. Typed in chat only, for commandScan's reason.
 -- The argument is everything after "share", so a zone's name can hold spaces.
 local function commandShare(argument)
@@ -1624,6 +1684,8 @@ local function commandHelp()
     ns.Log.Info("/pa mail                the mailbox's Open All button: whether PersonalAddon shows it")
     ns.Log.Info("/pa trinkets            your two trinkets, their cooldowns, and the ones in your bags")
     ns.Log.Info("/pa flight [clear]      the flight you are on, its countdown and camera, and the flight times kept; clear forgets the times")
+    ns.Log.Info("/pa gauge               the posture gauge, the runner markers, the fight under way and your spells")
+    ns.Log.Info("/pa fights [last|clear|forget]  open or close the fight log; last, the newest fight; clear forgets the fights, forget the kinds that run")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
     ns.Log.Info("/pa questlist           the quest list: what it shows, the dungeon rule and each quest's verdict")
@@ -1757,6 +1819,10 @@ local function handler(input)
         commandTrinkets()
     elseif command == "flight" then
         commandFlight(words[2])
+    elseif command == "gauge" then
+        commandGauge()
+    elseif command == "fights" then
+        commandFights(words[2])
     elseif command == "consumables" then
         commandConsumables()
     elseif command == "quests" then

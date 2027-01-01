@@ -444,7 +444,7 @@ check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex 
 id = "GUILD-LABEL-FONT-TEMPLATE"
 statement = "The font the nameplate guild label inherits is still defined"
 source = "Phase 18 section 2"
-consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list, the flight countdown and the settings window's list and pages have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1, Phase 30 section 6.1 and Phase 31 section 7.2 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FlightCountdown.lua, Features/SettingsWindow.lua)"
+consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list, the flight countdown, the settings window's list and pages, the posture gauge, the runner markers and the fight log have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1, Phase 30 section 6.1, Phase 31 section 7.2 and Phase 32 sections 7.1, 8 and 9.2 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FlightCountdown.lua, Features/SettingsWindow.lua, Features/PostureGauge.lua, Features/RunnerMarkers.lua, Features/FightLog.lua)"
 check = { kind = "Defined", name = "GameFontHighlightSmall" }
 
 [[premise]]
@@ -499,14 +499,14 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/QuestLogD
 id = "SPELL-COST-NIL-IS-FREE"
 statement = "C_Spell.GetSpellPowerCost answers nothing for a spell with no resource cost"
 source = "Phase 20 sections 2.2 and 2.3"
-consequence = "Section 2's Absent-is-Free arm may be wrong: a nil could now mean the client refused, and a wand shot would be counted free when the client simply would not say. Re-read section 2.3 (Features/FiveSecondRule.lua)"
+consequence = "Section 2's Absent-is-Free arm may be wrong: a nil could now mean the client refused, and a wand shot would be counted free when the client simply would not say. Re-read section 2.3 (Core/CastCost.lua; the five-second rule, the fight log and the paladin's kit ask it)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellDocumentation.lua", regex = 'Name = "GetSpellPowerCost",[\s\S]{0,80}?MayReturnNothing = true,[\s\S]{0,400}?has no resource costs', expect = "Present" }
 
 [[premise]]
 id = "SPELL-COST-ENTRY-FIELDS"
 statement = "A spell cost entry carries type, cost, costPerSec, requiredAuraID and hasRequiredAura"
 source = "Phase 20 section 2.3"
-consequence = "Entries read Unreadable and every cast reads Unknown, which restarts the window: Phase 1's over-reporting, never silence. castsCostUnknown climbs (Features/FiveSecondRule.lua)"
+consequence = "Entries read Unreadable and every cast reads Unknown, which restarts the window: Phase 1's over-reporting, never silence. castsCostUnknown climbs (Features/FiveSecondRule.lua). The fight log counts castsUnpriced, and the gauge never says low on mana (Core/CastCost.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua", regex = 'Name = "SpellPowerCostInfo",[\s\S]{0,300}?Name = "type"[\s\S]{0,300}?Name = "cost"[\s\S]{0,1200}?Name = "costPerSec"[\s\S]{0,500}?Name = "requiredAuraID"[\s\S]{0,400}?Name = "hasRequiredAura"', expect = "Present" }
 
 [[premise]]
@@ -569,7 +569,7 @@ check = { kind = "FlagAbsent", entry = "UnitIsFriend", flag = "SecretWhenUnitIde
 id = "OFFSCREEN-OPTION-PRESENT"
 statement = "Options, Nameplates offers Offscreen Nameplates"
 source = "Phase 20 section 4"
-consequence = "README's threat-panel advice names an option that is gone (README.md)"
+consequence = "README's advice for the threat panel and the posture gauge names an option that is gone (README.md)"
 check = { kind = "Pattern", file = "Blizzard_SettingsDefinitions_Frame/Nameplates.lua", regex = 'Settings\.SetupCVarCheckbox\(category, "nameplateShowOffscreen"', expect = "Present" }
 
 [[premise]]
@@ -1662,3 +1662,138 @@ statement = "Blizzard's inset draws its border in a child at its parent's level"
 source = "Phase 31 section 3.3"
 consequence = "Our borders may be drawn a level above their windows, which covers nothing but a sliver of an icon in the breakdown at 50%. Re-read section 3.3 (Core/PanelChrome.lua)"
 check = { kind = "Pattern", file = "Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml", regex = '<Frame name="InsetFrameTemplate" useParentLevel="true" virtual="true">[\s\S]{0,700}?<Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate"/>', expect = "Present" }
+
+# Phase 32: the posture gauge, the runner markers and the fight log (Architecture/20270101-Phase32.md section 10) ---
+
+[[premise]]
+id = "ALPHA-TAKES-HIDDEN"
+statement = "A frame's alpha accepts a hidden number"
+source = "Phase 32 section 3.1"
+consequence = "LOW, RUN and the frame round ENG stay dark, or are always lit. Run the live test of section 2.2 again, and re-read section 3.1 (Features/RunnerMarkers.lua, Features/PostureGauge.lua)"
+check = { kind = "FlagEquals", entry = "SimpleFrameAPI:SetAlpha", flag = "SecretArguments", value = '"AllowedWhenTainted"' }
+
+[[premise]]
+id = "HEALTH-PERCENT-TAKES-CURVE"
+statement = "UnitHealthPercent takes a unit, a prediction flag and a curve, and answers the curve's value at the percentage"
+source = "Phase 32 section 3.1"
+consequence = "As ALPHA-TAKES-HIDDEN: nothing can be lit by a health nobody may read (Features/RunnerMarkers.lua, Features/PostureGauge.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitHealthPercent",[\s\S]{0,400}?\{ Name = "unit", Type = "UnitTokenPvPRestrictedForAddOns", Nilable = false \},\s*\n\s*\{ Name = "usePredicted", Type = "bool", Nilable = false, Default = true \},\s*\n\s*\{ Name = "curve", Type = "LuaCurveObjectBase", Nilable = true \},[\s\S]{0,300}?the result of evaluating the curve with the percentage as the input', expect = "Present" }
+
+[[premise]]
+id = "CURVE-LINEAR-TYPE"
+statement = "A curve of the type Linear runs straight between its points"
+source = "Phase 32 section 3.1"
+consequence = "The step at a quarter of a mob's health is another shape, or the curve is refused and the markers are off. Re-read section 3.1 (Core/FightWatch.lua, BreakCurve)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/LuaCurveObjectConstantsDocumentation.lua", regex = '\{ Name = "Linear", Type = "LuaCurveType", EnumValue = \d+, Documentation = \{ "Linearly interpolates between points\." \} \}', expect = "Present" }
+
+[[premise]]
+id = "COOLDOWN-ACTIVE-NEVER-SECRET"
+statement = "Whether a spell is on cooldown, and on the global cooldown alone, is never secret"
+source = "Phase 32 section 3.3"
+consequence = "ENG's pips are never hollow, or always. Re-read sections 3.3 and 5.3 (Core/PaladinKit.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua", regex = 'Name = "SpellCooldownInfo",[\s\S]{0,1400}?\{ Name = "isActive", Type = "bool", Nilable = false, NeverSecret = true,[\s\S]{0,1400}?\{ Name = "isOnGCD", Type = "bool", Nilable = true, NeverSecret = true,', expect = "Present" }
+
+[[premise]]
+id = "USABLE-SAYS-SHORT-OF-POWER"
+statement = "IsSpellUsable's second answer is that the spell lacks only its power"
+source = "Phase 32 section 3.3"
+consequence = "The gauge never says low on mana, or always, and ENG's pips follow. Re-read sections 3.3 and 5.3 (Core/PaladinKit.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellDocumentation.lua", regex = 'Name = "IsSpellUsable",[\s\S]{0,700}?\{ Name = "isUsable", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "insufficientPower", Type = "bool", Nilable = false,', expect = "Present" }
+
+[[premise]]
+id = "MONSTER-EMOTE-PAYLOAD"
+statement = "A monster's emote carries its text, then the monster's name"
+source = "Phase 32 section 3.2"
+consequence = "No run is ever seen: no RUN, and ENG stays dark. Re-read sections 3.2 and 6.1 (Core/FightWatch.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua", regex = 'LiteralName = "CHAT_MSG_MONSTER_EMOTE",[\s\S]{0,200}?\{ Name = "text", Type = "cstring", Nilable = false \},\s*\n\s*\{ Name = "playerName", Type = "cstring", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "CAST-SENT-PAYLOAD"
+statement = "A cast that is sent carries the unit, whom it is aimed at, the cast's id and the spell's"
+source = "Phase 32 section 3.3"
+consequence = "A Holy Shock at the player counts as an attack in the fight log. Re-read section 9.1 (Features/FightLog.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'LiteralName = "UNIT_SPELLCAST_SENT",[\s\S]{0,200}?\{ Name = "unitTarget",[^\n]*\n\s*\{ Name = "target", Type = "cstring", Nilable = false, ConditionalSecret = true \},\s*\n\s*\{ Name = "castGUID", Type = "WOWGUID", Nilable = false \},\s*\n\s*\{ Name = "spellID", Type = "number", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "METER-DAMAGE-TAKEN"
+statement = "The damage meter has a type DamageTaken"
+source = "Phase 32 section 9.1"
+consequence = "The fight log's last column is empty. Re-read section 9.1 (Features/FightLog.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterConstantsDocumentation.lua", regex = 'Name = "DamageMeterType",[\s\S]{0,900}?\{ Name = "DamageTaken", Type = "DamageMeterType", EnumValue = \d+ \}', expect = "Present" }
+
+[[premise]]
+id = "LOW-HEALTH-FLASH"
+statement = "The client flashes the screen's edge at low health, from 35%"
+source = "Phase 32 section 1.3"
+consequence = "The client may no longer warn of low health by itself, which is why the gauge does not. Re-read section 1.3, and ask the user"
+check = { kind = "Pattern", file = "Blizzard_FrameXML/Shared/LowHealthFrame.lua", regex = 'self\.lowHealthPercentStart = \.35;', expect = "Present" }
+
+[[premise]]
+id = "SCALED-FRAME-CENTRE"
+statement = "A scaled frame gives its centre in its own units: Blizzard multiplies it by the frame's scale"
+source = "Phase 32 section 7.3"
+consequence = "The posture gauge, dragged at a size other than 1, is kept in the wrong place. Re-read section 7.3 (Features/PostureGauge.lua)"
+check = { kind = "Pattern", file = "Blizzard_EditMode/Shared/EditModeSystemTemplates.lua", regex = 'function EditModeSystemMixin:GetScaledCenter\(\)\s*\n\s*local centerX, centerY = self:GetCenter\(\);\s*\n\s*local scale = self:GetScale\(\);\s*\n\s*return centerX \* scale, centerY \* scale;', expect = "Present" }
+
+[[premise]]
+id = "SPELLBOOK-LINE-FIELDS"
+statement = "A spellbook line's info carries the offset of its first entry and how many it has"
+source = "Phase 32 section 5.2"
+consequence = "The paladin's kit finds no spell, so the gauge never says low on mana nor hollow, and the fight log counts everything as an attack. Re-read section 5.2 (Core/PaladinKit.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua", regex = 'Name = "SpellBookSkillLineInfo",\s*\n\s*Type = "Structure",[\s\S]{0,300}?\{ Name = "itemIndexOffset", Type = "number", Nilable = false,[^\n]*\n\s*\{ Name = "numSpellBookItems", Type = "number", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "SPELLBOOK-ITEM-FIELDS"
+statement = "A spellbook entry's info carries its spell, kind and name, and whether it is passive or of another specialization"
+source = "Phase 32 section 5.2"
+consequence = "As SPELLBOOK-LINE-FIELDS, or a passive spell is taken for a rank (Core/PaladinKit.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua", regex = 'Name = "SpellBookItemInfo",\s*\n\s*Type = "Structure",[\s\S]{0,400}?\{ Name = "spellID", Type = "number", Nilable = true,[^\n]*\n\s*\{ Name = "itemType", Type = "SpellBookItemType", Nilable = false \},\s*\n\s*\{ Name = "name", Type = "string", Nilable = false \},[\s\S]{0,500}?\{ Name = "isPassive", Type = "bool", Nilable = false,[^\n]*\n\s*\{ Name = "isOffSpec", Type = "bool", Nilable = false', expect = "Present" }
+
+[[premise]]
+id = "SPELLBOOK-KINDS"
+statement = "The spellbook has a kind Spell, apart from FutureSpell, and a bank Player"
+source = "Phase 32 section 5.2"
+consequence = "As SPELLBOOK-LINE-FIELDS, or a rank that is not learned yet is taken for the costliest heal (Core/PaladinKit.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellBookConstantsDocumentation.lua", regex = '\{ Name = "Spell", Type = "SpellBookItemType", EnumValue = \d+ \},\s*\n\s*\{ Name = "FutureSpell", Type = "SpellBookItemType", EnumValue = \d+ \}[\s\S]{0,600}?\{ Name = "Player", Type = "SpellBookSpellBank", EnumValue = \d+ \}', expect = "Present" }
+
+[[premise]]
+id = "SPELL-INFO-NAME"
+statement = "A spell's info carries its name"
+source = "Phase 32 section 5.2"
+consequence = "As SPELLBOOK-LINE-FIELDS: the ranks are found by name (Core/PaladinKit.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellDocumentation.lua", regex = 'Name = "SpellInfo",\s*\n\s*Type = "Structure",\s*\n\s*Fields =\s*\n\s*\{\s*\n\s*\{ Name = "name", Type = "string", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "UNIT-CLASS-ORDER"
+statement = "UnitClass answers the class's name, then its file name"
+source = "Phase 32 section 5.1"
+consequence = "The posture gauge and the fight log take a paladin for somebody else. Re-read section 5.1 (Core/PaladinKit.lua). Features/NPCQuests.lua and Features/Upkeep.lua read the same answer"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitClass",[\s\S]{0,400}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "className", Type = "cstring"[^\n]*\n\s*\{ Name = "classFilename", Type = "cstring", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "CREATURE-TYPE-ORDER"
+statement = "UnitCreatureType answers the type's name first"
+source = "Phase 32 section 6.2"
+consequence = "No mob is a humanoid, and LOW waits for kinds that have run. Re-read section 6.2 (Core/FightWatch.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitCreatureType",[\s\S]{0,400}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "name", Type = "cstring", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "IN-INSTANCE-ORDER"
+statement = "IsInInstance answers whether you are in one first"
+source = "Phase 32 section 6.1"
+consequence = "The fight watch rests everywhere, or never. Re-read section 6.1 (Core/FightWatch.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua", regex = 'Name = "IsInInstance",[\s\S]{0,120}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "isInInstance", Type = "bool", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "METER-CURRENT-SESSION"
+statement = "The damage meter has a session type Current"
+source = "Phase 32 section 9.1"
+consequence = "As METER-DAMAGE-TAKEN (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterConstantsDocumentation.lua", regex = '\{ Name = "Current", Type = "DamageMeterSessionType", EnumValue = \d+ \}', expect = "Present" }
+
+[[premise]]
+id = "METER-SOURCE-TOTAL"
+statement = "A source of the damage meter carries its total"
+source = "Phase 32 section 9.1"
+consequence = "As METER-DAMAGE-TAKEN (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterDocumentation.lua", regex = 'Name = "DamageMeterCombatSessionSource",[\s\S]{0,500}?\{ Name = "totalAmount", Type = "number", Nilable = false, Default = 0 \}', expect = "Present" }

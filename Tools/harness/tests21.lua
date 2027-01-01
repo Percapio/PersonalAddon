@@ -838,7 +838,7 @@ check("P1 one supply sample and four expiry samples", #cellFrames() == 5 and vie
 check("P2 the samples read no client value", HARNESS.auraCalls == beforeCalls[1]
     and HARNESS.enchantCalls == beforeCalls[2] and HARNESS.itemCountCalls == beforeCalls[3]
     and HARNESS.usesAmmoCalls == beforeCalls[4])
-check("P4 seven windows", #ns.Preview.Inspect().windows == 7, #ns.Preview.Inspect().windows)
+check("P4 eight windows", #ns.Preview.Inspect().windows == 8, #ns.Preview.Inspect().windows)
 setSetting("upkeep", "maximumIcons", 2)
 check("P1 maximumIcons cuts the expiry samples only", #cellFrames() == 3, #cellFrames())
 setSetting("upkeep", "maximumIcons", 6)

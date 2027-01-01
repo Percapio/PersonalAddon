@@ -17,7 +17,8 @@
 -- leaves the window alone. C_Spell.GetSpellPowerCost answers NOTHING for a spell with
 -- no resource cost -- its documented answer, and the one every Blizzard caller treats
 -- as "no cost" -- and this file used to read that as "the client will not say", which
--- restarted the window on every wand shot, Auto Shot, potion and Hearthstone.
+-- restarted the window on every wand shot, Auto Shot, potion and Hearthstone. What a
+-- cast costs is Core/CastCost.lua's to say since Phase 32.
 --
 -- Patch 03 (Architecture/20261122-Patch03.md section 4): after a window that ends in
 -- combat, the same line keeps moving in the tick colour, crossing the bar every
@@ -32,7 +33,6 @@ local FEATURE_ID = "fiveSecondRule"
 
 local format, max, floor = string.format, math.max, math.floor
 local STATE = ns.TRACKER_STATE
-local MANA = ns.POWER_TYPE_MANA
 local FSR_WINDOW = ns.FSR_WINDOW
 local TICK_PERIOD = ns.FSR_TICK_PERIOD
 local TICK_COLOUR_DEFAULT = "ffd100"
@@ -55,6 +55,7 @@ local COMBAT = { IN = "In", OUT = "Out", UNREAD = "Unread" }
 -- secret (Phase 9 section 5.2), so they are read through ClientRead.
 local ClientRead = ns.ClientRead
 local PLAIN, ABSENT, WITHHELD = ClientRead.PLAIN, ClientRead.ABSENT, ClientRead.WITHHELD
+local CastCost = ns.CastCost
 local bump = ns.Diagnostics.Bump
 
 local tracker = {
@@ -423,107 +424,6 @@ end
 
 -- Signals --------------------------------------------------------------------
 
--- What a cast cost (section 2.3). Unknown carries its reason.
-local CAST_COST = { COSTS_MANA = "CostsMana", FREE = "Free", UNKNOWN = "Unknown" }
-local UNKNOWN_REASON = {
-    API_MISSING = "ApiMissing",
-    CALL_FAILED = "CallFailed",
-    WITHHELD = "Withheld",
-    ENTRY_UNREADABLE = "EntryUnreadable",
-}
-local MANA_ENTRY = { NOT_MANA = "NotMana", MANA = "Mana", UNREADABLE = "Unreadable" }
-
--- No real cost answer has more than a handful of entries; this only bounds the walk
--- if a client table answers every index.
-local COST_ENTRY_LIMIT = 16
-
-local function costLookup()
-    return (C_Spell and C_Spell.GetSpellPowerCost) or _G.GetSpellPowerCost
-end
-
--- One cost entry, field by field through ClientRead. Returns the kind and, for MANA,
--- whether any of its cost is above zero and whether it applies. Applicability is part
--- of the MANA test, so a hidden aura field is "could not tell", never "free" (audit
--- finding 3): a non-zero requiredAuraID needs hasRequiredAura to read Plain.
-local function readManaEntry(entry)
-    local typeKind, powerType = ClientRead.Field(entry, "type", "number")
-    if typeKind == WITHHELD then
-        return MANA_ENTRY.UNREADABLE
-    end
-    if typeKind ~= PLAIN or powerType ~= MANA then
-        return MANA_ENTRY.NOT_MANA
-    end
-    local costKind, cost = ClientRead.Field(entry, "cost", "number")
-    local perSecondKind, perSecond = ClientRead.Field(entry, "costPerSec", "number")
-    local auraKind, auraId = ClientRead.Field(entry, "requiredAuraID", "number")
-    if costKind == WITHHELD or perSecondKind == WITHHELD or auraKind == WITHHELD then
-        return MANA_ENTRY.UNREADABLE
-    end
-    local applies = true
-    if auraKind == PLAIN and auraId ~= 0 then
-        local hasKind, has = ClientRead.Field(entry, "hasRequiredAura", "boolean")
-        if hasKind ~= PLAIN then
-            return MANA_ENTRY.UNREADABLE
-        end
-        applies = (has == true)
-    end
-    local positive = ((costKind == PLAIN) and cost > 0)
-        or ((perSecondKind == PLAIN) and perSecond > 0)
-    return MANA_ENTRY.MANA, positive, applies
-end
-
--- Whether one successful player cast spent mana (section 2.3). Returns the cost and,
--- for Unknown, the reason. No cost value leaves this function.
-local function classifyCastCost(spellId)
-    local kind, costs = ClientRead.Call(costLookup(), "table", spellId)
-    if kind == ABSENT then
-        -- The documented answer for a spell with no resource cost.
-        return CAST_COST.FREE
-    end
-    if kind ~= PLAIN then
-        if costs == ClientRead.UNAVAILABLE then
-            return CAST_COST.UNKNOWN, UNKNOWN_REASON.API_MISSING
-        end
-        if costs == ClientRead.CALL_FAILED then
-            return CAST_COST.UNKNOWN, UNKNOWN_REASON.CALL_FAILED
-        end
-        return CAST_COST.UNKNOWN, UNKNOWN_REASON.WITHHELD
-    end
-
-    -- A table carrying type or cost at its top level is one entry, the shape the
-    -- pre-Phase-20 code already tolerated; otherwise its array part.
-    local topType = ClientRead.Field(costs, "type", "number")
-    local topCost = ClientRead.Field(costs, "cost", "number")
-    if topType ~= ABSENT or topCost ~= ABSENT then
-        local entryKind, positive, applies = readManaEntry(costs)
-        if entryKind == MANA_ENTRY.UNREADABLE then
-            return CAST_COST.UNKNOWN, UNKNOWN_REASON.ENTRY_UNREADABLE
-        end
-        if entryKind == MANA_ENTRY.MANA and positive and applies then
-            return CAST_COST.COSTS_MANA
-        end
-        return CAST_COST.FREE
-    end
-
-    for index = 1, COST_ENTRY_LIMIT do
-        local slotKind, entry = ClientRead.Field(costs, index, "table")
-        if slotKind == ABSENT then
-            break
-        end
-        if slotKind ~= PLAIN then
-            return CAST_COST.UNKNOWN, UNKNOWN_REASON.ENTRY_UNREADABLE
-        end
-        local entryKind, positive, applies = readManaEntry(entry)
-        if entryKind == MANA_ENTRY.UNREADABLE then
-            return CAST_COST.UNKNOWN, UNKNOWN_REASON.ENTRY_UNREADABLE
-        end
-        if entryKind == MANA_ENTRY.MANA and positive and applies then
-            return CAST_COST.COSTS_MANA
-        end
-    end
-    return CAST_COST.FREE
-end
-
 local function startWindow(now)
     -- Patch 03 section 4.2: a cast during ticks restarts the window, and the line turns
     -- white again. The tick clock goes with it; the window's end re-anchors it.
@@ -561,17 +461,17 @@ local function onSpellcastSucceeded(unit, _, spellId)
         return
     end
 
-    local cost, reason = classifyCastCost(spell)
-    if cost == CAST_COST.FREE then
+    local price, detail = CastCost.Price(spell)
+    if price == CastCost.PRICE.FREE then
         bump(tracker.counters, "castsFree")
         tracker.costQueryable = true
         return
     end
-    if cost == CAST_COST.UNKNOWN then
+    if price == CastCost.PRICE.UNKNOWN then
         bump(tracker.counters, "castsCostUnknown")
-        tracker.lastUnknownReason = reason
+        tracker.lastUnknownReason = detail
         -- A missing lookup is a standing client fact; a per-cast failure is not.
-        tracker.costQueryable = (reason ~= UNKNOWN_REASON.API_MISSING)
+        tracker.costQueryable = (detail ~= CastCost.REASON.API_MISSING)
         startWindow(GetTime())
         return
     end

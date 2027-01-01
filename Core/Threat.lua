@@ -17,6 +17,9 @@
 -- for. Tank, chosen by hand or by Auto through the game's own tank test, turns a mob
 -- you hold green and one on your group red. The choice is the nameplates feature's
 -- threatRole setting, written here for the role box and /pa role alike.
+--
+-- Phase 32 (Architecture/20270101-Phase32.md section 4.2): and which plates hold a mob that
+-- is fighting, at the end, for the threat panel and the fight watch.
 
 local ADDON_NAME, ns = ...
 
@@ -466,4 +469,90 @@ function Threat.WriteRoleChoice(choice)
     bump(counters, "roleWrites")
     ns.Registry.NotifyConfigChanged(ROLE_FEATURE_ID, ROLE_KEY)
     return ROLE_WRITE.WRITTEN
+end
+
+-- Which mobs (Phase 11 section 5.2) ---------------------------------------------------
+--
+-- Moved out of Features/ThreatPanel.lua when the fight watch became a second reader
+-- (Architecture/20270101-Phase32.md section 4.2).
+
+local function trim(list, count)
+    for index = #list, count + 1, -1 do
+        list[index] = nil
+    end
+end
+
+-- The nameplates on screen now and their unit tokens, into two lists of the caller's,
+-- which reuses them, so a warm sweep allocates nothing. Returns how many; and with no
+-- list, 0 and, when it was withheld, why. Saying so is the caller's.
+function Threat.ReadPlates(frames, tokens, counters)
+    local api = C_NamePlate
+    local listKind, list = ClientRead.Call(type(api) == "table" and api.GetNamePlates or nil, "table")
+    if listKind ~= PLAIN then
+        trim(frames, 0)
+        trim(tokens, 0)
+        return 0, listKind == WITHHELD and tostring(list) or nil
+    end
+
+    local count, index = 0, 1
+    while true do
+        local entryKind, frame = ClientRead.Field(list, index, "table")
+        if entryKind ~= PLAIN then
+            break
+        end
+        local tokenKind, token = ClientRead.Field(frame, "unitToken", "string")
+        if tokenKind == PLAIN then
+            count = count + 1
+            frames[count] = frame
+            tokens[count] = token
+        else
+            bump(counters, "platesWithoutToken")
+        end
+        index = index + 1
+    end
+    trim(frames, count)
+    trim(tokens, count)
+    return count
+end
+
+-- One filter read: true or false when it was read, nil when it was withheld, which
+-- is counted.
+local function filterRead(counters, kind, value)
+    if kind == WITHHELD then
+        bump(counters, "filterReadsWithheld")
+        return nil
+    end
+    return value == true
+end
+
+-- Whether a plate's unit is there, can be attacked, is alive and is in combat. A
+-- withheld read leaves it out: "could not tell" never makes a mob one that is fighting
+-- you.
+function Threat.IsFighting(token, counters)
+    if not filterRead(counters, ClientRead.Call(UnitExists, "boolean", token)) then
+        return false
+    end
+    if not filterRead(counters, ClientRead.Call(UnitCanAttack, "boolean", "player", token)) then
+        return false
+    end
+    if filterRead(counters, ClientRead.Call(UnitIsDead, "boolean", token)) ~= false then
+        return false
+    end
+    return filterRead(counters, ClientRead.Call(UnitAffectingCombat, "boolean", token)) == true
+end
+
+-- Whether the player has enemy nameplates off (Phase 11 section 5.7). Counted for each
+-- caller, and said once a UI load, whoever asks first: it is one cause. The setting is
+-- the user's and never changed here. One that does not read is not "off".
+function Threat.EnemyPlatesOff(counters)
+    local api = C_CVar
+    local kind, value = ClientRead.Call(type(api) == "table" and api.GetCVar or nil, "string", "nameplateShowEnemies")
+    if kind ~= PLAIN or value ~= "0" then
+        return false
+    end
+    bump(counters, "enemyPlatesOff")
+    ns.Log.Once("threat:enemyplatesoff",
+        "enemy nameplates are off, so no mob can be counted in a fight; turn them on for the threat panel, "
+        .. "the posture gauge, the runner markers and the fight log")
+    return true
 end

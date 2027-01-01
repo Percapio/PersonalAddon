@@ -8,8 +8,8 @@
 -- by position since Architecture/20261223-Patch06.md section 4).
 --
 -- One copy of a parse that existed twice -- the NPC tooltip's and the quest marker's --
--- and that the nameplate's role label would have made three; rare alerts read it too. Each
--- caller keeps its own counters and maps the reading onto its own outcomes; this file
+-- and that the nameplate's role label would have made three; rare alerts read it too, and the
+-- fight watch since Phase 32. Each caller keeps its own counters and maps the reading onto its own outcomes; this file
 -- counts nothing and keeps nothing. One thing besides the answer: the first creature GUID
 -- in a UI load that does not parse is said once, in chat and as a diagnostics note, so a
 -- change to the GUID's layout shows (Patch 06 D6). The once-key is Log's.
@@ -53,7 +53,7 @@ local NPC_ID_MAX = 2147483647
 local NPC_ID_DIGITS = 10
 
 local UNPARSED_TEXT = "a creature's GUID did not parse (%s): quest tooltips, quest markers, role labels "
-    .. "and rare alerts skip such NPCs; /pa diag counts them"
+    .. "and rare alerts skip such NPCs, and runner markers learn nothing from them; /pa diag counts them"
 
 -- Says, once per UI load, that a creature's GUID did not parse. The chat line carries the
 -- GUID neutralized; the note is given it as it came, because NoteFault neutralizes its

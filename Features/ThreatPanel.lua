@@ -145,64 +145,12 @@ end
 -- The nameplates on screen now, with their unit tokens, into plateFrames and
 -- plateTokens. Returns how many.
 local function currentPlates(counters)
-    local api = C_NamePlate
-    local listKind, list = ClientRead.Call(type(api) == "table" and api.GetNamePlates or nil, "table")
-    if listKind ~= PLAIN then
-        if listKind == WITHHELD then
-            ns.Log.Once("threat:noplatelist", format(
-                "the client gave no nameplate list (%s), so the threat panel can list nothing",
-                tostring(list)))
-        end
-        trim(plateFrames, 0)
-        trim(plateTokens, 0)
-        return 0
+    local count, refusal = Threat.ReadPlates(plateFrames, plateTokens, counters)
+    if refusal then
+        ns.Log.Once("threat:noplatelist", format(
+            "the client gave no nameplate list (%s), so the threat panel can list nothing", refusal))
     end
-
-    local count, index = 0, 1
-    while true do
-        local entryKind, frame = ClientRead.Field(list, index, "table")
-        if entryKind ~= PLAIN then
-            break
-        end
-        local tokenKind, token = ClientRead.Field(frame, "unitToken", "string")
-        if tokenKind == PLAIN then
-            count = count + 1
-            plateFrames[count] = frame
-            plateTokens[count] = token
-        else
-            bump(counters, "platesWithoutToken")
-        end
-        index = index + 1
-    end
-    trim(plateFrames, count)
-    trim(plateTokens, count)
     return count
-end
-
--- One filter read: true or false when it was read, nil when it was withheld, which
--- is counted.
-local function filterRead(counters, kind, value)
-    if kind == WITHHELD then
-        bump(counters, "filterReadsWithheld")
-        return nil
-    end
-    return value == true
-end
-
--- Whether a plate's unit may be listed: it exists, can be attacked, is alive and is
--- in combat. A withheld read leaves it out: "could not tell" never lists a mob as
--- fighting you.
-local function passesFilter(token, counters)
-    if not filterRead(counters, ClientRead.Call(UnitExists, "boolean", token)) then
-        return false
-    end
-    if not filterRead(counters, ClientRead.Call(UnitCanAttack, "boolean", "player", token)) then
-        return false
-    end
-    if filterRead(counters, ClientRead.Call(UnitIsDead, "boolean", token)) ~= false then
-        return false
-    end
-    return filterRead(counters, ClientRead.Call(UnitAffectingCombat, "boolean", token)) == true
 end
 
 local function threatReading(token, counters)
@@ -223,7 +171,7 @@ local function collectRows(plateCount, allies, allyCount, counters)
     local count = 0
     for index = 1, plateCount do
         local token = plateTokens[index]
-        if passesFilter(token, counters) then
+        if Threat.IsFighting(token, counters) then
             local aggro, _, engagement = Threat.ClassifyAggro(token, allies, allyCount, counters)
             if engagement ~= ENGAGEMENT.NOT_ENGAGED then
                 count = count + 1
@@ -338,18 +286,6 @@ local function levelTag(token)
         return "??"
     end
     return format("%d%s", level, CLASSIFICATION_SUFFIX[classification] or "")
-end
-
--- Read at the first sweep of each fight. The CVar is the user's, never changed here
--- (section 5.7).
-local function checkEnemyPlates(counters)
-    local api = C_CVar
-    local kind, value = ClientRead.Call(type(api) == "table" and api.GetCVar or nil, "string", "nameplateShowEnemies")
-    if kind == PLAIN and value == "0" then
-        bump(counters, "enemyPlatesOff")
-        ns.Log.Once("threat:enemyplatesoff",
-            "enemy nameplates are off, so the threat panel can list nothing; turn them on to use it")
-    end
 end
 
 -- Counts one hand-over. True when the value was shown.
@@ -770,7 +706,7 @@ local function sweep()
 
     if state.platesCheckPending then
         state.platesCheckPending = false
-        checkEnemyPlates(counters)
+        Threat.EnemyPlatesOff(counters)
     end
     refreshPalette()
     -- Patch 03 section 5.5: the role once per sweep, as the plates resolve it. Under

@@ -1327,11 +1327,17 @@ local function fillList()
     list.frame:SetHeight(top + ns.QUEST_SHARE_PADDING)
 end
 
+-- What the box hangs under: the lowest frame of the group above it, or nothing. Written once, for the box and for
+-- what hangs under the box (20270101-Phase32.md section 9.3).
+local function frameAbove()
+    local scan = ns.AuctionScan
+    return scan and scan.GroupBottom and scan.GroupBottom() or nil
+end
+
 -- Re-anchored only when the frame it hangs under changes. Two points give it that frame's width; with
 -- nothing of the group above it, its own, at the bag's top left.
 local function anchorBox(box)
-    local scan = ns.AuctionScan
-    local above = scan and scan.GroupBottom and scan.GroupBottom() or nil
+    local above = frameAbove()
     local target = above or _G.ContainerFrameCombinedBags
     if box.anchoredTo == target then
         return
@@ -1875,6 +1881,16 @@ ns.QuestShare = {
     end,
 
     CounterLine = counterLine,
+
+    -- The lowest frame of the bag-side group, for the Fight log button under it (20270101-Phase32.md section
+    -- 9.3): the share box when it is due on screen, else what it would hang under itself, else nothing. Answered
+    -- from state, so the order of the layouts does not matter.
+    GroupBottom = function()
+        if state.box and boxDue() then
+            return state.box.frame
+        end
+        return frameAbove()
+    end,
 
     Inspect = function()
         local run, box = state.run, state.box

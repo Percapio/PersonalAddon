@@ -2,9 +2,9 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.21.1
+## Version: 1.22.0
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
-## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes, PersonalAddonFlights
+## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes, PersonalAddonFlights, PersonalAddonFights
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their
 # stacks, so they survive a reload (Architecture/20260924-Patch01Implementation.md
 # section 4.4). Bounded at 16 records; /pa blocked clear empties it.
@@ -16,8 +16,11 @@
 # PersonalAddonFlights holds the times of the last ten flights over each route, for every
 # character, and a log of the last twenty flights (Architecture/20261226-Patch07.md section
 # 4.3); /pa flight clear empties it.
+# PersonalAddonFights holds the last fifty fights and the ids of up to 200 kinds of creature that
+# have run from the player, for every character (Architecture/20270101-Phase32.md section 4.3);
+# /pa fights clear and /pa fights forget empty them.
 ## X-License: Artistic License 2.0
-## X-Phase: 31
+## X-Phase: 32
 
 # Interface number follows Blizzard's major*10000 + minor*100 + patch
 # convention for the stated client version 1.60.1. If the client reports a
@@ -37,6 +40,7 @@ Core\ClientFormat.lua
 Core\UnitIdentity.lua
 Core\MapRestriction.lua
 Core\Threat.lua
+Core\CastCost.lua
 Core\EscapeGuard.lua
 Core\ConfigSchema.lua
 Core\ConfigStore.lua
@@ -68,6 +72,9 @@ Core\FlightPathData.lua
 Core\FlightPaths.lua
 Core\FlightTimes.lua
 Core\Flight.lua
+Core\FightStore.lua
+Core\PaladinKit.lua
+Core\FightWatch.lua
 Core\Debug.lua
 
 # Appearance first: its look and opacity stand before any window is built (Phase 31).
@@ -78,6 +85,9 @@ Features\Nameplates.lua
 Features\DamageBreakdown.lua
 Features\ThreatPanel.lua
 Features\Upkeep.lua
+Features\PostureGauge.lua
+Features\RunnerMarkers.lua
+Features\FightLog.lua
 Features\FlightCountdown.lua
 Features\FlightCamera.lua
 Features\EquippedSkills.lua

@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2026-12-31.
+Revised 2027-01-01 (3).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -127,7 +127,7 @@ README rules 1–11 give the detail.
   (2026-11-20); nothing of ours calls those. Nothing keys or labels by realm (Patch 06 D1).
 - A Creature GUID has seven fields, and the third and fifth differ between two NPCs of one kind (the user's `/dump`,
   2026-12-23). Read only the type and the NPC id, the sixth. `UnitIdentity.NpcIdFor` reads nothing else and says
-  the first GUID in a UI load that does not parse; its four callers count them (Patch 06 D3–D6).
+  the first GUID in a UI load that does not parse; its five callers count them (Patch 06 D3–D6, Phase 32 §6.2).
 - A quest under a header collapsed in the quest log does not enumerate by log index; the game's own search expands
   headers first. Expanding one from our code changes the user's log and raises its update inside our call (premise
   `COLLAPSED-HEADERS-HIDE-QUESTS`; Phase 27 D16).
@@ -189,6 +189,19 @@ README rules 1–11 give the detail.
   off. With the client's rounding off (`SetSnapToPixelGrid(false)`, `SetTexelSnappingBias(0)`) such lines were even at
   every tenth of a pixel, in a scrolled frame that stood on whole pixels (the user's screenshots, 2026-12-31; Patch 08,
   Appendix B).
+- `CHAT_MSG_MONSTER_EMOTE` says "%s attempts to run away in fear!" when a mob breaks, with the mob's name beside it and
+  no GUID, so two mobs of one name cannot be told apart by it (the user's run, 2027-01-01; premise
+  `MONSTER-EMOTE-PAYLOAD`, defined in Phase 32 §10; Phase 32 §3.2).
+- `C_Spell.IsSpellUsable` reads plain in combat. Its second answer, that only power is lacking, is all Lua can learn of
+  the player's mana there; for Hammer of Wrath its first says whether the target is at 20% health or less (the user's
+  run, 2027-01-01; premise `USABLE-SAYS-SHORT-OF-POWER`, defined in Phase 32 §10; Phase 32 §3.3).
+- In combat `C_Spell.GetSpellCooldown` keeps `isActive` and `isOnGCD` plain, and
+  `C_Spell.GetSpellCooldownDuration(…):IsZero()` is secret (the user's run, 2027-01-01; premise
+  `COOLDOWN-ACTIVE-NEVER-SECRET`, defined in Phase 32 §10; Phase 32 §3.3).
+- `UnitPowerMax` and `UnitHealthMax` read plain for the player. A mob's `GetUnitSpeed`, and `GetManaRegen`, are secret in
+  combat (the user's run, 2027-01-01; Phase 32, Appendix A.2).
+- `C_Spell.IsSpellInRange` and `C_Item.IsItemInRange` read plain on a hostile nameplate in combat (the user's run,
+  2027-01-01; Phase 32, Appendix A.2).
 - `ConfigStore` writes every default into the saved file at first load (`mergeDefaults`, `Core/ConfigStore.lua`), so a
   changed default never reaches an existing install. Give the setting a new key (Phase 31 §3.4).
 - A probe or diagnostic writes to a SavedVariable that is read off disk after `/reload` or logout. Output
@@ -214,6 +227,7 @@ README rules 1–11 give the detail.
 ## Workload
 - Nameplate sweep: every 0.25 s by default (`defaultSettings.sweepInterval`, `Features/Nameplates.lua`).
   The threat panel sweeps on its own `updateInterval` setting (`Features/ThreatPanel.lua`).
+- The fight watch: every 0.25 s, in a fight only (`FIGHT_SWEEP_SECONDS`, `Core/Constants.lua`, from Phase 32).
 - Group size: up to `MAX_RAID_MEMBERS` = 40 (`Blizzard_FrameXMLBase/Shared/Constants.lua`).
 - The quest log: up to `MAXIMUM_NUM_QUESTS_LOG_CAN_ACCEPT` = 40 quests, and the watch list `MAX_QUEST_WATCHES` = 25
   (`Blizzard_APIDocumentationGenerated/QuestConstantsDocumentation.lua`).
@@ -273,3 +287,6 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S24 | Decision | Only "Reset everything" turns features on or off. A page's reset leaves its feature's switch alone | Phase 31, D13 (user, 2026-12-30) |
 | S25 | Decision | The quest list's tag outlines stay as they are, lines of none to two pixels included. A review must not raise it again; what might even them is in Patch 08, Appendix B | Patch 08, D1 (user, 2026-12-31) |
 | S26 | Fact | 300 is the highest a profession's skill goes on Forever, by the user's word. Patch 08's `maximumPastHighest` counter, in the recipe index, re-checks it | Patch 08, D2 (user, 2026-12-31) |
+| S27 | Decision | The posture gauge's pips show the style a fight calls for and never mana. Being low on mana moves them, once | Phase 32, D2, D5 (user, 2027-01-01) |
+| S28 | Decision | The posture table's cells, the LOW marker's 25%, and the seconds of a low, an add and a run are choices, to be changed by what the fight log shows. A review must not "correct" them to game data | Phase 32, D4 to D6, D8, D11 (user, 2027-01-01) |
+| S29 | Declined | Rumble or sound for runners and adds; a monster database | Phase 32, D14, D23 (user, 2027-01-01) |

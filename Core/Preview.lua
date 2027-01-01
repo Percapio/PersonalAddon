@@ -2,7 +2,7 @@
 -- This addon's windows on screen with sample contents, so their settings can be
 -- adjusted and the result seen at once (Phase 13 section 2).
 --
--- TWO TABLES WITH DIFFERENT LIFETIMES. `WINDOWS` is static: it names the seven
+-- TWO TABLES WITH DIFFERENT LIFETIMES. `WINDOWS` is static: it names the eight
 -- windows, the place on screen each is drawn in, and the feature that owns it.
 -- A REGISTRATION is transient -- a feature adds one at its enable and drops it
 -- at its disable, because the frames a registration points at are built at
@@ -65,10 +65,14 @@ local WINDOWS = {
     -- turns with the breakdown and the threat panel here, and stands in when both are off.
     [PANEL.FLIGHT_COUNTDOWN] =
         { group = GROUP.PLAYER_FRAME, featureId = "flightCountdown", order = 3 },
+    -- Phase 32 section 7.3: the posture gauge, in a group of its own, and draggable while its sample shows.
+    [PANEL.POSTURE_GAUGE] =
+        { group = GROUP.POSTURE_GAUGE, featureId = "postureGauge", order = 1 },
 }
 
--- The order SetEnabled and /pa preview report in. Upkeep, the quest list and the
--- flight countdown are appended, so no older window's position moves.
+-- The order SetEnabled and /pa preview report in. Upkeep, the quest list, the
+-- flight countdown and the posture gauge are appended, so no older window's
+-- position moves.
 local WINDOW_ORDER = {
     PANEL.THREAT_PANEL,
     PANEL.DAMAGE_BREAKDOWN,
@@ -77,6 +81,7 @@ local WINDOW_ORDER = {
     PANEL.UPKEEP,
     PANEL.QUEST_LIST,
     PANEL.FLIGHT_COUNTDOWN,
+    PANEL.POSTURE_GAUGE,
 }
 
 local GROUP_MEMBERS = {}
@@ -109,6 +114,7 @@ state.focus[GROUP.BAGS] = PANEL.EQUIPPED_SKILLS
 state.focus[GROUP.SCREEN] = PANEL.TOASTS
 state.focus[GROUP.UPKEEP] = PANEL.UPKEEP
 state.focus[GROUP.QUEST_LIST] = PANEL.QUEST_LIST
+state.focus[GROUP.POSTURE_GAUGE] = PANEL.POSTURE_GAUGE
 
 -- Reporting -------------------------------------------------------------------
 
