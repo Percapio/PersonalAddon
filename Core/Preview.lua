@@ -65,7 +65,8 @@ local WINDOWS = {
     -- turns with the breakdown and the threat panel here, and stands in when both are off.
     [PANEL.FLIGHT_COUNTDOWN] =
         { group = GROUP.PLAYER_FRAME, featureId = "flightCountdown", order = 3 },
-    -- Phase 32 section 7.3: the posture gauge, in a group of its own, and draggable while its sample shows.
+    -- Phase 32 section 7.3: the posture gauge, in a group of its own, and draggable while its sample shows. It stands
+    -- for the trinket box and the Fight log button too, which have its place out of combat (Phase 33 section 7.4).
     [PANEL.POSTURE_GAUGE] =
         { group = GROUP.POSTURE_GAUGE, featureId = "postureGauge", order = 1 },
 }

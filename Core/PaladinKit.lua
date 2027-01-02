@@ -1,7 +1,7 @@
 -- Core/PaladinKit.lua
--- A paladin's heals and hammers, for the fight watch, the posture gauge and the fight log: whether the player is low
--- on mana, whether an answer to a runner is ready, and what a cast's mana went on
--- (Architecture/20270101-Phase32.md section 5).
+-- A paladin's heals, hammers and shields, for the fight watch, the posture gauge and the fight log: whether the player is
+-- low on mana, which tools are left, which of them gets the player away, whether Hammer of Wrath can finish the target,
+-- and what a cast's mana went on (Architecture/20270101-Phase32.md section 5; 20270101-Phase33.md section 5).
 --
 -- LOW ON MANA, WITHOUT READING MANA. The player's mana is secret, in a fight and out of one. But the client says in the
 -- open whether a spell lacks nothing but its power (premise USABLE-SAYS-SHORT-OF-POWER). Asked of the costliest Holy
@@ -12,9 +12,17 @@
 -- the player's (premise SPELLBOOK-KINDS).
 --
 -- UNREAD RAISES NO ALARM, AND ENDS NONE. A look at which the client hides its answer is Unread, which the gauge draws
--- as an ordinary one. Once the player is known to be low, an unread look leaves it so.
+-- as an ordinary one. Once the player is known to be low, an unread look leaves it so. A tool that does not read counts
+-- as ready.
 --
--- Another class has none of these spells: it is never low, has no answer, and every cast of its is Offence. The
+-- A TOOL IS SPENT AFTER TWO SECONDS. The client sometimes takes the global cooldown for a spell's own, and then every
+-- tool would look spent at once. So one is spent only when it has read so for TOOL_SETTLE_SECONDS, or when its own cast
+-- was just seen (D12). Nothing looks between two fights, so no such wait outlives one.
+--
+-- ONE SHIELD AT A TIME. Four spells bring Forbearance, under which none of them can be cast. The player's auras are
+-- secret in a fight and the player's own casts are not, so its seconds are counted from the cast (D10).
+--
+-- Another class has none of these spells: it is never low, its tools are Absent, and every cast of its is Offence. The
 -- distance alone is read for everybody.
 
 local ADDON_NAME, ns = ...
@@ -22,11 +30,12 @@ local ADDON_NAME, ns = ...
 local PaladinKit = {}
 ns.PaladinKit = PaladinKit
 
-local type, pairs, ipairs, format, concat = type, pairs, ipairs, string.format, table.concat
+local type, pairs, ipairs, format, concat, max = type, pairs, ipairs, string.format, table.concat, math.max
 
 local ClientRead = ns.ClientRead
 local PLAIN, ABSENT = ClientRead.PLAIN, ClientRead.ABSENT
 local PRICE = ns.CastCost.PRICE
+local MANA, TOOL, TOOL_STATE = ns.FightScore.MANA, ns.FightScore.TOOL, ns.FightScore.TOOL_STATE
 
 local OWNER = "paladinKit"
 local CLASS = "PALADIN"
@@ -39,22 +48,42 @@ local FAMILY = {
     HAMMER_OF_JUSTICE = "HammerOfJustice",
     HAMMER_OF_WRATH = "HammerOfWrath",
     JUDGEMENT = "Judgement",
+    LAY_ON_HANDS = "LayOnHands",
+    DIVINE_SHIELD = "DivineShield",
+    BLESSING_OF_PROTECTION = "BlessingOfProtection",
+    DIVINE_PROTECTION = "DivineProtection",
+    TEMPLARS_BULWARK = "TemplarsBulwark",
+    BLESSING_OF_FREEDOM = "BlessingOfFreedom",
 }
 PaladinKit.FAMILY = FAMILY
 -- The order /pa gauge names them in.
 local FAMILIES = {
     FAMILY.HOLY_LIGHT, FAMILY.FLASH_OF_LIGHT, FAMILY.HOLY_SHOCK, FAMILY.HAMMER_OF_JUSTICE, FAMILY.HAMMER_OF_WRATH,
-    FAMILY.JUDGEMENT,
+    FAMILY.JUDGEMENT, FAMILY.LAY_ON_HANDS, FAMILY.DIVINE_SHIELD, FAMILY.BLESSING_OF_PROTECTION, FAMILY.DIVINE_PROTECTION,
+    FAMILY.TEMPLARS_BULWARK, FAMILY.BLESSING_OF_FREEDOM,
 }
+-- The four that bring Forbearance, and cannot be cast under it.
+local SHIELDS = {
+    FAMILY.DIVINE_SHIELD, FAMILY.BLESSING_OF_PROTECTION, FAMILY.DIVINE_PROTECTION, FAMILY.TEMPLARS_BULWARK,
+}
+-- What gets the player away, the best first (D16).
+local ESCAPES = {
+    FAMILY.DIVINE_SHIELD, FAMILY.BLESSING_OF_PROTECTION, FAMILY.DIVINE_PROTECTION, FAMILY.TEMPLARS_BULWARK,
+    FAMILY.BLESSING_OF_FREEDOM, FAMILY.HAMMER_OF_JUSTICE,
+}
+local IS_SHIELD, IS_TOOL = {}, { [FAMILY.LAY_ON_HANDS] = true }
+for _, family in ipairs(SHIELDS) do
+    IS_SHIELD[family] = true
+end
+for _, family in ipairs(ESCAPES) do
+    IS_TOOL[family] = true
+end
 
-local MANA = { ENOUGH = "Enough", LOW = "Low", UNREAD = "Unread" }
-local ANSWER = { READY = "Ready", NONE = "None", UNREAD = "Unread" }
 local USE = { OFFENCE = "Offence", HEAL = "Heal", HAMMER = "Hammer" }
 PaladinKit.MANA = MANA
-PaladinKit.ANSWER = ANSWER
 PaladinKit.USE = USE
 
-local COUNTER_NAMES = { "bookUnread", "namesUnread", "manaUnread", "answerUnread" }
+local COUNTER_NAMES = { "bookUnread", "namesUnread", "manaUnread", "toolUnread", "executeUnread" }
 PaladinKit.COUNTER_NAMES = COUNTER_NAMES
 
 -- What a rank without a price is compared by: below a free one.
@@ -63,14 +92,20 @@ local NO_PRICE = -1
 local state = {
     -- Whether the spellbook may have changed since it was last read.
     stale = true,
-    -- By family: the costliest rank the player can cast, and what it costs, or NO_PRICE.
+    -- By family: the costliest rank the player can cast, what it costs, or NO_PRICE, and the spell's name.
     costliest = {},
     cost = {},
+    name = {},
     -- By spell id: the family of every rank the player can cast.
     familyOf = {},
     -- Low on mana, and since when the heal has been affordable again, nil while it is not.
     low = false,
     enoughSince = nil,
+    -- By family, of the tools: since when it has read spent in this fight, and when its own cast was last seen.
+    spentSince = {},
+    castAt = {},
+    -- Until when Forbearance runs.
+    forbearanceUntil = 0,
 }
 
 local function bump(name)
@@ -178,7 +213,7 @@ local function resolve()
         bump("bookUnread")
         return
     end
-    local costliest, cost, familyOf, complete = {}, {}, {}, true
+    local costliest, cost, names, familyOf, complete = {}, {}, {}, {}, true
     for family, baseSpell in pairs(ns.PALADIN_SPELLS) do
         local name = readName(baseSpell)
         if name then
@@ -187,7 +222,7 @@ local function resolve()
                     local entryCost = costOf(entry.spellId)
                     familyOf[entry.spellId] = family
                     if not costliest[family] or entryCost > cost[family] then
-                        costliest[family], cost[family] = entry.spellId, entryCost
+                        costliest[family], cost[family], names[family] = entry.spellId, entryCost, name
                     end
                 end
             end
@@ -196,7 +231,8 @@ local function resolve()
             bump("namesUnread")
         end
     end
-    state.costliest, state.cost, state.familyOf, state.stale = costliest, cost, familyOf, not complete
+    state.costliest, state.cost, state.name, state.familyOf = costliest, cost, names, familyOf
+    state.stale = not complete
 end
 
 -- From SPELLS_CHANGED, which reads nothing itself.
@@ -223,8 +259,10 @@ local function lacksMana(spellId)
     return lacks
 end
 
+-- Whatever read spent at the last look of another fight may have recovered since, with nobody looking.
 function PaladinKit.BeginFight()
     state.low, state.enoughSince = false, nil
+    state.spentSince = {}
 end
 
 -- Whether the player is low on mana.
@@ -255,10 +293,10 @@ function PaladinKit.Mana(now)
     return state.low and MANA.LOW or MANA.ENOUGH
 end
 
--- Whether a hammer could be cast now but for its target: true, false, or nil when the client does not say. Its own
--- cooldown is running when isActive is true and isOnGCD is not; neither is ever secret (premise
--- COOLDOWN-ACTIVE-NEVER-SECRET), and the cooldown's times always are.
-local function isReady(spellId)
+-- Whether a spell's own cooldown runs: true, false, or nil when the client does not say. It does when isActive is true and
+-- isOnGCD is not; neither is ever secret (premise COOLDOWN-ACTIVE-NEVER-SECRET), and the cooldown's times always are. The
+-- second can be nil under the global cooldown, which then looks like the spell's own (section 3.3 of Phase 33).
+local function onOwnCooldown(spellId)
     local kind, cooldown = ClientRead.Call(apiFunction("C_Spell", "GetSpellCooldown"), "table", spellId)
     if kind ~= PLAIN then
         return nil
@@ -267,11 +305,17 @@ local function isReady(spellId)
     if activeKind ~= PLAIN then
         return nil
     end
-    if active then
-        local globalKind, onGlobal = ClientRead.Field(cooldown, "isOnGCD", "boolean")
-        if globalKind ~= PLAIN or not onGlobal then
-            return false
-        end
+    local globalKind, onGlobal = ClientRead.Field(cooldown, "isOnGCD", "boolean")
+    return active and not (globalKind == PLAIN and onGlobal)
+end
+
+-- Whether a spell could be cast now but for its target: true, false, or nil when the client does not say.
+local function isReady(spellId)
+    local recovering = onOwnCooldown(spellId)
+    if recovering == nil then
+        return nil
+    elseif recovering then
+        return false
     end
     local lacks = lacksMana(spellId)
     if lacks == nil then
@@ -280,31 +324,126 @@ local function isReady(spellId)
     return not lacks
 end
 
--- Whether the player can answer a runner now: with Hammer of Wrath, or with Hammer of Justice while the runner is not
--- known to be out of its reach.
--- post: UNREAD when neither is ready and one that could have been did not read, counted; and uncounted for a player who
---       knows neither
-function PaladinKit.Answer(runnerInReach)
-    local stun, execute = state.costliest[FAMILY.HAMMER_OF_JUSTICE], state.costliest[FAMILY.HAMMER_OF_WRATH]
-    if not stun and not execute then
-        return ANSWER.UNREAD
+-- The tools (20270101-Phase33.md section 5.2) ----------------------------------------------------------------------
+
+-- Whether one family's spell can be had now.
+-- pre:  asked once a look, after BeginFight
+-- post: ABSENT when the player knows none of its spells. READY as soon as it reads so, which ends its wait. SPENT when it
+--       has read spent at every look for TOOL_SETTLE_SECONDS, or reads so with its own cast seen within
+--       TOOL_NOTED_SECONDS, which is sooner than any tool recovers; until then READY. UNREAD, counted, when the client
+--       does not say, and a wait begins anew after it: that was no look at which the tool was spent
+local function toolState(family, now)
+    local spellId = state.costliest[family]
+    if not spellId then
+        return TOOL_STATE.ABSENT
     end
-    local hammers, unread = { execute }, false
-    if stun and runnerInReach ~= false then
-        hammers[#hammers + 1] = stun
+    local ready = isReady(spellId)
+    if ready == nil then
+        bump("toolUnread")
+        state.spentSince[family] = nil
+        return TOOL_STATE.UNREAD
+    elseif ready then
+        state.spentSince[family] = nil
+        return TOOL_STATE.READY
     end
-    for _, hammer in ipairs(hammers) do
-        local hammerReady = isReady(hammer)
-        if hammerReady then
-            return ANSWER.READY
+    local since, castAt = state.spentSince[family] or now, state.castAt[family]
+    state.spentSince[family] = since
+    local settled = now - since >= ns.TOOL_SETTLE_SECONDS
+    local noted = castAt ~= nil and now - castAt < ns.TOOL_NOTED_SECONDS
+    return (settled or noted) and TOOL_STATE.SPENT or TOOL_STATE.READY
+end
+
+-- The seconds Forbearance has left; 0 when it does not run.
+function PaladinKit.ForbearanceLeft(now)
+    return max(0, state.forbearanceUntil - now)
+end
+
+-- How the four shields stand as one: only one of them can be cast in Forbearance's time.
+local function shieldState(standings, forbearing)
+    local any, unread = false, false
+    for _, family in ipairs(SHIELDS) do
+        local standing = standings[family]
+        if standing == TOOL_STATE.READY then
+            return forbearing and TOOL_STATE.WAITING or standing
         end
-        unread = unread or hammerReady == nil
+        any, unread = any or standing ~= TOOL_STATE.ABSENT, unread or standing == TOOL_STATE.UNREAD
     end
     if unread then
-        bump("answerUnread")
-        return ANSWER.UNREAD
+        return TOOL_STATE.UNREAD
     end
-    return ANSWER.NONE
+    return any and TOOL_STATE.SPENT or TOOL_STATE.ABSENT
+end
+
+-- The name of the first escape that is ready, no shield under Forbearance; nil without one.
+local function firstEscape(isStanding, forbearing)
+    for _, family in ipairs(ESCAPES) do
+        if not (forbearing and IS_SHIELD[family]) and isStanding(family) then
+            return state.name[family]
+        end
+    end
+    return nil
+end
+
+-- Everything that what the player can take, and RUN, hang on: { mana, tools, escape }, by FightScore.MANA, .TOOL and
+-- .TOOL_STATE.
+-- pre:  asked once a look, by the watch
+function PaladinKit.Readiness(now)
+    local standings, forbearing = {}, PaladinKit.ForbearanceLeft(now) > 0
+    for family in pairs(IS_TOOL) do
+        standings[family] = toolState(family, now)
+    end
+    return {
+        mana = PaladinKit.Mana(now),
+        tools = {
+            [TOOL.LAY_ON_HANDS] = standings[FAMILY.LAY_ON_HANDS],
+            [TOOL.SHIELD] = shieldState(standings, forbearing),
+            [TOOL.POTION] = ns.HealingPotions.State(),
+            [TOOL.STUN] = standings[FAMILY.HAMMER_OF_JUSTICE],
+        },
+        escape = firstEscape(function(family) return standings[family] == TOOL_STATE.READY end, forbearing),
+    }
+end
+
+-- The escape that reads ready at this moment, for RUN's sample: no wait begins or ends by it, and no counter moves.
+function PaladinKit.EscapeNow(now)
+    return firstEscape(function(family)
+        local spellId = state.costliest[family]
+        return spellId ~= nil and isReady(spellId) == true
+    end, PaladinKit.ForbearanceLeft(now) > 0)
+end
+
+-- Notes a cast of the player's own, in a fight or before one.
+-- pre:  called inside UNIT_SPELLCAST_SUCCEEDED, with a spell id that read plain
+function PaladinKit.NoteCast(spellId, now)
+    local family = state.familyOf[spellId]
+    if IS_TOOL[family] then
+        state.castAt[family] = now
+    end
+    if IS_SHIELD[family] then
+        state.forbearanceUntil = now + ns.FORBEARANCE_SECONDS
+    end
+end
+
+-- What Hammer of Wrath says of the player's target (20270101-Phase33.md section 5.3): whether it can finish it, and
+-- whether it can be cast on it now.
+-- post: the first by IsSpellUsable's first answer, which is yes for a target with a fifth of its health or less while the
+--       mana is there. The second too unless the spell's own cooldown runs or the range is a plain no: an answer that
+--       does not come costs a tag too many, and not one too few. Neither without the spell, or when the first answer does
+--       not read, counted
+function PaladinKit.TargetState()
+    local hammer = state.costliest[FAMILY.HAMMER_OF_WRATH]
+    if not hammer then
+        return false, false
+    end
+    local usableKind, usable = ClientRead.Call(apiFunction("C_Spell", "IsSpellUsable"), "boolean", hammer)
+    if usableKind ~= PLAIN then
+        bump("executeUnread")
+        return false, false
+    elseif not usable then
+        return false, false
+    end
+    local rangeKind, inRange = ClientRead.Call(apiFunction("C_Spell", "IsSpellInRange"), "boolean", hammer, "target")
+    return true, not onOwnCooldown(hammer) and not (rangeKind == PLAIN and not inRange)
 end
 
 -- Whether a mob is within the stun's reach of 10 yards, for every class, as a ClientRead reading.
@@ -380,9 +519,13 @@ function PaladinKit.Inspect()
         stale = state.stale,
         costliest = state.costliest,
         cost = state.cost,
+        name = state.name,
         familyOf = state.familyOf,
         low = state.low,
         enoughSince = state.enoughSince,
+        spentSince = state.spentSince,
+        castAt = state.castAt,
+        forbearanceUntil = state.forbearanceUntil,
         counters = ns.Diagnostics.CountersFor(OWNER),
     }
 end

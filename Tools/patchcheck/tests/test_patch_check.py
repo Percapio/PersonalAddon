@@ -456,8 +456,9 @@ class RealExportTests(unittest.TestCase):
         # added twenty-three, premises 183-205 (Phase 29 section 10). Phase 30 added twenty, premises
         # 206-225 (Phase 30 section 10). Patch 07 retired 225 and added two, 226 and 227: 214 - 1 + 2
         # (Patch 07 section 10). Phase 31 added five, premises 228-232 (Phase 31 section 11). Phase 32 added
-        # nineteen, premises 233-251 (Phase 32 section 10).
-        self.assertEqual(len(register), 239)
+        # nineteen, premises 233-251 (Phase 32 section 10). Phase 33 added fourteen, premises 252-265 (Phase 33
+        # section 12).
+        self.assertEqual(len(register), 253)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -854,6 +855,27 @@ class RealExportTests(unittest.TestCase):
                    "METER-SOURCE-TOTAL")
         self.assertEqual(len(phase32), 19)
         for premise_id in phase32:
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            if check["kind"] == "Pattern":
+                self.assertIn(check["file"], current.load_set.files)
+                text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+                self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t43_the_phase33_premises_hold_on_the_current_export(self):
+        # Architecture/20270101-Phase33.md section 12. As T42: the words and the order of what the client says of a mob,
+        # an item's cooldown and its tooltip's lines, a texture lit by a hidden number, and how EXECUTE's background
+        # pulses.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        phase33 = ("UNIT-POWER-TYPE-ORDER", "LEVEL-HIDDEN-NOT-POSITIVE", "ITEM-COOLDOWN-INFO", "TOOLTIP-LINE-FIELDS",
+                   "TOOLTIP-INFO-ITEM-ARGUMENTS", "ANIMATION-GROUP-BOUNCES", "RUN-WORD-FONT",
+                   "REGION-ALPHA-TAKES-HIDDEN", "TOOLTIP-DATA-LINES", "COLOUR-OBJECT-FIELDS",
+                   "CLASSIFICATION-ELITE-WORLDBOSS", "CLASSIFICATION-MINUS", "ALPHA-ANIMATION", "MOUSE-FOCI-LIST")
+        self.assertEqual(len(phase33), 14)
+        for premise_id in phase33:
             check = by_id[premise_id].check
             outcome = premises.evaluate_premise(by_id[premise_id], current, None)
             self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")

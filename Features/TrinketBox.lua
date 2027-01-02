@@ -1,6 +1,7 @@
 -- Features/TrinketBox.lua
--- By the open bags: the two worn trinkets and their cooldowns, and a list of the trinkets in the bags,
--- to swap one in with a click (Architecture/20261225-Phase29.md section 6).
+-- Out of combat, where the posture gauge stands in a fight: the two worn trinkets and their cooldowns, a list of the
+-- trinkets in the bags, to swap one in with a click, and the tooltip of the one under the mouse
+-- (Architecture/20261225-Phase29.md section 6; 20270101-Phase33.md sections 10.2 and 11).
 --
 -- WE NEVER EQUIP ANYTHING (D15). An open bag listens for the item locks an equip raises, so an equip of
 -- ours would run Blizzard's bag code in our name (premise BAGS-LISTEN-FOR-LOCKS). Each row of the list is
@@ -9,18 +10,18 @@
 -- the click is not seen here; the list closes when it sees the swap land.
 --
 -- NO CLIENT EVENT (D19). PLAYER_EQUIPMENT_CHANGED is synchronous, so a handler of ours would run inside
--- the swap. The box looks five times a second while the bags are open, and not at all otherwise.
+-- the swap. The box looks five times a second while the player rests, and not at all in a fight.
 --
--- LOCKED IN COMBAT, AND NOTHING QUEUED (D16; Architecture/PROJECT.md, S14). The game changes no trinket
--- in a fight and the template ignores the click, so then no attribute is written, no row is drawn and
--- the bags are not read.
+-- GONE IN A FIGHT, AND NOTHING QUEUED (D16; Architecture/PROJECT.md, S14). The game changes no trinket in one.
+-- Core/RestPlace.lua says when a fight begins, and shows and hides the box: there is no state for a fight here,
+-- and so no row of the list is ever aimed in one.
 --
 -- "COULD NOT READ" IS NEVER "NO" (README rule 10). A worn trinket that does not read is the last one
--- read, a timer that does not says "?", and unread combat is combat. Each is counted once for as long as
--- it lasts (section 9).
+-- read, and a timer that does not says "?". Each is counted once for as long as it lasts (section 9).
 --
 -- THE MOUSE'S, NEVER THE PAD'S (section 6.7): both panels are ours, under UIParent, where the pad's
--- cursor never walks, and a row carries no enter or leave script.
+-- cursor never walks, and a row carries no enter or leave script. So the tooltip comes by asking, at each look,
+-- which row is under the mouse.
 
 local ADDON_NAME, ns = ...
 
@@ -32,7 +33,7 @@ local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
 
 local ClientRead = ns.ClientRead
 local PLAIN, WITHHELD = ClientRead.PLAIN, ClientRead.WITHHELD
-local STEP = ns.WorkQueue.STEP
+local RestPlace, ItemTip = ns.RestPlace, ns.ItemTip
 
 local ACTION_TEMPLATE = "InsecureActionButtonTemplate"
 local FONT = "GameFontHighlightSmall"
@@ -49,7 +50,6 @@ local ROW_HIGHLIGHT = { 1, 1, 1, 0.18 }
 local WHITE = { 1, 1, 1 }
 local READY = { 0.40, 0.85, 0.40 }
 
-local COMBAT_NOTE = "In combat: swap after the fight"
 local NONE_NOTE = "No other trinket in your bags"
 
 local COOLDOWN = { RUNNING = "Running", IN_USE = "InUse", IDLE = "Idle", UNREAD = "Unread" }
@@ -59,20 +59,28 @@ local COOLDOWN_SELECTION = { 1, "number", 2, "number", 3, "number" }
 
 local SLOT_WORDS = { "top slot", "bottom slot" }
 
+-- The box's turn from the top, out of combat: over the Fight log button.
+local PLACE_ORDER = 1
+-- GetCursorPosition's two answers. Which of them is across makes no difference here.
+local POINTER_SELECTION = { 1, "number", 2, "number" }
+-- The regions under the mouse that are looked through: no more than a few ever are.
+local FOCI_READ = 10
+
 local COUNTER_NAMES = {
-    "listsOpened", "swapsSeen", "listUnread", "trinketsUnread", "wornUnread", "cooldownsUnread", "combatUnread",
+    "listsOpened", "swapsSeen", "listUnread", "trinketsUnread", "wornUnread", "cooldownsUnread", "tipsShown", "tipUnread",
+    "measureUnread",
 }
 
 -- What each latch counts (section 9). One a source, so a read that succeeds does not reopen the count for
 -- one that does not. The worn two are by slot, top first.
 local LATCH = {
     WORN = { "wornTop", "wornBottom" }, WORN_COOLDOWN = { "cooldownTop", "cooldownBottom" },
-    LIST_COOLDOWNS = "listCooldowns", TRINKETS = "trinkets", LIST = "list", COMBAT = "combat",
+    LIST_COOLDOWNS = "listCooldowns", TRINKETS = "trinkets", LIST = "list", TIP = "tip",
 }
 local LATCH_COUNTER = {
     wornTop = "wornUnread", wornBottom = "wornUnread",
     cooldownTop = "cooldownsUnread", cooldownBottom = "cooldownsUnread", listCooldowns = "cooldownsUnread",
-    trinkets = "trinketsUnread", list = "listUnread", combat = "combatUnread",
+    trinkets = "trinketsUnread", list = "listUnread", tip = "tipUnread",
 }
 
 local state = {
@@ -82,12 +90,10 @@ local state = {
     -- The client's two slots and how it packs an item's location, read at enable: { slots, character,
     -- bags, bank, bagUnit }.
     client = nil,
-    bagShown = false,
     ticker = nil,
-    layoutJob = nil,
     -- What the slots held at the last look, top first: { slot, itemId?, icon, hasUse, cooldown, left? }.
     worn = { {}, {} },
-    -- Whether the bags were last known to hold a trinket.
+    -- Whether the bags were last known to hold a trinket. Asked only while neither slot does.
     carriesOne = false,
     box = nil,
     list = nil,
@@ -96,6 +102,11 @@ local state = {
     rowsRefused = nil,
     -- The open list: { index, slot, wornAtOpen?, filled }. index is the slot's place in the box.
     open = nil,
+    -- The row whose tooltip shows, or would if its lines read, and when they were last asked for; nil without one.
+    hovered = nil,
+    readAt = 0,
+    -- Where the pointer was last seen, and since when it rests there.
+    pointer = { x = nil, y = nil, restsSince = 0 },
     latched = {},
     -- Wiped and filled again by each look.
     look = { failed = {}, read = {} },
@@ -151,22 +162,6 @@ local function apiFunction(namespace, name)
         return nil
     end
     return api[name]
-end
-
--- Anything but a plain false counts as combat (section 6.5). The template's own test.
-local function readCombat(look)
-    local kind, locked = ClientRead.Call(_G.InCombatLockdown, "boolean")
-    note(look, LATCH.COMBAT, kind == PLAIN)
-    return not (kind == PLAIN and locked == false)
-end
-
-local function combinedBagShown()
-    local bag = _G.ContainerFrameCombinedBags
-    if not bag then
-        return false
-    end
-    local kind, shown = ClientRead.Call(bag.IsShown, "boolean", bag)
-    return kind == PLAIN and shown == true
 end
 
 -- How a timer stands (section 6.3). Pure. kind is Plain only when start, length and enabled each read.
@@ -296,6 +291,8 @@ local function readBagItem(bag, place)
     local qualityKind, quality = ClientRead.Field(info, "quality", "number")
     return {
         itemId = itemId,
+        bag = bag,
+        place = place,
         name = name ~= "" and name or format("item %d", itemId),
         icon = icon,
         quality = qualityKind == PLAIN and quality or nil,
@@ -437,6 +434,7 @@ local function newListRow(parent, index)
     row.title = newText(row, "LEFT")
     row.title:SetPoint("LEFT", row.icon, "RIGHT", TEXT_GAP, 0)
     row.title:SetPoint("RIGHT", row.timer, "LEFT", -TEXT_GAP, 0)
+    row.index = index
     row:Hide()
     return row
 end
@@ -460,17 +458,15 @@ local function newListPanel(box)
         end
         list.rows[index] = row
     end
-    for index = 1, 2 do
-        local line = newText(list.frame, "LEFT")
-        line:SetHeight(NOTE_HEIGHT)
-        line:Hide()
-        list.notes[index] = line
-    end
+    local line = newText(list.frame, "LEFT")
+    line:SetHeight(NOTE_HEIGHT)
+    line:Hide()
+    list.notes[1] = line
     return list
 end
 
--- Two panels, two rows and 12 list rows, made once at enable under UIParent and reused: nothing is created
--- while a bag is open (Patch 01 section 0.2). Returns nil, or why they could not be made.
+-- Two panels, two rows and 12 list rows, and the tooltip, made once at enable under UIParent and reused: nothing
+-- is created after that (Patch 01 section 0.2). Returns nil, or why they could not be made.
 local function ensureFrames(onSlotClick)
     if state.box or state.rowsRefused then
         return state.rowsRefused
@@ -479,11 +475,11 @@ local function ensureFrames(onSlotClick)
         frameName = "PersonalAddonTrinketBox",
         width = ns.TRINKET_BOX_WIDTH,
         height = BOX_HEIGHT,
-        strata = "MEDIUM",
+        strata = "LOW",
         ownerKey = "trinketbox",
         ownerLabel = "the trinket box",
     })
-    local box = { chrome = chrome, frame = chrome.frame, rows = {}, visible = false, anchoredTo = nil }
+    local box = { chrome = chrome, frame = chrome.frame, rows = {} }
     for index = 1, 2 do
         box.rows[index] = newSlotRow(box.frame, index, onSlotClick)
     end
@@ -492,6 +488,7 @@ local function ensureFrames(onSlotClick)
         state.rowsRefused = "this client has no " .. ACTION_TEMPLATE
         return state.rowsRefused
     end
+    ItemTip.Build()
     state.box, state.list = box, list
     state.builds = state.builds + 1
     return nil
@@ -527,6 +524,7 @@ end
 -- shows, in the list's slot and no other. The macro text is two whole numbers and nothing else.
 -- pre:  not in combat
 local function drawListRow(row, slot, trinket)
+    row.trinket = trinket
     local macroText = format("/equipslot %d item:%d", slot, trinket.itemId)
     if row.drawn.macroText ~= macroText then
         writeAttribute(row, "macrotext", macroText)
@@ -541,65 +539,172 @@ local function drawListRow(row, slot, trinket)
     drawTimer(row, timerText(trinket))
 end
 
--- Shows the first count rows, then the notes under them, and fits the panel to both.
-local function arrangeList(count, dimmed, notes)
+-- Shows the first count rows, then the note under them, and fits the panel to both.
+local function arrangeList(count, words)
     local list = state.list
-    local arrangement = format("%d|%s|%s|%s", count, tostring(dimmed), tostring(notes[1]), tostring(notes[2]))
+    local arrangement = format("%d|%s", count, tostring(words))
     if list.arranged == arrangement then
         return
     end
     list.arranged = arrangement
     for index, row in ipairs(list.rows) do
-        row:SetAlpha(dimmed and ns.TRINKET_DIM_ALPHA or 1)
         if index <= count then
             row:Show()
         else
             row:Hide()
         end
     end
-    local top = PADDING + count * (ROW_HEIGHT + GAP)
-    for index, line in ipairs(list.notes) do
-        if notes[index] then
-            line:SetText(notes[index])
-            line:ClearAllPoints()
-            line:SetPoint("TOPLEFT", list.frame, "TOPLEFT", PADDING, -top)
-            line:SetPoint("TOPRIGHT", list.frame, "TOPRIGHT", -PADDING, -top)
-            line:Show()
-            top = top + NOTE_HEIGHT + GAP
-        else
-            line:Hide()
-        end
+    local top, line = PADDING + count * (ROW_HEIGHT + GAP), list.notes[1]
+    if words then
+        line:SetText(words)
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT", list.frame, "TOPLEFT", PADDING, -top)
+        line:SetPoint("TOPRIGHT", list.frame, "TOPRIGHT", -PADDING, -top)
+        line:Show()
+        top = top + NOTE_HEIGHT + GAP
+    else
+        line:Hide()
     end
     -- The gap is between neighbours: the last row or note has none after it.
     list.frame:SetHeight(max(LIST_MINIMUM_HEIGHT, top - GAP + PADDING))
 end
 
--- Draws the open list. In a fight a list that is filled for its slot stays as it was, dimmed; one that is
--- not shows the note alone, so no row is left aimed at another slot. Out of one it is filled, and a read
--- that fails leaves it as it is.
--- pre:  the list is open
-local function drawList(fighting, now, look)
+-- Fills the open list and draws it. A read that fails leaves it as it is; until one succeeds for its slot it has no
+-- row, so that none is left aimed at the other.
+-- pre:  the list is open, and the player rests
+local function drawList(now, look)
     local list, open = state.list, state.open
-    if not fighting then
-        local reading = readBagTrinkets(open.slot, state.worn, now, look)
-        if reading then
-            list.count = min(#reading.trinkets, #list.rows)
-            for index = 1, list.count do
-                drawListRow(list.rows[index], open.slot, reading.trinkets[index])
-            end
-            local unshown = #reading.trinkets - list.count
-            list.more = unshown > 0 and format("+%d more", unshown) or list.count == 0 and NONE_NOTE or nil
-            open.filled = true
+    local reading = readBagTrinkets(open.slot, state.worn, now, look)
+    if reading then
+        list.count = min(#reading.trinkets, #list.rows)
+        for index = 1, list.count do
+            drawListRow(list.rows[index], open.slot, reading.trinkets[index])
         end
+        local unshown = #reading.trinkets - list.count
+        list.more = unshown > 0 and format("+%d more", unshown) or list.count == 0 and NONE_NOTE or nil
+        open.filled = true
     end
     if open.filled then
-        arrangeList(list.count, fighting, { list.more, fighting and COMBAT_NOTE or nil })
+        arrangeList(list.count, list.more)
     else
-        arrangeList(0, false, { nil, fighting and COMBAT_NOTE or nil })
+        arrangeList(0, nil)
+    end
+end
+
+-- The tooltip (20270101-Phase33.md section 11.2) ----------------------------------------------------------------------
+
+-- post: no row is hovered, so that the same one shows its tooltip at once when the mouse comes back to it
+local function hideTip()
+    state.hovered = nil
+    ItemTip.Hide()
+end
+
+-- Whether the pointer rests: it has not moved for TIP_IDLE_SECONDS, as when the pad is in hand. One that does not read
+-- counts as moving.
+local function pointerRests(now)
+    local pointer = state.pointer
+    local kind, x, y = ClientRead.CallSelected(_G.GetCursorPosition, POINTER_SELECTION)
+    if kind ~= PLAIN or x ~= pointer.x or y ~= pointer.y then
+        pointer.x, pointer.y, pointer.restsSince = kind == PLAIN and x or nil, kind == PLAIN and y or nil, now
+        return false
+    end
+    return now - pointer.restsSince >= ns.TIP_IDLE_SECONDS
+end
+
+-- Whether a window lies over a row: the box is low, so one of the game's that opens there covers it, and the client's
+-- test for the mouse knows places and not what is on top. The row is open when it is one of the regions the mouse is on,
+-- or when that is the world or nothing; and when the client does not say.
+local function isCovered(row)
+    local kind, foci = ClientRead.Call(_G.GetMouseFoci, "table")
+    if kind ~= PLAIN then
+        return false
+    end
+    local other = false
+    for index = 1, FOCI_READ do
+        local focusKind, focus = ClientRead.Field(foci, index, "table")
+        if focusKind ~= PLAIN then
+            break
+        elseif focus == row then
+            return false
+        end
+        other = other or focus ~= _G.WorldFrame
+    end
+    return other
+end
+
+local function isUnderMouse(row)
+    local kind, over = ClientRead.Call(row.IsMouseOver, "boolean", row)
+    return kind == PLAIN and over and not isCovered(row)
+end
+
+-- The row under the mouse, and where its item is: the box's two, then the open list's. Nil without one, and for an
+-- empty slot.
+local function rowUnderMouse()
+    for index, row in ipairs(state.box.rows) do
+        if isUnderMouse(row) then
+            local worn = state.worn[index]
+            return worn.itemId and row or nil, { slot = worn.slot }, false
+        end
+    end
+    for index = 1, state.open and state.open.filled and state.list.count or 0 do
+        local row = state.list.rows[index]
+        if isUnderMouse(row) then
+            return row, { bag = row.trinket.bag, place = row.trinket.place }, true
+        end
+    end
+    return nil
+end
+
+-- Which side of its panel a row's tooltip stands on: the box's to the right, where the list is not, and the list's to
+-- the left, each on the other side when the screen has no room there.
+local function tipSide(inList)
+    local near, far = inList and ItemTip.SIDE.LEFT or ItemTip.SIDE.RIGHT, inList and ItemTip.SIDE.RIGHT or ItemTip.SIDE.LEFT
+    local screen = _G.UIParent
+    local kind, width = ClientRead.Call(screen.GetWidth, "number", screen)
+    if kind ~= PLAIN then
+        bump("measureUnread")
+        return near
+    end
+    local scale, offsetX = RestPlace.Where()
+    local middle, half = width / 2 + offsetX, ns.TRINKET_BOX_WIDTH / 2 * scale
+    local room = inList and middle - half - ns.WINDOW_GAP - ns.TRINKET_LIST_WIDTH or width - middle - half
+    return room >= ns.TIP_WIDTH + ns.WINDOW_GAP and near or far
+end
+
+-- Shows the tooltip of the trinket under the mouse, or hides it.
+-- post: shown at the look at which a row comes under the mouse, counted, and read again every TIP_REFRESH_SECONDS, since
+--       a cooldown in it counts down. Hidden without a row, over an empty slot, and while the pointer rests. Lines that do
+--       not read: hidden, and asked for again as often
+local function followPointer(now, look)
+    local row, source, inList
+    if not pointerRests(now) then
+        row, source, inList = rowUnderMouse()
+    end
+    if not row then
+        hideTip()
+        return
+    end
+    local isNew = row ~= state.hovered
+    if not isNew and now - state.readAt < ns.TIP_REFRESH_SECONDS then
+        return
+    end
+    state.hovered, state.readAt = row, now
+    local lines = ItemTip.Read(source)
+    note(look, LATCH.TIP, lines ~= nil)
+    if not lines then
+        ItemTip.Hide()
+        return
+    end
+    ItemTip.Show(lines, inList and state.list.frame or state.box.frame, tipSide(inList), state.counters)
+    if isNew then
+        bump("tipsShown")
     end
 end
 
 local function closeList()
+    if state.hovered and state.open and state.hovered == state.list.rows[state.hovered.index] then
+        hideTip()
+    end
     state.open = nil
     if state.list then
         state.list.frame:Hide()
@@ -608,79 +713,40 @@ end
 
 -- The box (section 6.2) ----------------------------------------------------------------------------------
 
--- What the box hangs under: the lowest frame of the bag-side group above it, or nothing.
-local function frameAbove()
-    local skills, window = ns.EquippedSkills, ns.SettingsWindow
-    return skills and skills.GroupBottom and skills.GroupBottom()
-        or window and window.LauncherFrame and window.LauncherFrame() or nil
-end
-
--- Whether the box belongs on screen now, from state: its own layout may not have run yet.
+-- Whether the box has anything to show: a trinket, worn or carried.
 local function boxDue()
-    return state.enabled and state.bagShown
-        and (state.worn[1].itemId ~= nil or state.worn[2].itemId ~= nil or state.carriesOne)
+    return state.worn[1].itemId ~= nil or state.worn[2].itemId ~= nil or state.carriesOne
 end
 
--- Re-anchored only when the frame it hangs under changes. Two points give it that frame's width; with
--- nothing of the group above it, its own, at the bag's top left.
-local function anchorBox(box)
-    local above = frameAbove()
-    local target = above or _G.ContainerFrameCombinedBags
-    if box.anchoredTo == target then
-        return
-    end
-    local frame = box.frame
-    frame:ClearAllPoints()
-    if above then
-        frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -ns.WINDOW_GAP)
-        frame:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -ns.WINDOW_GAP)
-    elseif target then
-        frame:SetWidth(ns.TRINKET_BOX_WIDTH)
-        frame:SetPoint("TOPRIGHT", target, "TOPLEFT", ns.TRINKET_OFFSET_X, ns.TRINKET_OFFSET_Y)
-    end
-    box.anchoredTo = target
-end
-
--- Draws the box from state. The list closes when the box hides.
+-- Draws the box from state, and has it stood or hidden. The list closes when the box goes.
 local function drawBox()
-    local box = state.box
-    if not box then
-        return
-    end
-    if not boxDue() then
+    if boxDue() then
+        for index, row in ipairs(state.box.rows) do
+            drawSlotRow(row, state.worn[index])
+        end
+    else
         closeList()
-        box.frame:Hide()
-        box.visible = false
-        return
     end
-    anchorBox(box)
-    for index, row in ipairs(box.rows) do
-        drawSlotRow(row, state.worn[index])
-    end
-    if not box.visible then
-        box.frame:Show()
-        box.visible = true
-    end
+    RestPlace.Arrange()
 end
 
--- Reads the two slots, and out of combat whether the bags hold a trinket. What was last known of the bags
--- stands in a fight, and when the read fails. Returns whether there is a fight.
+-- Reads the two slots, and while neither holds a trinket whether the bags do. What was last known of the bags stands
+-- when the read fails.
 local function readOwned(now, look)
-    local fighting = readCombat(look)
     state.worn = readWorn(now, look)
-    if not fighting then
+    if state.worn[1].itemId == nil and state.worn[2].itemId == nil then
         local places = readPlaces(state.client.slots[1], look)
         if places then
             state.carriesOne = #places > 0
         end
     end
-    return fighting
 end
 
--- One look: reads, then draws the box and the open list. The tick's and the layout job's.
+-- One look: reads, then draws the box, the open list and the tooltip.
+-- pre:  the player rests
 local function refresh()
     local now, look = GetTime(), startLook()
-    local fighting = readOwned(now, look)
+    readOwned(now, look)
     local open = state.open
     if open and state.worn[open.index].itemId ~= open.wornAtOpen then
         bump("swapsSeen")
@@ -688,7 +754,12 @@ local function refresh()
     end
     drawBox()
     if state.open then
-        drawList(fighting, now, look)
+        drawList(now, look)
+    end
+    if RestPlace.Shows(FEATURE_ID) then
+        followPointer(now, look)
+    else
+        hideTip()
     end
     settleLook(look)
 end
@@ -697,7 +768,7 @@ end
 -- switches it when it is open for the other. The list is not filled for its slot until it has been drawn
 -- for it, so after a switch no row is left aimed at the old one.
 local function onSlotClicked(row)
-    if not state.box.visible then
+    if not RestPlace.Shows(FEATURE_ID) then
         return
     end
     if state.open and state.open.index == row.index then
@@ -705,13 +776,13 @@ local function onSlotClicked(row)
         return
     end
     local now, look = GetTime(), startLook()
-    local fighting = readOwned(now, look)
+    readOwned(now, look)
     local worn = state.worn[row.index]
     state.open = { index = row.index, slot = worn.slot, wornAtOpen = worn.itemId, filled = false }
     bump("listsOpened")
     drawBox()
     if state.open then
-        drawList(fighting, now, look)
+        drawList(now, look)
         state.list.frame:Show()
     end
     settleLook(look)
@@ -734,79 +805,35 @@ local function stopTicker()
     state.ticker = nil
 end
 
--- The bags closed: the box hides, the list closes and the ticker stops.
-local function onBagsClosed()
-    state.bagShown = false
-    stopTicker()
-    drawBox()
-end
-
-local function onTick()
-    if combinedBagShown() then
-        refresh()
-    else
-        -- In case the bag's own close never came.
-        onBagsClosed()
-    end
-end
-
 local function startTicker()
     stopTicker()
     local generation = state.generation
     state.ticker = C_Timer.NewTicker(ns.TRINKET_POLL_SECONDS, function()
-        if generation ~= state.generation or not state.bagShown then
+        if generation ~= state.generation then
             return
         end
-        local ok, err = ns.Isolation.Call(onTick)
+        local ok, err = ns.Isolation.Call(refresh)
         if not ok then
             ns.Registry.Fault(FEATURE_ID, "raised looking at the trinkets", err)
         end
     end)
 end
 
--- A frame after the bag's callbacks, which come in no fixed order, so the group above has settled
--- (Phase 23 section 4.2). If the queue refuses, the box draws at once and the next tick corrects it.
-local function scheduleLayout()
-    if ns.WorkQueue.IsLive(state.layoutJob) then
-        return
-    end
-    state.layoutJob = ns.WorkQueue.Start(FEATURE_ID, "trinket box layout", function()
-        state.layoutJob = nil
+-- The place is the box's from now, or no longer (20270101-Phase33.md section 10.1): a look at once and then five a second,
+-- or none at all, with the list and the tooltip gone. The place itself hides the box.
+local function onPlaceChanged(resting)
+    if resting then
         refresh()
-        return STEP.DONE
-    end)
-    if not state.layoutJob then
-        refresh()
-    end
-end
-
--- Whether there is a trinket is read here, not in the layout job: the scan box's layout asks GroupBottom a
--- frame later, whichever of the two runs first.
-local function onBagsOpened()
-    state.bagShown = true
-    local look = startLook()
-    readOwned(GetTime(), look)
-    settleLook(look)
-    scheduleLayout()
-    startTicker()
-end
-
--- Both bag callbacks, a frame after Blizzard's OnShow or OnHide, through Dispatch.
-local function onBagSignal()
-    if not state.enabled then
-        return
-    end
-    local shown = combinedBagShown()
-    if shown and not state.bagShown then
-        onBagsOpened()
-    elseif not shown and state.bagShown then
-        onBagsClosed()
+        startTicker()
+    else
+        stopTicker()
+        closeList()
+        hideTip()
     end
 end
 
 -- Lifecycle ----------------------------------------------------------------------------------------------------
 
-local BAG_EVENTS = { "ContainerFrame.OpenBag", "ContainerFrame.CloseBag" }
 local REQUIRED = {
     { "GetInventoryItemsForSlot" }, { "GetInventoryItemID" }, { "GetInventoryItemCooldown" }, { "InCombatLockdown" },
     { "C_Container", "GetContainerItemInfo" }, { "C_Container", "GetContainerItemCooldown" },
@@ -854,28 +881,25 @@ local function enable()
     if missing then
         return unavailable(missing)
     end
-    for index = 1, #BAG_EVENTS do
-        local token, reason = ns.Dispatch.SubscribeCallback(FEATURE_ID, BAG_EVENTS[index], onBagSignal)
-        if not token then
-            return unavailable(format("cannot follow %s (%s)", BAG_EVENTS[index], tostring(reason)))
-        end
-    end
     state.enabled = true
     state.generation = state.generation + 1
-    -- The bags may already be open: enabling from the settings window or /pa on.
-    if combinedBagShown() then
-        onBagsOpened()
+    local joined, refusal = RestPlace.Join({
+        featureId = FEATURE_ID, order = PLACE_ORDER, frame = state.box.frame, isDue = boxDue, changed = onPlaceChanged,
+    })
+    if not joined then
+        state.enabled = false
+        return unavailable(refusal)
     end
     return true
 end
 
--- Registry releases the subscriptions and cancels the layout job after this returns; the ticker is ours to
--- cancel. What the slots held is forgotten: it may change while nothing looks.
+-- Also after an enable that failed, which may have made nothing. What the slots held is forgotten: it may change while
+-- nothing looks.
 local function disable()
     state.enabled = false
     state.generation = state.generation + 1
-    state.layoutJob = nil
-    onBagsClosed()
+    RestPlace.Leave(FEATURE_ID)
+    onPlaceChanged(false)
     state.worn, state.carriesOne = { {}, {} }, false
     wipe(state.latched)
 end
@@ -883,9 +907,9 @@ end
 ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Trinket box",
-    description = "By the open bags: your two trinkets and their cooldowns. Click one for the trinkets in your bags that fit, then click a trinket to swap it in. Mouse only, out of combat.",
-    settingsPage = ns.SETTINGS_PAGE.BAGS_AND_LOOT,
-    settingsOrder = 15,
+    description = "Where the posture gauge stands, out of combat: your two trinkets and their cooldowns. Click one for the trinkets in your bags that fit, then click a trinket to swap it in. Put the mouse on one for its tooltip.",
+    settingsPage = ns.SETTINGS_PAGE.COMBAT,
+    settingsOrder = 55,
     settings = {},
     schema = {},
 }, {
@@ -932,6 +956,12 @@ local function counterLine()
     return concat(parts, " ")
 end
 
+-- Anything but a plain false is a fight: the game changes no trinket in one, and the bags are not asked.
+local function inFight()
+    local kind, locked = ClientRead.Call(_G.InCombatLockdown, "boolean")
+    return not (kind == PLAIN and locked == false)
+end
+
 -- What /pa trinkets prints. Its look is its own and never settled, so asking moves no counter.
 local function report()
     local featureState, reason = ns.Registry.State(FEATURE_ID)
@@ -944,14 +974,14 @@ local function report()
     if missing then
         return { "trinket box: unavailable: " .. missing }
     end
-    local shown = state.box and state.box.visible
+    local shown = RestPlace.Shows(FEATURE_ID)
     local lines = { "trinket box: " .. (off and "off (/pa on trinketBox)" or shown and "shown" or "hidden") }
     local now, look = GetTime(), { failed = {}, read = {} }
     local worn = readWorn(now, look)
     for index, trinket in ipairs(worn) do
         lines[#lines + 1] = format("  %s: %s", SLOT_WORDS[index], trinket.itemId and describeTrinket(trinket) or "empty")
     end
-    if readCombat(look) then
+    if inFight() then
         lines[#lines + 1] = "  in the bags: not read in combat"
     else
         local reading = readBagTrinkets(state.client.slots[1], worn, now, look)
@@ -975,16 +1005,6 @@ ns.TrinketBox = {
     COUNTER_NAMES = COUNTER_NAMES,
     COOLDOWN = COOLDOWN,
 
-    -- The lowest frame of the bag-side group down to this box, for the scan box under it (section 6.2):
-    -- this box when it is due, else what it would hang under itself, else nothing. Answered from state, so
-    -- the order of the layouts does not matter, and with the feature off too.
-    GroupBottom = function()
-        if state.box and boxDue() then
-            return state.box.frame
-        end
-        return frameAbove()
-    end,
-
     Report = report,
 
     Inspect = function()
@@ -992,7 +1012,7 @@ ns.TrinketBox = {
         return {
             enabled = state.enabled,
             builds = state.builds,
-            boxShown = box ~= nil and box.visible,
+            boxShown = RestPlace.Shows(FEATURE_ID),
             box = box,
             list = list,
             listShown = state.open ~= nil,
@@ -1000,6 +1020,7 @@ ns.TrinketBox = {
             worn = state.worn,
             carriesOne = state.carriesOne,
             ticking = state.ticker ~= nil,
+            hovered = state.hovered,
             latched = state.latched,
             counters = state.counters,
         }

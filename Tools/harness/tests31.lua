@@ -14,7 +14,7 @@ HARNESS.expectedFaults = {}
 -- The plan's own numbers, so that a constant changed by mistake fails here.
 local LINES = { "39260A", "6E5029", "997A52", "503C22", "362208", "170F05", "0C0B0C" }
 local OUTSIDE, SHIFT, PIXEL = 3, 0.0275, 768 / 1440
-local WINDOW_COUNT = 16
+local WINDOW_COUNT = 17
 local TITLE_HEIGHT, PADDING, LINE_HEIGHT = 26, 8, 14
 local BAG, PLAIN = "Bag", "Plain"
 local BREAKDOWN, COUNTDOWN = "damageBreakdown", "flightCountdown"
@@ -336,7 +336,7 @@ end
 
 local function borderChecks()
     local ok, failing, count = windowsFailing(sevenLines)
-    check("B1 sixteen windows, seven lines a side, each reaching in under the next", ok and count == WINDOW_COUNT, count .. " " .. failing)
+    check("B1 seventeen windows, seven lines a side, each reaching in under the next", ok and count == WINDOW_COUNT, count .. " " .. failing)
     ok, failing = windowsFailing(wellPlaced)
     check("B2 three units out and shifted, at the window's level, no mouse and no script", ok, failing)
     ok, failing = windowsFailing(fittedAt(PIXEL))
@@ -464,7 +464,7 @@ local function standsBeside(frame, box)
     return point[1] == "TOPRIGHT" and point[2] == box and point[3] == "TOPLEFT" and point[4] == -8 and point[5] == 0
 end
 
--- In a party, with a trinket worn and the bags open: the six boxes beside them.
+-- In a party, with a trinket worn and the bags open: the five boxes beside them, and the trinkets' own.
 local function openBoxes()
     HARNESS.group = "Party"
     HARNESS.setParty({ { name = "Anna", surname = "Ash" } })
@@ -486,7 +486,7 @@ local function gapChecks()
     local above, beyond = launcher.points[1], launcher.points[2]
     check("G1 the Options button stands 8 above the skills window", above[1] == "BOTTOMLEFT" and above[2] == skills
         and above[5] == 8 and beyond[1] == "BOTTOMRIGHT" and beyond[5] == 8, above[5])
-    local stack, touching = { "rolebox", "PersonalAddonTrinketBox", "PersonalAddonAuctionScan", "PersonalAddonQuestShare" }, {}
+    local stack, touching = { "rolebox", "PersonalAddonAuctionScan", "PersonalAddonQuestShare" }, {}
     local previous = skills
     for _, name in ipairs(stack) do
         if not frame(name).shown or not hangsUnder(frame(name), previous) then
@@ -494,7 +494,7 @@ local function gapChecks()
         end
         previous = frame(name)
     end
-    check("G1 and under it the other four hang 8 apart", #touching == 0, concat(touching, " "))
+    check("G1 and under it the other three hang 8 apart", #touching == 0, concat(touching, " "))
     check("G2 both lists stand 8 beside their boxes", standsBeside(frame("PersonalAddonTrinketList"), frame("PersonalAddonTrinketBox"))
         and standsBeside(frame("PersonalAddonQuestShareZones"), frame("PersonalAddonQuestShare")))
     local upkeep = frame("PersonalAddonUpkeep").points[1]
@@ -505,15 +505,17 @@ end
 
 -- W: the window ---------------------------------------------------------------------------------------------------
 
--- Section 7.3's table: each group's features and their names in the list. Phase 32 adds three.
+-- Section 7.3's table: each group's features and their names in the list. Phase 32 adds three, and Phase 33 moves the
+-- trinket box to Combat.
 local LISTED = {
     { "General", { { "appearance", "Appearance" }, { "reloadCommand", "Reload command" } } },
     { "Flights", { { COUNTDOWN, "Flight countdown" }, { "flightCamera", "Flight camera" } } },
     { "Combat", { { "fiveSecondRule", "Five-second rule" }, { BREAKDOWN, "Damage breakdown" }, { "threatPanel", "Threat panel" },
-        { "upkeep", "Upkeep" }, { "postureGauge", "Posture gauge" }, { "fightLog", "Fight log" } } },
+        { "upkeep", "Upkeep" }, { "postureGauge", "Posture gauge" }, { "trinketBox", "Trinket box" },
+        { "fightLog", "Fight log" } } },
     { "Nameplates", { { "nameplates", "Colours and names" }, { "rareAlerts", "Rare alerts" },
         { "runnerMarkers", "Runner markers" } } },
-    { "Bags & loot", { { "equippedSkills", "Skills window" }, { "trinketBox", "Trinket box" }, { "toasts", "Toasts" },
+    { "Bags & loot", { { "equippedSkills", "Skills window" }, { "toasts", "Toasts" },
         { "autoSortBags", "Tidy bags" }, { "autoSellJunk", "Sell junk" }, { "openAllMail", "Open All mail" } } },
     { "Consumables", { { "consumableMacros", "Macros" } } },
     { "Quests", { { "npcQuests", "Quests on tooltips" }, { "questMarkers", "Quest markers" }, { "questList", "Quest list" },
@@ -1063,7 +1065,7 @@ local function commandChecks()
     open("toasts")
     local status = said("options status")
     check("K1 /pa options status gives the page, the look, the opacity, the windows and the pixel", has(status, "page=toasts")
-        and has(status, "look: Bag, opacity 90%, 16 windows, one pixel is a scale of 0.5333"), status)
+        and has(status, "look: Bag, opacity 90%, 17 windows, one pixel is a scale of 0.5333"), status)
     slash("options reset")
     check("K2 /pa options reset centres it, on Appearance", view().page == "appearance" and view().x == 0 and view().y == 0
         and stored("settingsWindow", "lastPage") == "appearance", view().page)
@@ -1180,7 +1182,7 @@ local function plainSession()
     local buttons = ns.EquippedSkills.Inspect().roleBox.buttons
     check("B10 its lit buttons are blue", sameColour(buttons.Dps.background.colorTexture, { 0.22, 0.42, 0.80, 0.95 })
         and sameColour(buttons.Tank.background.colorTexture, { 0.12, 0.12, 0.12, 0.70 }))
-    check("K1 and /pa options status says the pixel is not known", has(said("options status"), "look: Plain, opacity 60%, 15 windows, one pixel is not known"))
+    check("K1 and /pa options status says the pixel is not known", has(said("options status"), "look: Plain, opacity 60%, 16 windows, one pixel is not known"))
     HARNESS.screenSecret = false
     HARNESS.resizeScreen(3440, 1440)
     frames()

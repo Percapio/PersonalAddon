@@ -1,11 +1,16 @@
 -- Features/RunnerMarkers.lua
--- On the nameplates of the mobs fighting you, outdoors: LOW over one that is about to run, and RUN over one that does
--- (Architecture/20270101-Phase32.md section 8).
+-- On the nameplates of the mobs fighting you, outdoors: LOW over one that is about to run, and RUNNER over one that does.
+-- And for a paladin EXECUTE over the target, while Hammer of Wrath can be cast on it
+-- (Architecture/20270101-Phase32.md section 8; 20270101-Phase33.md section 8).
 --
--- THE GAME LIGHTS BOTH. A mob's health is secret, so our code does not know who is low. Every mob that may run has a
--- marker all the time, and its alpha is a curve at that hidden health: 1 under a quarter, 0 above (section 3.1). The
--- same goes for RUN: the flee message does not say which mob of a name it is about, so each gets one, and a healthy
+-- THE GAME LIGHTS THE FIRST TWO. A mob's health is secret, so our code does not know who is low. Every mob that may run
+-- has a marker all the time, and its alpha is a curve at that hidden health: 1 under a quarter, 0 above (section 3.1).
+-- The same goes for RUNNER: the flee message does not say which mob of a name it is about, so each gets one, and a healthy
 -- twin's stays dark (D10).
+--
+-- EXECUTE WE KNOW OF. The client says in the open whether the hammer can be cast on the target, and nothing else of its
+-- health. It takes LOW's place, and stands beside RUNNER. Its background pulses by an animation of the client's own: no
+-- script of ours runs for it.
 --
 -- WHO MAY RUN is Core/FightWatch.lua's: every humanoid, and any other kind once one of it has run from you (D9). Not
 -- every humanoid does. On those LOW still says that the mob is nearly dead, which the user wants for Hammer of Wrath.
@@ -17,16 +22,20 @@ local ADDON_NAME, ns = ...
 
 local FEATURE_ID = "runnerMarkers"
 
-local pairs, ipairs, tostring, format, concat = pairs, ipairs, tostring, string.format, table.concat
+local pairs, ipairs, pcall, tostring, format, concat = pairs, ipairs, pcall, tostring, string.format, table.concat
 
 local ClientRead = ns.ClientRead
 local PLAIN, SHOWN = ClientRead.PLAIN, ClientRead.SHOWN
 local FightWatch = ns.FightWatch
 
-local COUNTER_NAMES = { "shown", "drawsRefused", "poolExhausted" }
+local COUNTER_NAMES = { "shown", "executesShown", "drawsRefused", "poolExhausted" }
 
 local FONT = "GameFontHighlightSmall"
-local MARKER_WIDTH, MARKER_HEIGHT, PLATE_ALPHA = 40, 16, 0.9
+local COLOURS = ns.GAUGE_COLOURS
+local TAG_HEIGHT, TAG_GAP, TAG_ALPHA = 16, 2, 0.9
+-- The tags by their place in a marker: how wide each is.
+local LOW, RUNNER, EXECUTE = "low", "runner", "execute"
+local WIDTH = { [LOW] = 40, [RUNNER] = 52, [EXECUTE] = 60 }
 
 -- The clients whose flee message and creature types are in English (D20).
 local ENGLISH = { enUS = true, enGB = true }
@@ -34,7 +43,8 @@ local ENGLISH = { enUS = true, enGB = true }
 local state = {
     enabled = false,
     pool = nil,
-    -- By unit token: { marker, key, plate, look }. key is the mob's; look is the last one that wanted the marker.
+    -- By unit token: { marker, key, plate, look, tag, execute }. key is the mob's; look is the last one that wanted the
+    -- marker; tag is LOW, RUNNER or nil, which its health lights, and execute whether EXECUTE is wanted.
     held = {},
     heldCount = 0,
     look = 0,
@@ -48,38 +58,117 @@ end
 
 -- The markers ---------------------------------------------------------------------------------------------------
 
--- A coloured plate with a word. A frame of its own, so that one alpha hides and shows both.
-local function newTag(marker, word, colour)
-    local tag = CreateFrame("Frame", nil, marker)
-    tag:SetAllPoints(marker)
-    tag:EnableMouse(false)
-    local plate = tag:CreateTexture(nil, "BACKGROUND")
+local function newPlate(tag, layer, colour)
+    local plate = tag:CreateTexture(nil, layer)
     plate:SetAllPoints(tag)
-    plate:SetColorTexture(colour[1], colour[2], colour[3], PLATE_ALPHA)
-    local label = tag:CreateFontString(nil, "OVERLAY", FONT)
-    label:SetPoint("CENTER", tag, "CENTER", 0, 0)
-    label:SetText(word)
+    plate:SetColorTexture(colour[1], colour[2], colour[3], TAG_ALPHA)
+    return plate
+end
+
+-- A coloured plate with a word. A frame of its own, so that one alpha hides and shows both.
+local function newTag(marker, name, word, colour)
+    local tag = CreateFrame("Frame", nil, marker)
+    tag:SetWidth(WIDTH[name])
+    tag:SetHeight(TAG_HEIGHT)
+    tag:SetPoint("BOTTOM", marker, "BOTTOM", 0, 0)
+    tag:EnableMouse(false)
+    newPlate(tag, "BACKGROUND", colour)
+    tag.word = tag:CreateFontString(nil, "OVERLAY", FONT)
+    tag.word:SetPoint("CENTER", tag, "CENTER", 0, 0)
+    tag.word:SetText(word)
+    return tag
+end
+
+-- A tag that the game lights by a health: shown all the time, and dark until it is lit.
+local function newLitTag(marker, name, word, colour)
+    local tag = newTag(marker, name, word, colour)
     tag:SetAlpha(0)
     tag:Show()
+    return tag
+end
+
+-- An animation group that fades a texture out and in again for as long as it plays (premises ANIMATION-GROUP-BOUNCES and
+-- ALPHA-ANIMATION). Nil on a client without them: then the texture stands still.
+local function newPulse(texture)
+    local made, pulse = pcall(function()
+        local group = texture:CreateAnimationGroup()
+        group:SetLooping("BOUNCE")
+        local fade = group:CreateAnimation("Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0)
+        fade:SetDuration(ns.EXECUTE_PULSE_SECONDS)
+        return group
+    end)
+    return made and pulse or nil
+end
+
+local function newExecuteTag(marker)
+    local tag = newTag(marker, EXECUTE, "EXECUTE", COLOURS.EXECUTE_BASE)
+    local ink = COLOURS.EXECUTE_INK
+    tag.word:SetTextColor(ink[1], ink[2], ink[3])
+    tag.fill = newPlate(tag, "BORDER", COLOURS.EXECUTE)
+    tag.pulse = newPulse(tag.fill)
+    tag:Hide()
     return tag
 end
 
 local function newMarker()
     local marker = CreateFrame("Frame", nil, _G.UIParent)
     marker:SetFrameStrata("MEDIUM")
-    marker:SetWidth(MARKER_WIDTH)
-    marker:SetHeight(MARKER_HEIGHT)
+    marker:SetWidth(WIDTH[LOW])
+    marker:SetHeight(TAG_HEIGHT)
     marker:EnableMouse(false)
-    marker.low = newTag(marker, "LOW", ns.GAUGE_COLOURS.BREAK)
-    marker.run = newTag(marker, "RUN", ns.GAUGE_COLOURS.ENG)
+    marker[LOW] = newLitTag(marker, LOW, "LOW", COLOURS.BREAK)
+    marker[RUNNER] = newLitTag(marker, RUNNER, "RUNNER", COLOURS.RUN)
+    marker[EXECUTE] = newExecuteTag(marker)
+    -- Whether EXECUTE shows, and whether it stands beside RUNNER: what was last drawn.
+    marker.executing, marker.paired = false, false
     return marker
+end
+
+-- Shows or hides EXECUTE, whose background pulses while it shows. Counted each time it comes up.
+local function setExecuting(marker, executing)
+    if marker.executing == executing then
+        return
+    end
+    marker.executing = executing
+    local tag = marker[EXECUTE]
+    if executing then
+        tag:Show()
+        bump("executesShown")
+    else
+        tag:Hide()
+    end
+    if tag.pulse then
+        if executing then
+            tag.pulse:Play()
+        else
+            tag.pulse:Stop()
+        end
+    end
+end
+
+-- RUNNER and EXECUTE side by side, centred on the plate as one; or each in the middle.
+local function setPaired(marker, paired)
+    if marker.paired == paired then
+        return
+    end
+    marker.paired = paired
+    local runner, execute = marker[RUNNER], marker[EXECUTE]
+    local half = (WIDTH[RUNNER] + TAG_GAP + WIDTH[EXECUTE]) / 2
+    runner:ClearAllPoints()
+    runner:SetPoint("BOTTOM", marker, "BOTTOM", paired and WIDTH[RUNNER] / 2 - half or 0, 0)
+    execute:ClearAllPoints()
+    execute:SetPoint("BOTTOM", marker, "BOTTOM", paired and half - WIDTH[EXECUTE] / 2 or 0, 0)
 end
 
 local function resetMarker(marker)
     marker:Hide()
     marker:ClearAllPoints()
-    marker.low:SetAlpha(0)
-    marker.run:SetAlpha(0)
+    marker[LOW]:SetAlpha(0)
+    marker[RUNNER]:SetAlpha(0)
+    setExecuting(marker, false)
+    setPaired(marker, false)
 end
 
 -- Made once, at enable: a fight makes no frame.
@@ -113,7 +202,7 @@ local function releaseAll()
 end
 
 -- A marker over the middle of a mob's plate, in screen units at any size; nil when every marker is taken.
-local function attach(attacker)
+local function attach(mob)
     local marker = ns.FramePool.Acquire(state.pool)
     if not marker then
         bump("poolExhausted")
@@ -121,55 +210,80 @@ local function attach(attacker)
     end
     local own = state.settings
     marker:SetScale(own.markerScale)
-    marker:SetPoint("BOTTOM", attacker.plate, "TOP", own.markerOffsetX / own.markerScale,
-        own.markerOffsetY / own.markerScale)
+    marker:SetPoint("BOTTOM", mob.plate, "TOP", own.markerOffsetX / own.markerScale, own.markerOffsetY / own.markerScale)
     marker:Show()
-    local held = { marker = marker, key = attacker.key, plate = attacker.plate }
-    state.held[attacker.token] = held
+    local held = { marker = marker, key = mob.key, plate = mob.plate }
+    state.held[mob.token] = held
     state.heldCount = state.heldCount + 1
     bump("shown")
     return held
 end
 
--- Hands a mob's hidden health to the tag that is meant, and darkens the other.
-local function light(marker, attacker, curve)
-    local lit, dark = marker.low, marker.run
-    if attacker.running then
-        lit, dark = dark, lit
+-- The marker of a mob's plate for this look: the one it has, unless that was another mob's, or a new one. Nil when every
+-- marker is taken. A mob that is asked for twice, as one that runs and as the target, has one marker.
+-- pre:  mob is an attacker or the fight's target, with a token, a plate and the same key for the same mob
+local function claim(mob)
+    local held = state.held[mob.token]
+    if held and (held.key ~= mob.key or held.plate ~= mob.plate) then
+        release(mob.token)
+        held = nil
     end
-    dark:SetAlpha(0)
-    local outcome, detail = ClientRead.Pass(lit.SetAlpha, lit, nil, 1, _G.UnitHealthPercent, attacker.token, true, curve)
+    held = held or attach(mob)
+    if held and held.look ~= state.look then
+        held.look, held.tag, held.execute = state.look, nil, false
+    end
+    return held
+end
+
+-- Hands a mob's hidden health to a tag, or darkens it.
+local function light(tag, lit, token, curve)
+    if not lit then
+        tag:SetAlpha(0)
+        return
+    end
+    local outcome, detail = ClientRead.Pass(tag.SetAlpha, tag, nil, 1, _G.UnitHealthPercent, token, true, curve)
     if outcome ~= SHOWN then
-        lit:SetAlpha(0)
+        tag:SetAlpha(0)
         bump("drawsRefused")
         ns.Log.Once("runnermarkers:draw", format(
             "the client would not light a runner's marker (%s), so it stays dark", tostring(detail)))
     end
 end
 
+local function draw(token, held, curve)
+    local marker, tag = held.marker, held.tag
+    light(marker[LOW], tag == LOW and not held.execute, token, curve)
+    light(marker[RUNNER], tag == RUNNER, token, curve)
+    setPaired(marker, held.execute and tag == RUNNER)
+    setExecuting(marker, held.execute)
+end
+
 -- Following the fight ----------------------------------------------------------------------------------------------
 
 -- Brings the markers to what the fight is now.
--- post: a mob on a plate has a marker while it runs, and while it is on the player and may run. No other plate has one
+-- post: a mob on a plate has a marker while it runs, and while it is on the player and may run; and so has the target
+--       while Hammer of Wrath can be cast on it, whatever it is and whomever it fights. No other plate has one
 local function onSwept(fight)
-    local curve = FightWatch.BreakCurve()
     state.look = state.look + 1
     for _, attacker in pairs(fight.mobs) do
         if attacker.token and (attacker.running or (attacker.onPlayer and attacker.mayRun)) then
-            local held = state.held[attacker.token]
-            if held and (held.key ~= attacker.key or held.plate ~= attacker.plate) then
-                release(attacker.token)
-                held = nil
-            end
-            held = held or attach(attacker)
+            local held = claim(attacker)
             if held then
-                held.look = state.look
-                light(held.marker, attacker, curve)
+                held.tag = attacker.running and RUNNER or LOW
             end
         end
     end
+    if fight.target and fight.target.castable then
+        local held = claim(fight.target)
+        if held then
+            held.execute = true
+        end
+    end
+    local curve = FightWatch.BreakCurve()
     for token, held in pairs(state.held) do
-        if held.look ~= state.look then
+        if held.look == state.look then
+            draw(token, held, curve)
+        else
             release(token)
         end
     end
@@ -188,6 +302,7 @@ local function unavailable(reason)
     return nil, reason, ns.ENABLE_OUTCOME.UNAVAILABLE
 end
 
+-- EXECUTE needs neither curves nor English, and goes with the two tags that do: it is one of this feature's.
 local function enable(config)
     state.counters = ns.Diagnostics.CountersFor(FEATURE_ID)
     readSettings(config)
@@ -227,7 +342,7 @@ ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Runner markers on nameplates",
     shortLabel = "Runner markers",
-    description = "LOW over a mob that is about to run, and RUN over one that does. For humanoids, and for other kinds once one has run from you. Outdoors, with enemy nameplates on.",
+    description = "LOW over a mob that is about to run, RUNNER over one that does, and EXECUTE over your target while Hammer of Wrath can finish it. The first two are for humanoids, and for other kinds once one has run from you. Outdoors, with enemy nameplates on.",
     settingsPage = ns.SETTINGS_PAGE.NAMEPLATES,
     settingsOrder = 30,
     settings = {
@@ -260,7 +375,7 @@ ns.Registry.Register(FEATURE_ID, {
 ns.RunnerMarkers = {
     COUNTER_NAMES = COUNTER_NAMES,
 
-    -- How many markers are on plates, lit or dark: only the game knows which.
+    -- How many markers are on plates, lit or dark: of LOW and RUNNER only the game knows which.
     Count = function()
         return state.heldCount
     end,

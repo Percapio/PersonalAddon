@@ -1,14 +1,19 @@
 -- Core/FightWatch.lua
--- Who attacks the player outdoors, who joined uninvited and who runs, told to the features that follow it: the posture
--- gauge, the runner markers and the fight log (Architecture/20270101-Phase32.md section 6).
+-- Who attacks the player outdoors, how strong each is, who joined uninvited and who runs, and how much of what the player
+-- can take that is, told to the features that follow it: the posture gauge, the runner markers and the fight log
+-- (Architecture/20270101-Phase32.md section 6; 20270101-Phase33.md section 6).
 --
 -- LOOKED AT FOUR TIMES A SECOND, IN A FIGHT ONLY. A look reads the nameplates and asks each fighting mob for the
 -- player's threat on it. What happens between two looks the event handlers only record (README rules 1, 5 and 9), and
 -- the next look takes up. Outside a fight there is no timer, and in an instance a look asks only whether the fight is
 -- over (D18).
 --
--- A MOB'S HEALTH IS SECRET, so nothing here knows who is about to run. The features light their frames from one curve,
--- BreakCurve, at a health that only the game reads (section 3.1).
+-- A MOB'S HEALTH IS SECRET, so nothing here knows who is about to run. The features light their frames from a curve of
+-- one step, StepCurve, at a health that only the game reads (section 3.1). One step of the target's health Hammer of
+-- Wrath tells: once it can finish a mob, that mob counts a quarter in this fight (20270101-Phase33.md, D17).
+--
+-- THE SCORE IS Core/FightScore.lua's, and what is left to the player Core/PaladinKit.lua's. The watch asks both at every
+-- look, and keeps whether the gauge says RUN.
 --
 -- A RUN. The game says that a mob of some name runs, and never which one. So every mob of that name on the player is a
 -- runner (D10), and a run is over once all of them are dead, back, or out of time (D11).
@@ -21,35 +26,32 @@ local ADDON_NAME, ns = ...
 local FightWatch = {}
 ns.FightWatch = FightWatch
 
-local type, pairs, ipairs, pcall, format = type, pairs, ipairs, pcall, string.format
-local concat, remove, floor = table.concat, table.remove, math.floor
+local type, pairs, ipairs, pcall, tostring, format = type, pairs, ipairs, pcall, tostring, string.format
+local concat, remove, sort, floor, min, huge = table.concat, table.remove, table.sort, math.floor, math.min, math.huge
 
 local ClientRead = ns.ClientRead
 local PLAIN = ClientRead.PLAIN
-local Threat, PaladinKit, FightStore = ns.Threat, ns.PaladinKit, ns.FightStore
+local Threat, PaladinKit, FightStore, FightScore = ns.Threat, ns.PaladinKit, ns.FightStore, ns.FightScore
 
 -- The name the watch subscribes and counts under: it is substrate, not a feature.
 local OWNER = "fightWatch"
 
--- The rows of ns.POSTURE_TABLE (section 6.4).
-local ROW = {
-    PULLED = "Pulled",
-    PRESSED = "Pressed",
-    OVERRUN = "Overrun",
-    RUNNING = "Running",
-    RUNNING_PRESSED = "RunningPressed",
-}
-FightWatch.ROW = ROW
+-- Whose setting says what the player can take with everything ready.
+local LIMIT_FEATURE, LIMIT_KEY = "postureGauge", "fullLimit"
 
 -- Whether a mob is of the type that may run before one of its kind has.
 local CREATURE = { HUMANOID = "Humanoid", OTHER = "Other", UNREAD = "Unread" }
 
 local FAULT_LINE = "following a fight raised an error, which was skipped; /pa diag shows it"
 
+-- The mobs /pa gauge names.
+local MOBS_NAMED = 8
+
 local COUNTER_NAMES = {
     "fights", "sweeps", "sweepFaults", "eventFaults", "rested", "instanceUnread", "endedUnannounced", "combatUnread",
     "platesUnread", "guidUnread", "guidUnparsed", "nameUnread", "typeUnread", "mobsOverCap", "emotesFlee", "emotesOther",
     "emotesUnread", "emotesNotOurs", "inboxFull", "runsOverCap", "reachUnread", "kindsLearned", "enemyPlatesOff",
+    "rankUnread", "levelUnread", "powerUnread", "poolUnread", "ownLevelUnread", "castUnread",
     "threatReadsPlain", "threatReadsAbsent", "threatReadsWithheld", "filterReadsWithheld", "platesWithoutToken",
 }
 FightWatch.COUNTER_NAMES = COUNTER_NAMES
@@ -83,27 +85,6 @@ end
 
 local function bump(name)
     ns.Diagnostics.Bump(counters(), name)
-end
-
--- The pips (section 6.4) --------------------------------------------------------------------------------------
-
--- Which row of the posture table holds. Pure. A run outranks everything else.
-function FightWatch.RowFor(attackers, adds, running)
-    if running then
-        return adds > 0 and ROW.RUNNING_PRESSED or ROW.RUNNING
-    end
-    if adds >= 2 or attackers >= 4 then
-        return ROW.OVERRUN
-    end
-    if adds == 1 or attackers == 3 then
-        return ROW.PRESSED
-    end
-    return ROW.PULLED
-end
-
--- A row's pips: { sys, eng, wep }. Pure. Mana that does not read counts as enough: it raises no alarm.
-function FightWatch.ShareFor(row, mana)
-    return ns.POSTURE_TABLE[row][mana == PaladinKit.MANA.LOW and "low" or "normal"]
 end
 
 -- Telling the followers -----------------------------------------------------------------------------------------
@@ -149,6 +130,58 @@ local function readCreatureType(token)
     return creatureType == ns.HUMANOID_TYPE and CREATURE.HUMANOID or CREATURE.OTHER
 end
 
+-- Counts once what did not read of a mob, however long it does not.
+local function countOnce(attacker, counterName)
+    if not attacker.counted[counterName] then
+        attacker.counted[counterName] = true
+        bump(counterName)
+    end
+end
+
+-- Whether a mob is a caster: true, false, or nil while its kind of power does not read. One that casts has mana, and the
+-- other kinds of mob have none (D7; the user, 2027-01-01). A mob without any might still be of that kind, so a plain 0
+-- for the most it can have says no; when the client hides that, the kind alone decides.
+local function readCaster(attacker)
+    local kind, power = ClientRead.Call(_G.UnitPowerType, "number", attacker.token)
+    if kind ~= PLAIN then
+        countOnce(attacker, "powerUnread")
+        return nil
+    elseif power ~= ns.POWER_TYPE_MANA then
+        return false
+    end
+    local poolKind, pool = ClientRead.Call(_G.UnitPowerMax, "number", attacker.token, ns.POWER_TYPE_MANA)
+    if poolKind ~= PLAIN then
+        countOnce(attacker, "poolUnread")
+        return true
+    end
+    return pool > 0
+end
+
+-- What makes a mob strong: its rank by the client's word, its level, and whether it casts (20270101-Phase33.md section
+-- 6.1). None of them changes in a fight, so each is read until it reads, and no longer.
+local function readStrength(attacker)
+    local strength, token = attacker.strength, attacker.token
+    if strength.rank == nil then
+        local kind, rank = ClientRead.Call(_G.UnitClassification, "string", token)
+        if kind == PLAIN then
+            strength.rank = rank
+        else
+            countOnce(attacker, "rankUnread")
+        end
+    end
+    if strength.level == nil then
+        local kind, level = ClientRead.Call(_G.UnitLevel, "number", token)
+        if kind == PLAIN then
+            strength.level = level
+        else
+            countOnce(attacker, "levelUnread")
+        end
+    end
+    if strength.caster == nil then
+        strength.caster = readCaster(attacker)
+    end
+end
+
 -- The plate of the player's target, compared with a mob's by identity. Nil without one.
 local function readTargetPlate()
     local api = _G.C_NamePlate
@@ -158,7 +191,7 @@ end
 
 -- A mob that joins. Planned when it joins with the pull, or is the player's target as it joins; any other is an add
 -- (D6).
-local function newAttacker(key, knownByToken, token, plate, fight, now)
+local function newAttacker(key, knownByToken, token, isTarget, fight, now)
     local reading, npcId = ns.UnitIdentity.NpcIdFor(token)
     if reading == ns.UnitIdentity.READING.UNPARSED then
         bump("guidUnparsed")
@@ -170,7 +203,7 @@ local function newAttacker(key, knownByToken, token, plate, fight, now)
     if not name then
         bump("nameUnread")
     end
-    local planned = now - fight.startedAt <= ns.FIGHT_OPENING_SECONDS or plate == readTargetPlate()
+    local planned = now - fight.startedAt <= ns.FIGHT_OPENING_SECONDS or isTarget
     if not planned then
         fight.adds = fight.adds + 1
     end
@@ -183,6 +216,8 @@ local function newAttacker(key, knownByToken, token, plate, fight, now)
         joinedAt = now,
         planned = planned,
         mayRun = creatureType == CREATURE.HUMANOID or FightStore.IsRunnerKind(npcId),
+        strength = { finishable = false },
+        counted = {},
         onPlayer = false,
         dead = false,
         running = false,
@@ -192,11 +227,14 @@ end
 -- Brings the fight's mobs to what the nameplates show now.
 -- post: a mob met for the first time joins when the player holds it, at TANKING_STATUS or above: one can be on the
 --       player's threat list and fight somebody else. A mob of the fight keeps its plate whoever it is on, so that a
---       runner somebody else takes is still followed, and has none while it is on no plate
+--       runner somebody else takes is still followed, and has none while it is on no plate. fight.target is the player's
+--       target, whoever it fights, when it is on a plate and fighting; else nil
 local function readAttackers(fight, now)
     for _, attacker in pairs(fight.mobs) do
         attacker.onPlayer, attacker.token, attacker.plate = false, nil, nil
     end
+    fight.target = nil
+    local targetPlate = readTargetPlate()
     local count, refusal = Threat.ReadPlates(plateFrames, plateTokens, counters())
     if refusal then
         bump("platesUnread")
@@ -211,6 +249,9 @@ local function readAttackers(fight, now)
                 bump("guidUnread")
             end
             local key = guidKind == PLAIN and guid or token
+            if plate == targetPlate then
+                fight.target = { key = key, token = token, plate = plate, castable = false }
+            end
             local statusKind, status = Threat.ReadStatus("player", token, counters())
             local onPlayer = statusKind == PLAIN and status >= ns.TANKING_STATUS
             local attacker = fight.mobs[key]
@@ -218,7 +259,7 @@ local function readAttackers(fight, now)
                 if fight.mobCount >= ns.FIGHT_MOBS_CAPACITY then
                     bump("mobsOverCap")
                 else
-                    attacker = newAttacker(key, guidKind ~= PLAIN, token, plate, fight, now)
+                    attacker = newAttacker(key, guidKind ~= PLAIN, token, plate == targetPlate, fight, now)
                     fight.mobs[key], fight.mobCount = attacker, fight.mobCount + 1
                 end
             end
@@ -226,6 +267,7 @@ local function readAttackers(fight, now)
                 -- A mob that died stays dead, though its plate may stand for a moment longer.
                 attacker.onPlayer, attacker.token, attacker.plate = onPlayer and not attacker.dead, token, plate
                 attacker.name = attacker.name or readName(token)
+                readStrength(attacker)
             end
         end
     end
@@ -274,8 +316,7 @@ local function takeMessages(fight)
     end
 end
 
--- Follows one runner of a run. Returns whether its run is over, and whether the mob is within the stun's reach: true,
--- false, or nil when that does not read or the mob has no plate.
+-- Follows one runner of a run. Returns whether its run is over.
 local function followRunner(run, attacker, now)
     local age = now - run.at
     if attacker.dead or age >= ns.RUN_LONGEST_SECONDS then
@@ -292,13 +333,12 @@ local function followRunner(run, attacker, now)
     if not within then
         run.gotAway = true
     end
-    return within and age >= ns.RUN_SHORTEST_SECONDS, within
+    return within and age >= ns.RUN_SHORTEST_SECONDS
 end
 
--- post: fight.running while any run goes on, and fight.runnerInReach: nil when none does, false when every runner is
---       known to be out of reach, and true otherwise
+-- post: fight.running while any run goes on
 local function followRuns(fight, now)
-    fight.running, fight.runnerInReach = false, nil
+    fight.running = false
     for _, attacker in pairs(fight.mobs) do
         attacker.running = false
     end
@@ -307,11 +347,9 @@ local function followRuns(fight, now)
             run.over = true
             for _, runner in ipairs(run.runners) do
                 if not runner.over then
-                    local over, within = followRunner(run, runner.attacker, now)
-                    runner.over = over
-                    if not over then
+                    runner.over = followRunner(run, runner.attacker, now)
+                    if not runner.over then
                         run.over, runner.attacker.running = false, true
-                        fight.runnerInReach = fight.runnerInReach or within ~= false
                     end
                 end
             end
@@ -366,6 +404,7 @@ local function openFight()
     bump("fights")
     PaladinKit.Refresh()
     PaladinKit.BeginFight()
+    ns.HealingPotions.Refresh()
     Threat.EnemyPlatesOff(counters())
     state.fight = {
         whole = not state.found,
@@ -379,28 +418,67 @@ local function openFight()
         adds = 0,
         runs = {},
         running = false,
+        target = nil,
+        -- Since when the gauge says RUN; nil while it does not.
+        bailout = nil,
     }
 end
 
--- Counts who is on the player, and says what the fight calls for.
+-- Asks Hammer of Wrath about the target. A mob of the fight that it can finish is known to be nearly dead from then on,
+-- whatever the target is later.
+local function askOfTarget(fight)
+    local target = fight.target
+    if not target then
+        return
+    end
+    local finishable
+    finishable, target.castable = PaladinKit.TargetState()
+    local attacker = fight.mobs[target.key]
+    if attacker and finishable then
+        attacker.strength.finishable = true
+    end
+end
+
+-- The player's level now, or nil: one gained in the fight counts at once.
+local function readOwnLevel()
+    local kind, level = ClientRead.Call(_G.UnitLevel, "number", "player")
+    if kind ~= PLAIN then
+        bump("ownLevelUnread")
+        return nil
+    end
+    return level
+end
+
+-- Counts who is on the player, and sets that against what the player can take.
+-- post: score is the points of the mobs on the player that have any. While one is beyond every score, beyond, and all of
+--       DEF's bars are asked for, since no sum says how much it is
 local function settle(fight, now)
-    local attackers, adds = 0, 0
+    local attackers, adds, score, beyond = 0, 0, 0, false
+    local ownLevel = readOwnLevel()
     for _, attacker in pairs(fight.mobs) do
         if attacker.onPlayer then
             attackers = attackers + 1
             if not attacker.planned then
                 adds = adds + 1
             end
+            local weight = FightScore.WeightOf(attacker.strength, ownLevel)
+            if weight == FightScore.BEYOND then
+                beyond = true
+            else
+                score = score + weight
+            end
         end
     end
-    fight.attackersNow, fight.addsNow = attackers, adds
+    fight.attackersNow, fight.addsNow, fight.ownLevel = attackers, adds, ownLevel
     if attackers > fight.most then
         fight.most = attackers
     end
-    fight.mana = PaladinKit.Mana(now)
-    fight.answer = PaladinKit.Answer(fight.runnerInReach)
-    fight.row = FightWatch.RowFor(attackers, adds, fight.running)
-    fight.share = FightWatch.ShareFor(fight.row, fight.mana)
+    fight.readiness = PaladinKit.Readiness(now)
+    fight.mana = fight.readiness.mana
+    fight.limit = FightScore.LimitOf(fight.readiness, ns.ConfigStore.Get(LIMIT_FEATURE, LIMIT_KEY))
+    fight.score, fight.beyond = score, beyond
+    fight.bars = beyond and ns.DEFENCE_BARS or FightScore.BarsFor(score, fight.limit)
+    fight.bailout = FightScore.NextBailout(fight.bailout, beyond, score, fight.limit, now)
 end
 
 -- One look. An end that waits, or one that nobody announced, ends the fight; an unread answer does not.
@@ -428,6 +506,7 @@ local function look(now)
     readAttackers(fight, now)
     takeMessages(fight)
     followRuns(fight, now)
+    askOfTarget(fight)
     settle(fight, now)
     tell("swept", fight, now)
 end
@@ -531,6 +610,21 @@ local function onPlateRemoved(token)
     tell("plateGone", token)
 end
 
+-- The player's own casts, in a fight or before one: a tool that was just cast is spent at the next look, and a shield
+-- brings Forbearance (20270101-Phase33.md section 6.2).
+local function onCastSucceeded(unit, _, spellId)
+    local unitKind, unitToken = ClientRead.Classify(unit, "string")
+    if unitKind ~= PLAIN or unitToken ~= "player" then
+        return
+    end
+    local spellKind, spell = ClientRead.Classify(spellId, "number")
+    if spellKind ~= PLAIN then
+        bump("castUnread")
+        return
+    end
+    PaladinKit.NoteCast(spell, GetTime())
+end
+
 local SIGNALS = {
     { event = "PLAYER_REGEN_DISABLED", handler = onCombatStart, required = true },
     { event = "PLAYER_REGEN_ENABLED", handler = onCombatEnd, required = true },
@@ -538,6 +632,7 @@ local SIGNALS = {
     { event = "UNIT_DIED", handler = onUnitDied },
     { event = "NAME_PLATE_UNIT_REMOVED", handler = onPlateRemoved },
     { event = "SPELLS_CHANGED", handler = PaladinKit.MarkStale },
+    { event = "UNIT_SPELLCAST_SUCCEEDED", handler = onCastSucceeded },
 }
 
 -- The dispatcher faults the feature an event belongs to, and the watch is none: without this an error would be lost.
@@ -605,44 +700,91 @@ function FightWatch.Current()
     return state.fight
 end
 
--- The curve a frame is lit by at a mob's hidden health: 1 up to RUNNER_BREAK_HEALTH, 0 from a thousandth above it. Of the
--- type Linear, with that steep step (premise CURVE-LINEAR-TYPE; section 3.1). Made once a UI load; nil when the client
--- has no such curves, or refuses a step of making one.
+-- A curve of one step, for a frame to be lit by at a health that only the game reads: upTo from 0 to at, and beyond from a
+-- thousandth above it. Of the type Linear, with that steep step (premise CURVE-LINEAR-TYPE; section 3.1). Nil when the
+-- client has no such curves, or refuses a step of making one.
+function FightWatch.StepCurve(at, upTo, beyond)
+    local made, curve = pcall(function()
+        local built = C_CurveUtil.CreateCurve()
+        built:SetType(Enum.LuaCurveType.Linear)
+        built:AddPoint(0, upTo)
+        built:AddPoint(at, upTo)
+        built:AddPoint(at + 0.001, beyond)
+        built:AddPoint(1, beyond)
+        return built
+    end)
+    return made and curve or nil
+end
+
+-- The one for a mob about to run: lit at RUNNER_BREAK_HEALTH and under. Made once a UI load.
 function FightWatch.BreakCurve()
     if state.breakCurve == nil then
-        local made, curve = pcall(function()
-            local built, breakAt = C_CurveUtil.CreateCurve(), ns.RUNNER_BREAK_HEALTH
-            built:SetType(Enum.LuaCurveType.Linear)
-            built:AddPoint(0, 1)
-            built:AddPoint(breakAt, 1)
-            built:AddPoint(breakAt + 0.001, 0)
-            built:AddPoint(1, 0)
-            return built
-        end)
-        state.breakCurve = made and curve or false
+        state.breakCurve = FightWatch.StepCurve(ns.RUNNER_BREAK_HEALTH, 1, 0) or false
     end
     return state.breakCurve or nil
 end
 
--- /pa gauge (section 12) ------------------------------------------------------------------------------------------
+-- /pa gauge (section 12; 20270101-Phase33.md section 14) ----------------------------------------------------------------
 
--- The fight in one line, as the last look left it. How many of its mobs may run is all that is known of the gauge's
--- amber frame: only the game knows whether one is lit. Moves no counter.
+-- The mobs on the player, the strongest first: "elite 54 caster, normal 52", and how many more.
+local function describeMobs(fight)
+    local mobs = {}
+    for _, attacker in pairs(fight.mobs) do
+        if attacker.onPlayer then
+            local strength = attacker.strength
+            local weight = FightScore.WeightOf(strength, fight.ownLevel)
+            mobs[#mobs + 1] = {
+                points = weight == FightScore.BEYOND and huge or weight,
+                text = format("%s %s%s%s", strength.rank or "unread", strength.level and (strength.level > 0
+                    and tostring(strength.level) or "??") or "unread", strength.caster and " caster" or "",
+                    strength.finishable and " nearly dead" or ""),
+            }
+        end
+    end
+    sort(mobs, function(first, second)
+        if first.points ~= second.points then
+            return first.points > second.points
+        end
+        return first.text < second.text
+    end)
+    local parts = {}
+    for index = 1, min(#mobs, MOBS_NAMED) do
+        parts[index] = mobs[index].text
+    end
+    if #mobs > MOBS_NAMED then
+        parts[#parts + 1] = format("and %d more", #mobs - MOBS_NAMED)
+    end
+    return #parts > 0 and concat(parts, ", ") or "none"
+end
+
+-- What the limit was made of at the last look: "mana Enough, LayOnHands Spent, ...", Forbearance and the escape.
+local function describeReadiness(readiness, now)
+    local parts, forbearance = { "mana " .. readiness.mana }, PaladinKit.ForbearanceLeft(now)
+    for index, tool in ipairs(FightScore.TOOLS) do
+        parts[index + 1] = tool .. " " .. readiness.tools[tool]
+    end
+    parts[#parts + 1] = forbearance > 0 and format("Forbearance %d s", floor(forbearance + 0.5)) or "no Forbearance"
+    parts[#parts + 1] = "escape: " .. (readiness.escape or "none")
+    return concat(parts, ", ")
+end
+
+-- The fight, a line a part, as the last look left it. Moves no counter.
 function FightWatch.Describe(now)
     local fight = state.fight
     if state.resting then
-        return "resting, in an instance"
-    elseif not fight or not fight.share then
-        return "no fight"
+        return { "fight: resting, in an instance" }
+    elseif not fight or not fight.readiness then
+        return { "fight: no fight" }
     end
-    local mayRun = 0
-    for _, attacker in pairs(fight.mobs) do
-        mayRun = mayRun + (attacker.onPlayer and attacker.mayRun and not attacker.running and 1 or 0)
-    end
-    local seconds, share = floor(now - fight.startedAt), fight.share
-    return format("a fight of %d:%02d: %d on you, %d uninvited, %d may run; runs %d%s; %s %d·%d·%d; mana %s, answer %s",
-        floor(seconds / 60), seconds % 60, fight.attackersNow, fight.addsNow, mayRun, #fight.runs,
-        fight.running and ", one going on" or "", fight.row, share.sys, share.eng, share.wep, fight.mana, fight.answer)
+    local seconds = floor(now - fight.startedAt)
+    return {
+        format("fight: %d:%02d long: %d on you, %d uninvited; runs %d%s", floor(seconds / 60), seconds % 60,
+            fight.attackersNow, fight.addsNow, #fight.runs, fight.running and ", one going on" or ""),
+        format("score %.1f%s of %.1f: %d of %d bars%s", fight.score, fight.beyond and " and one beyond any" or "",
+            fight.limit, fight.bars, ns.DEFENCE_BARS, fight.bailout and ", RUN" or ""),
+        "on you: " .. describeMobs(fight),
+        "left: " .. describeReadiness(fight.readiness, now),
+    }
 end
 
 function FightWatch.CounterLine()

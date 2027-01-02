@@ -1,9 +1,10 @@
 -- Phase 32 offline checks (Architecture/20270101-Phase32.md section 16.1). Sessions: "phase32", a paladin; "-reload", a
 -- UI load in the middle of a fight; "-badsaved", an unreadable store; "-other", a warlock on a German client, and then on
 -- an English one; "-noapi", a client without curves, the damage meter and the spellbook's functions; "-refused", one that
--- will not deliver PLAYER_REGEN_ENABLED. Groups: C cast costs, S the store, K the paladin's kit, W the watch, P the pips,
--- R the recorded fights, G the gauge, M the markers, L the log, B its window and button, D commands, O other clients, X
--- never, H the harness's own hidden numbers, V the version.
+-- will not deliver PLAYER_REGEN_ENABLED. Groups: C cast costs, S the store, K the paladin's kit, W the watch, G the
+-- gauge, M the markers, L the log, B its window and button, D commands, O other clients, X never, H the harness's own
+-- hidden numbers. Phase 33 took away the table of pips, the frame round ENG, the answer to a runner and the recorded
+-- fights that gave the pips; tests33.lua has the score in their place (Architecture/20270101-Phase33.md section 18.2).
 
 local SESSION = HARNESS_SESSION
 local ns = HARNESS_NS
@@ -13,7 +14,7 @@ local passed, failures = 0, {}
 HARNESS.expectedFaults = {}
 
 local STATE = ns.FEATURE_STATE
-local GAUGE, MARKERS, LOG = "postureGauge", "runnerMarkers", "fightLog"
+local GAUGE, MARKERS, LOG, BOX = "postureGauge", "runnerMarkers", "fightLog", "trinketBox"
 -- A look of the watch's. The plan's own numbers stand in the checks, so that a constant changed by mistake fails here.
 local LOOK = 0.25
 local HEAL, SHOCK, STUN, EXECUTE, JUDGEMENT, CONSECRATION = 10329, 20929, 10308, 24274, 20271, 20923
@@ -132,12 +133,6 @@ end
 
 local function fight()
     return ns.FightWatch.Current()
-end
-
--- The pips the watch asks for, as "105".
-local function cell()
-    local share = fight() and fight().share
-    return share and format("%d%d%d", share.sys, share.eng, share.wep) or "-"
 end
 
 local function looks(count)
@@ -371,7 +366,7 @@ local function forget(...)
 end
 
 local function theKit()
-    local MANA, ANSWER = ns.PaladinKit.MANA, ns.PaladinKit.ANSWER
+    local MANA = ns.PaladinKit.MANA
     local costliest = kit().costliest
     check("K1 the costliest rank of each, whatever the book's order", costliest.HolyLight == HEAL and costliest.FlashOfLight == 19942
         and costliest.HolyShock == SHOCK and costliest.HammerOfJustice == STUN and costliest.HammerOfWrath == EXECUTE
@@ -446,29 +441,7 @@ local function theKit()
     looks()
     check("K7 and then they pass", fight().mana == MANA.ENOUGH, fight().mana)
 
-    local function answerWith(cooldowns, mana, inReach)
-        HARNESS.cooldowns, HARNESS.manaNow = cooldowns, mana or 2000
-        return ns.PaladinKit.Answer(inReach)
-    end
-    check("K8 ready with the stun alone", answerWith({ [EXECUTE] = "own" }, nil, true) == ANSWER.READY)
-    check("K8 and with the other hammer alone", answerWith({ [STUN] = "own" }, nil, true) == ANSWER.READY)
-    check("K8 none with both on cooldown", answerWith({ [STUN] = "own", [EXECUTE] = "own" }, nil, true) == ANSWER.NONE)
-    check("K8 none without mana for the second and past the first's reach", answerWith({}, 215, false) == ANSWER.NONE)
-    check("K8 ready within it", answerWith({}, 215, true) == ANSWER.READY and answerWith({}, 215, nil) == ANSWER.READY)
-    check("K9 the global cooldown is no cooldown", answerWith({ [STUN] = "gcd", [EXECUTE] = "gcd" }, nil, true) == ANSWER.READY)
-    local answer
-    hidden = counted("paladinKit", "answerUnread", function()
-        answer = answerWith({ [STUN] = "hidden", [EXECUTE] = "hidden" }, nil, true)
-    end)
-    check("K10 hidden cooldowns: unread, counted", answer == ANSWER.UNREAD and hidden == 1, answer)
     clean()
-    withBook(function()
-        forget("Hammer of Justice", "Hammer of Wrath")
-    end, function()
-        hidden = counted("paladinKit", "answerUnread", function() answer = ns.PaladinKit.Answer(true) end)
-        check("K10 neither known: unread, uncounted", answer == ANSWER.UNREAD and hidden == 0, answer)
-    end)
-
     local uses = {}
     for _, case in ipairs({ { 635 }, { HEAL }, { 19750 }, { 19942 }, { 1311606, true }, { SHOCK, true }, { SHOCK, false }, { 853 },
             { STUN }, { 24275 }, { EXECUTE }, { CONSECRATION }, { JUDGEMENT, true }, { 19746 }, { 1 } }) do
@@ -501,8 +474,8 @@ local function theKit()
         C_Spell.GetSpellPowerCost = function() error("no price") end
     end, function()
         hidden = counted("paladinKit", "manaUnread", looks)
-        check("K13 without prices every family is known, and an answer is given", kit().costliest.HammerOfJustice ~= nil
-            and kit().costliest.HolyLight ~= nil and fight().answer == ANSWER.READY, fight().answer)
+        check("K13 without prices every family is known", kit().costliest.HammerOfJustice ~= nil
+            and kit().costliest.HolyLight ~= nil)
         HARNESS.manaNow = 1
         looks()
         check("K13 but low on mana is not guessed", fight().mana == MANA.UNREAD and hidden == 0, fight().mana)
@@ -559,10 +532,10 @@ local function attackersCase()
     looks(18)
     HARNESS.mob("nameplate2")
     looks()
-    check("W4 joining at 5 seconds belongs to the pull", fight().attackersNow == 2 and fight().addsNow == 0 and cell() == "105", cell())
+    check("W4 joining at 5 seconds belongs to the pull", fight().attackersNow == 2 and fight().addsNow == 0, fight().addsNow)
     HARNESS.mob("nameplate3")
     looks()
-    check("W4 at 5.25 it is an add", fight().addsNow == 1 and fight().adds == 1 and cell() == "303", fight().addsNow)
+    check("W4 at 5.25 it is an add", fight().addsNow == 1 and fight().adds == 1, fight().addsNow)
     seconds(5)
     HARNESS.mob("nameplate4")
     HARNESS.selectedTarget = "nameplate4"
@@ -629,10 +602,10 @@ local function runsCase()
     HARNESS.flee(SOUL_EATER)
     seconds(11.75)
     run = fight().runs[2]
-    check("W12 out of reach it goes on, and got away", fight().running and run.gotAway and fight().runnerInReach == false)
+    check("W12 out of reach it goes on, and got away", fight().running and run.gotAway)
     HARNESS.units.nameplate1.distance, HARNESS.units.nameplate2.distance = 3, 3
     looks()
-    check("W12 back at 12, over at once", not fight().running and fight().runnerInReach == nil)
+    check("W12 back at 12, over at once", not fight().running)
     HARNESS.units.nameplate1.distance = 20
     HARNESS.flee(SOUL_EATER)
     seconds(19.75)
@@ -646,7 +619,7 @@ local function runsCase()
         seconds(14.75)
     end)
     check("W13 a distance that does not read: on at 14.75, counted, and nobody got away", fight().running and unread > 0
-        and not fight().runs[4].gotAway and fight().runnerInReach == true, unread)
+        and not fight().runs[4].gotAway, unread)
     looks()
     check("W13 and over at 15", not fight().running)
     HARNESS.itemsLoaded, HARNESS.spellRange = true, {}
@@ -925,165 +898,28 @@ local function platesCase()
     clean()
 end
 
--- P: the pips ------------------------------------------------------------------------------------------------------------
-
-local function thePips()
-    local CELLS = {
-        Pulled = { "105", "303" }, Pressed = { "303", "501" }, Overrun = { "501", "600" }, Running = { "141", "240" },
-        RunningPressed = { "330", "330" },
-    }
-    local MANA, wrong, uneven = ns.PaladinKit.MANA, {}, {}
-    local function text(share)
-        return format("%d%d%d", share.sys, share.eng, share.wep)
-    end
-    local rows = 0
-    for row, columns in pairs(ns.POSTURE_TABLE) do
-        rows = rows + 1
-        for _, share in pairs(columns) do
-            if share.sys + share.eng + share.wep ~= 6 then
-                uneven[#uneven + 1] = row
-            end
-        end
-        if text(ns.FightWatch.ShareFor(row, MANA.ENOUGH)) ~= CELLS[row][1] or text(ns.FightWatch.ShareFor(row, MANA.LOW)) ~= CELLS[row][2] then
-            wrong[#wrong + 1] = row
-        end
-    end
-    check("P1 every cell adds up to six, and is the plan's", rows == 5 and #uneven == 0 and #wrong == 0, concat(uneven, " ") .. concat(wrong, " "))
-    check("P3 the low column for low alone", text(ns.FightWatch.ShareFor("Pulled", MANA.UNREAD)) == "105")
-    -- By adds, 0 to 3, and by mobs, 0 to 5: a letter each.
-    local LETTER = { Pulled = "p", Pressed = "P", Overrun = "O", Running = "r", RunningPressed = "R" }
-    local seen = {}
-    for _, running in ipairs({ false, true }) do
-        for adds = 0, 3 do
-            for attackers = 0, 5 do
-                seen[#seen + 1] = LETTER[ns.FightWatch.RowFor(attackers, adds, running)]
-            end
-        end
-    end
-    check("P2 the row for every count", concat(seen) == "pppPOO" .. "PPPPOO" .. "OOOOOO" .. "OOOOOO" .. "rrrrrr" .. ("R"):rep(18), concat(seen))
-end
-
--- R: two of the user's fights (Appendix A.3) --------------------------------------------------------------------------------
-
--- Each event is { second, what, mob or mana, value }.
-local FIGHT_4 = {
-    length = 36.5,
-    { 0, "join", 1, "Vilebranch Shadow Hunter" }, { 13, "short", 580, true }, { 18.1, "short", 580, false },
-    { 23.1, "short", 580, true }, { 25.9, "short", 216, true }, { 26.9, "flee", 1 }, { 30, "short", 216, false },
-    { 30.8, "at", 1, 8 }, { 32, "at", 1, 13 }, { 33, "at", 1, 18 }, { 33.3, "short", 216, true }, { 33.8, "at", 1, 13 },
-    { 34.6, "at", 1, 8 }, { 35.3, "at", 1, 3 }, { 35.4, "die", 1 }, { 35.6, "short", 216, false },
-    pips = { { 0, "105" }, { 13, "303" }, { 27, "240" }, { 35, "303" } },
-}
--- Its message came at 52.5 seconds, which the plan's table rounds to 53.
-local FIGHT_6 = {
-    length = 92.4,
-    { 0.1, "join", 1, SOUL_EATER }, { 6.7, "join", 2, SOUL_EATER }, { 52.5, "flee", 2 }, { 54, "at", 2, 8 }, { 55.3, "at", 2, 13 },
-    { 56, "at", 2, 18 }, { 57, "at", 2, 23 }, { 58, "at", 2, 28 }, { 59.8, "at", 2, 33 }, { 64.4, "at", 2, 28 }, { 65.4, "at", 2, 23 },
-    { 66.6, "at", 2, 18 }, { 68.6, "at", 2, 3 }, { 69.7, "short", 580, true }, { 76.8, "short", 216, true }, { 78, "flee", 1 },
-    { 78.3, "short", 216, false }, { 80.8, "at", 1, 8 }, { 81.6, "at", 1, 13 }, { 82.3, "at", 1, 18 }, { 83.1, "at", 1, 23 },
-    { 83.6, "at", 1, 28 }, { 84.3, "die", 2 }, { 89.2, "at", 1, 23 }, { 89.9, "at", 1, 18 }, { 90.2, "at", 1, 13 }, { 90.7, "at", 1, 8 },
-    { 91.2, "die", 1 },
-    pips = { { 0, "105" }, { 52.5, "141" }, { 69, "105" }, { 70, "303" }, { 78, "240" }, { 91, "303" } },
-}
-
--- Plays a fight, each event at its own time and each look on its quarter second. Returns the pips as they changed.
-local function replay(recorded)
-    HARNESS.now = ceil(HARNESS.now)
-    local start, names, short, changes, nextEvent = HARNESS.now, {}, {}, {}, 1
-    local function play(event)
-        local what, subject, value = event[2], event[3], event[4]
-        local token = "nameplate" .. subject
-        if what == "join" then
-            names[subject] = value
-            HARNESS.mob(token, { name = value })
-            HARNESS.selectedTarget = token
-        elseif what == "flee" then
-            HARNESS.flee(names[subject])
-        elseif what == "at" then
-            HARNESS.units[token].distance = value
-        elseif what == "die" then
-            HARNESS.kill(token)
-        else
-            short[subject] = value
-            HARNESS.manaNow = short[216] and 215 or short[580] and 579 or 2582
-        end
-    end
-    HARNESS.combat(true)
-    for look = 1, recorded.length / LOOK do
-        while recorded[nextEvent] and recorded[nextEvent][1] <= look * LOOK do
-            HARNESS.now = start + recorded[nextEvent][1]
-            play(recorded[nextEvent])
-            nextEvent = nextEvent + 1
-        end
-        HARNESS.now = start + (look - 1) * LOOK
-        HARNESS.frame(LOOK)
-        if #changes == 0 or changes[#changes][2] ~= cell() then
-            changes[#changes + 1] = { HARNESS.now - start, cell() }
-        end
-    end
-    return changes
-end
-
-local function sameChanges(seen, wanted)
-    local parts, same = {}, #seen == #wanted
-    for index, change in ipairs(seen) do
-        parts[index] = format("%.2f:%s", change[1], change[2])
-        local expected = wanted[index]
-        same = same and change[2] == expected[2] and abs(change[1] - expected[1]) <= LOOK
-    end
-    return same, concat(parts, " ")
-end
-
-local function theRecordedFights()
-    local same, seen = sameChanges(replay(FIGHT_4), FIGHT_4.pips)
-    check("R1 fight 4 gives its pips at their seconds", same, seen)
-    clean()
-    same, seen = sameChanges(replay(FIGHT_6), FIGHT_6.pips)
-    check("R2 fight 6 as well", same, seen)
-    clean()
-end
-
 -- G: the gauge -----------------------------------------------------------------------------------------------------------------
 
 local function gauge()
     return ns.PostureGauge.Inspect()
 end
 
--- How many of a column's pips are lit, when they are the lowest ones; else what is wrong.
-local function column(index)
-    local pips, count, broken = gauge().pips[index], 0, nil
-    for place = 1, 6 do
-        if pips[place].shown then
-            count = count + 1
-            broken = broken or (count ~= place and "a gap")
-        end
-        if place > 1 and pips[place].points[1][5] <= pips[place - 1].points[1][5] then
-            broken = "upside down"
-        end
-    end
-    return broken or count
-end
-
+-- How many of each column's bars are lit, as "51": ATK's and DEF's, each from the bottom. Else what is wrong.
 local function drawn()
-    return format("%s%s%s", column(1), column(2), column(3))
-end
-
--- Whether the game lights the warning round ENG.
-local function warned()
-    for _, outline in ipairs(gauge().outlines) do
-        if outline.shown and lit(outline) == 1 then
-            return true
+    local counts = {}
+    for index, column in ipairs({ "ATK", "DEF" }) do
+        local count = 0
+        for place = 1, 6 do
+            if lit(gauge().bars[column][place]) == 1 then
+                count = count + 1
+                if count ~= place then
+                    return "a gap"
+                end
+            end
         end
+        counts[index] = count
     end
-    return false
-end
-
-local function hollowPips()
-    local count = 0
-    for _, hollow in ipairs(gauge().hollows) do
-        count = count + (hollow.shown and 1 or 0)
-    end
-    return count
+    return concat(counts)
 end
 
 local function offsets()
@@ -1099,96 +935,17 @@ local function theGauge()
     check("G1 and until its first look", not frame.shown)
     local shownOnce = counted(GAUGE, "fightsShown", function() looks(3) end)
     check("G1 shown from then on, a fight counted once", frame.shown and shownOnce == 1, shownOnce)
-    check("G2 the pips, from the bottom", drawn() == "105", drawn())
-    check("G3 dim in the table's first cell", near(gauge().pips[3][1].alpha, 0.55), gauge().pips[3][1].alpha)
-    HARNESS.manaNow = 300
-    looks()
-    check("G3 bright when low on mana", drawn() == "303" and gauge().pips[3][1].alpha == 1, drawn())
-    HARNESS.flee(SOUL_EATER)
-    looks()
-    check("G2 a run, low on mana", drawn() == "240", drawn())
-    check("G4 solid while an answer is ready", hollowPips() == 0, hollowPips())
-    HARNESS.cooldowns = { [STUN] = "own", [EXECUTE] = "own" }
-    looks()
-    check("G4 hollow when none is", hollowPips() == 4, hollowPips())
-    HARNESS.cooldowns = { [STUN] = "hidden", [EXECUTE] = "hidden" }
-    looks()
-    check("G4 and not when it does not read", hollowPips() == 0, hollowPips())
     finish()
-    check("G1 hidden as the fight ends", not frame.shown and not warned())
-    clean()
-
-    HARNESS.mob("nameplate1", { health = 0.2 })
-    begin()
-    check("G5 the warning is lit for a mob at a fifth of its health", warned())
-    HARNESS.units.nameplate1.health = 0.3
-    looks()
-    check("G5 dark at three tenths", not warned())
-    HARNESS.mob("nameplate2", { health = 0.1 })
-    looks()
-    check("G5 lit when one of two is low", warned())
-    HARNESS.units.nameplate1.health = 0.1
-    HARNESS.units.nameplate2.health = 0.9
-    looks()
-    check("G5 whichever it is", warned())
-    HARNESS.flee(SOUL_EATER)
-    looks()
-    check("G5 dark once they run", not warned())
-    clean()
-    ns.FightStore.ForgetRunnerKinds()
-    HARNESS.mob("nameplate1", copyWith(BEAST, { health = 0.1 }))
-    begin()
-    check("G5 dark for a beast nobody saw run", not warned())
-    clean()
-
-    for index = 1, 9 do
-        HARNESS.mob("nameplate" .. index, { health = 0.1 })
-    end
-    local short = counted(GAUGE, "outlinesShort", begin)
-    check("G6 nine such mobs: eight frames, the ninth counted", warned() and short == 1 and featureState(GAUGE) == STATE.ENABLED, short)
+    check("G1 hidden as the fight ends", not frame.shown)
     clean()
 
     HARNESS.mob("nameplate1")
     begin()
-    local writes = 0
-    for _, pips in ipairs(gauge().pips) do
-        for _, pip in ipairs(pips) do
-            for _, method in ipairs({ "Show", "Hide", "SetAlpha" }) do
-                local prior = pip[method]
-                rawset(pip, method, function(...)
-                    writes = writes + 1
-                    return prior(...)
-                end)
-            end
-        end
-    end
-    looks(4)
-    check("G7 a look that changes nothing writes no pip", writes == 0, writes)
-    HARNESS.flee(SOUL_EATER)
-    looks()
-    check("G7 and one that does writes them", writes > 0 and drawn() == "141", writes)
-    for _, pips in ipairs(gauge().pips) do
-        for _, pip in ipairs(pips) do
-            rawset(pip, "Show", nil)
-            rawset(pip, "Hide", nil)
-            rawset(pip, "SetAlpha", nil)
-        end
-    end
-
-    HARNESS.mob("nameplate2", { health = 0.1 })
-    looks()
-    check("G12 (lit before it is refused)", warned())
-    HARNESS.drawRefused = true
-    local mark = #HARNESS.chat
-    local refused = counted(GAUGE, "drawsRefused", function() looks(2) end)
-    check("G12 a refused draw: dark, counted, said once", not warned() and refused == 2
-        and occurrences(chatSince(mark), "the posture gauge's warning") == 1, refused)
-    HARNESS.drawRefused = false
     ns.Registry.SetEnabled(GAUGE, false)
     check("G11 turned off in a fight it goes", not frame.shown)
     ns.Registry.SetEnabled(GAUGE, true)
     looks()
-    check("G11 and turned on it is back at the next look", frame.shown and drawn() == "141", drawn())
+    check("G11 and turned on it is back at the next look", frame.shown and drawn() == "60", drawn())
     clean()
 end
 
@@ -1197,8 +954,8 @@ local function theGaugesPlace()
     check("G9 no mouse without the preview", not frame.mouse and frame.movable and frame.clamped)
     ns.Preview.SetEnabled(true)
     local subjects = ns.Preview.Inspect().subject
-    check("G8 the preview shows its sample, beside the other windows", frame.shown and drawn() == "141" and warned()
-        and gauge().pips[2][1].alpha == 1 and subjects[ns.PREVIEW_GROUP.POSTURE_GAUGE] == "PostureGauge"
+    check("G8 the preview shows its sample, beside the other windows", frame.shown and drawn() == "33"
+        and gauge().face.alpha == 1 and subjects[ns.PREVIEW_GROUP.POSTURE_GAUGE] == "PostureGauge"
         and subjects[ns.PREVIEW_GROUP.PLAYER_FRAME] ~= nil, drawn())
     check("G9 the mouse with it", frame.mouse)
     local reflected = {}
@@ -1233,7 +990,7 @@ local function theGaugesPlace()
     rawset(frame, "userPlaced", true)
     HARNESS.mob("nameplate1")
     begin()
-    check("G8 a fight ends the preview, and its own pips show", not ns.Preview.IsEnabled() and frame.shown and drawn() == "105", drawn())
+    check("G8 a fight ends the preview, and its own bars show", not ns.Preview.IsEnabled() and frame.shown and drawn() == "60", drawn())
     check("G9 a move under way ends with it: no mouse, and the gauge goes back by its settings", not frame.moving and not frame.mouse
         and frame.userPlaced == false and #frame.points == 1 and frame.points[1][4] == 5, frame.points[1][4])
     frame.scripts.OnDragStop(frame)
@@ -1241,10 +998,10 @@ local function theGaugesPlace()
     check("G9 and the late drop keeps nothing", offsets() == "10,-700", offsets())
     ns.Preview.SetEnabled(true)
     looks()
-    check("G8 turned on in a fight, the sample shows", drawn() == "141" and frame.mouse, drawn())
+    check("G8 turned on in a fight, the sample shows", drawn() == "33" and frame.mouse, drawn())
     ns.Preview.SetEnabled(false)
     looks()
-    check("G8 and off again, the fight", frame.shown and drawn() == "105" and not warned() and not frame.mouse, drawn())
+    check("G8 and off again, the fight", frame.shown and drawn() == "60" and not frame.mouse, drawn())
     setSetting(GAUGE, "scale", 1)
     setSetting(GAUGE, "offsetX", 0)
     setSetting(GAUGE, "offsetY", -140)
@@ -1258,14 +1015,14 @@ local function marker(token)
     return held and held.marker
 end
 
--- What shows over a plate: "LOW", "RUN", "both", "dark", or nil without a marker.
+-- What its health lights over a plate: "LOW", "RUNNER", "both", "dark", or nil without a marker.
 local function tag(token)
     local mark = marker(token)
     if not mark then
         return nil
     end
-    local low, run = lit(mark.low) == 1, lit(mark.run) == 1
-    return low and run and "both" or low and "LOW" or run and "RUN" or "dark"
+    local low, runner = lit(mark.low) == 1, lit(mark.runner) == 1
+    return low and runner and "both" or low and "LOW" or runner and "RUNNER" or "dark"
 end
 
 local function theMarkers()
@@ -1281,7 +1038,7 @@ local function theMarkers()
     check("M1 and lit again under it", tag("nameplate1") == "LOW" and tag("nameplate2") == "dark", tag("nameplate1"))
     HARNESS.flee(SOUL_EATER)
     looks()
-    check("M2 RUN on the runner, and LOW dark", tag("nameplate1") == "RUN", tag("nameplate1"))
+    check("M2 RUNNER on the runner, and LOW dark", tag("nameplate1") == "RUNNER", tag("nameplate1"))
     check("M2 its healthy twin stays dark", mobOn("nameplate2").running and tag("nameplate2") == "dark", tag("nameplate2"))
     local own, point = marker("nameplate1"), marker("nameplate1").points[1]
     check("M3 its bottom middle on the plate's top middle, 2 up", #own.points == 1 and point[1] == "BOTTOM"
@@ -1291,7 +1048,7 @@ local function theMarkers()
     setSetting(MARKERS, "markerScale", 2)
     looks()
     own, point = marker("nameplate1"), marker("nameplate1").points[1]
-    check("M9 settings changed in a fight show at the next look", own.scale == 2 and point[4] == 5 and point[5] == 3 and tag("nameplate1") == "RUN",
+    check("M9 settings changed in a fight show at the next look", own.scale == 2 and point[4] == 5 and point[5] == 3 and tag("nameplate1") == "RUNNER",
         point[4])
     check("M3 the offsets in screen units at any size", point[4] * own.scale == 10 and point[5] * own.scale == 6)
     setSetting(MARKERS, "markerOffsetX", 0)
@@ -1299,7 +1056,8 @@ local function theMarkers()
     setSetting(MARKERS, "markerScale", 1)
     looks()
     local clickable = {}
-    for _, part in ipairs({ marker("nameplate1"), marker("nameplate1").low, marker("nameplate1").run }) do
+    for _, part in ipairs({ marker("nameplate1"), marker("nameplate1").low, marker("nameplate1").runner,
+            marker("nameplate1").execute }) do
         if part.mouse or next(part.scripts) or part.parent == HARNESS.plates.nameplate1 then
             clickable[#clickable + 1] = tostring(part.name)
         end
@@ -1340,7 +1098,7 @@ local function theMarkers()
     check("M5 a beast nobody saw run has none", marker("nameplate1") == nil)
     HARNESS.flee(BEAST.name)
     looks()
-    check("M5 it runs: RUN", tag("nameplate1") == "RUN", tag("nameplate1"))
+    check("M5 it runs: RUNNER", tag("nameplate1") == "RUNNER", tag("nameplate1"))
     clean()
     HARNESS.mob("nameplate1", copyWith(BEAST, { health = 0.1 }))
     begin()
@@ -1443,15 +1201,12 @@ local function theLog()
     check("L2 mana by what it went on", record.offence == 235 + 248 and record.heals == 248 + 580 and record.hammers == 90,
         format("%d %d %d", record.offence, record.heals, record.hammers))
     check("L7 a cast before the first look is in no column", record.offence == 483, record.offence)
-    local total, rows = 0, {}
-    for row, spent in pairs(record.rows) do
+    local total = 0
+    for _, spent in ipairs(record.bars) do
         total = total + spent
-        rows[#rows + 1] = row
     end
-    check("L4 the seconds of the rows add up to the fight's, to two looks", abs(total - record.seconds) <= 2 * LOOK and #rows == 3, total)
-    check("L4 each to the row that held", near(record.rows.Pulled, 6) and near(record.rows.Pressed, 6.75)
-        and near(record.rows.RunningPressed, 7.75),
-        format("%s %s %s", tostring(record.rows.Pulled), tostring(record.rows.Pressed), tostring(record.rows.RunningPressed)))
+    check("L4 the seconds of the bars add up to the fight's, to two looks", abs(total - record.seconds) <= 2 * LOOK and #record.bars == 7
+        and record.rows == nil, total)
     check("L4 and the seconds low on mana", near(record.low, 10.25), record.low)
 
     local asked = HARNESS.takenAsked
@@ -1569,7 +1324,7 @@ local function theLog()
     end
     scan(PersonalAddonFights)
     check("X2 no hidden value among them", not hiddenIn(PersonalAddonFights, {}))
-    check("L9 no text is saved but a row's name", #texts == 0, concat(texts, " "))
+    check("L9 no text is saved", #texts == 0, concat(texts, " "))
 
     HARNESS.mob("nameplate1")
     begin()
@@ -1583,7 +1338,12 @@ local function theLog()
     check("L10 and the one after it is", kept(tenSeconds) == 1)
     clean()
 
-    ns.Registry.SetEnabled("fiveSecondRule", false)
+    -- Every other that hears the casts' event is off, or the client would not be asked for it again: the watch does too
+    -- since Phase 33, and goes with its last follower.
+    for _, featureId in ipairs({ "fiveSecondRule", GAUGE, MARKERS }) do
+        ns.Registry.SetEnabled(featureId, false)
+    end
+    ns.FightWatch.Release("spy")
     local function enabledWithout(refuse)
         ns.Registry.SetEnabled(LOG, false)
         refuse(true)
@@ -1599,16 +1359,14 @@ local function theLog()
     end
     local standing, lines = enabledWithout(refusing("UNIT_SPELLCAST_SUCCEEDED"))
     check("L11 without the casts' event: unavailable, said once", standing == STATE.UNAVAILABLE and lines == 1, standing)
-    local registry = EventRegistry
-    standing = enabledWithout(function(on)
-        EventRegistry = not on and registry or nil
-    end)
-    check("L11 without the bags' callbacks as well", standing == STATE.UNAVAILABLE, standing)
     standing = enabledWithout(refusing("UNIT_SPELLCAST_SENT"))
     check("L11 without the event for aims it runs", standing == STATE.ENABLED, standing)
     ns.Registry.SetEnabled(LOG, false)
     ns.Registry.SetEnabled(LOG, true)
-    ns.Registry.SetEnabled("fiveSecondRule", true)
+    for _, featureId in ipairs({ "fiveSecondRule", GAUGE, MARKERS }) do
+        ns.Registry.SetEnabled(featureId, true)
+    end
+    followFights()
 end
 
 -- B: its window and its button -----------------------------------------------------------------------------------------------------
@@ -1617,20 +1375,10 @@ local function logView()
     return ns.FightLog.Inspect()
 end
 
-local function frames(count)
-    for _ = 1, count do
-        HARNESS.frame()
-    end
-end
-
-local function openBag()
-    ContainerFrameCombinedBags:Show()
-    frames(3)
-end
-
-local function closeBag()
-    ContainerFrameCombinedBags:Hide()
-    frames(3)
+-- A fight that begins and ends, which takes the button away and brings it back.
+local function fightOnce()
+    HARNESS.combat(true)
+    finish()
 end
 
 local function windowLine(row)
@@ -1655,33 +1403,16 @@ end
 local function theWindow()
     local PLACE, SIGNAL = ns.FightLog.PLACE, ns.FightLog.SIGNAL
     local button, window = logView().button, logView().window
-    HARNESS.setParty({ { name = "Anna", surname = "Partner", online = true } })
-    HARNESS.fire("GROUP_ROSTER_UPDATE")
-    frames(2)
-    check("B1 no button while the bags are closed", not button.frame.shown)
-    openBag()
-    -- The share box learns of the party as it is laid out itself, and the button's own look finds it.
-    seconds(1.25)
-    local share = ns.QuestShare.Inspect().box.frame
-    check("B1 under the share box in a party, as wide as it", button.frame.shown and share.shown and button.frame.points[1][2] == share
-        and button.frame.points[1][1] == "TOPLEFT" and button.frame.points[1][3] == "BOTTOMLEFT" and button.frame.points[1][5] == -8
-        and button.frame.points[2][1] == "TOPRIGHT" and button.frame.points[2][2] == share)
-    HARNESS.setParty({})
-    HARNESS.group = "Solo"
-    HARNESS.fire("GROUP_ROSTER_UPDATE")
-    seconds(2.25)
-    local scan = ns.AuctionScan.Inspect().boxFrame
-    check("B1 under the scan box alone", button.frame.points[1][2] == scan and #button.frame.points == 2)
-    for _, featureId in ipairs({ "auctionScan", "trinketBox", "questShare", "equippedSkills", "settingsWindow" }) do
-        ns.Registry.SetEnabled(featureId, false)
-    end
-    seconds(1.25)
-    check("B1 at the bags' corner with the others off", #button.frame.points == 1 and button.frame.points[1][1] == "TOPRIGHT"
-        and button.frame.points[1][2] == ContainerFrameCombinedBags and button.frame.points[1][3] == "TOPLEFT"
-        and button.frame.width == 96, button.frame.points[1][1])
-    for _, featureId in ipairs({ "auctionScan", "trinketBox", "questShare", "equippedSkills", "settingsWindow" }) do
-        ns.Registry.SetEnabled(featureId, true)
-    end
+    local placed = button.frame.points[1]
+    check("B1 out of combat at the gauge's place: as high as the gauge's top", button.frame.shown and button.frame.strata == "LOW"
+        and #button.frame.points == 1 and placed[1] == "TOP" and placed[2] == UIParent and placed[3] == "CENTER" and placed[4] == 0
+        and placed[5] == -140 + 41 and button.frame.width == 96, placed[5])
+    HARNESS.mob("nameplate1")
+    begin()
+    check("B1 none in a fight", not button.frame.shown)
+    finish()
+    check("B1 and back after it", button.frame.shown)
+    clean()
 
     local moves = {}
     for _, place in ipairs({ PLACE.HIDDEN, PLACE.BESIDE_BUTTON, PLACE.CENTRE }) do
@@ -1699,29 +1430,31 @@ local function theWindow()
         and window.frame.points[1][2] == button.frame and window.frame.points[1][3] == "TOPLEFT" and window.frame.points[1][4] == -8
         and window.frame.strata == "HIGH" and window.frame.clamped)
     check("B7 no fights: it says so", window.nothing.text == "No fights yet. One of ten seconds or more is kept when it ends."
-        and window.count.text == "0 of 50" and windowLine(1) == "|||||||", window.nothing.text)
+        and window.count.text == "0 of 50" and windowLine(1) == "||||||||", window.nothing.text)
+    HARNESS.click(button.click)
+    check("B2 a second click closes it", not window.frame.shown and logView().place == PLACE.HIDDEN)
     HARNESS.mob("nameplate1")
     HARNESS.realDates = true
     begin()
+    slash("fights")
     seconds(10)
     finish()
     check("B6 a fight that is kept while it is open shows at once", window.count.text == "1 of 50" and window.nothing.text == ""
         and firstLength() == "0:10", firstLength())
     clean()
-    HARNESS.click(button.click)
-    check("B2 a second click closes it", not window.frame.shown and logView().place == PLACE.HIDDEN)
-    HARNESS.click(button.click)
-    closeBag()
-    check("B2 the button goes with the bags, and the window with it", not button.frame.shown and not window.frame.shown)
     slash("fights")
-    check("B3 by command with the bags closed: in the middle", window.frame.shown and window.frame.points[1][1] == "CENTER"
+    HARNESS.click(button.click)
+    fightOnce()
+    check("B2 the button goes as a fight starts, and the window with it", button.frame.shown and not window.frame.shown)
+    HARNESS.combat(true)
+    slash("fights")
+    check("B3 by command in a fight: in the middle", window.frame.shown and window.frame.points[1][1] == "CENTER"
         and window.frame.points[1][2] == UIParent)
-    openBag()
-    closeBag()
-    check("B2 and there it stays when the bags close", window.frame.shown)
+    finish()
+    fightOnce()
+    check("B2 and there it stays when a fight starts", window.frame.shown)
     slash("fights")
     check("B2 the command closes it", not window.frame.shown)
-    openBag()
     slash("fights")
     check("B3 by command with the button on screen: beside it", window.frame.points[1][2] == button.frame)
     setSetting(LOG, "showFightButton", false)
@@ -1741,11 +1474,11 @@ local function theWindow()
     }))
     HARNESS.click(button.click)
     local now, before = os.date("!%H:%M", HARNESS.epoch), os.date("!%d %b", HARNESS.epoch - 3 * 86400)
-    check("B4 a fight of today", windowLine(1) == now .. "|1:32|2|0|2, 2|3,276 · 496 · 522|23 s|5,021", windowLine(1))
-    check("B4 an older one, and a dash for a damage that is not known", windowLine(2) == before .. "|12:34 died|3|2|0, 0|0 · 0 · 0|0 s|\226\128\148",
+    check("B4 a fight of today", windowLine(1) == now .. "|1:32|2|0|2, 2|\226\128\148|3,276 · 496 · 522|23 s|5,021", windowLine(1))
+    check("B4 an older one, and a dash for a damage that is not known", windowLine(2) == before .. "|12:34 died|3|2|0, 0|\226\128\148|0 · 0 · 0|0 s|\226\128\148",
         windowLine(2))
     local white, red = window.lines[1][1].textColor, window.lines[2][1].textColor
-    check("B8 a death in red", white[2] == 1 and red[1] == 1 and red[2] < 0.5 and window.lines[2][8].textColor[2] < 0.5, red[2])
+    check("B8 a death in red", white[2] == 1 and red[1] == 1 and red[2] < 0.5 and window.lines[2][9].textColor[2] < 0.5, red[2])
     HARNESS.realDates = false
 
     local seen = {}
@@ -1780,7 +1513,6 @@ local function theWindow()
     check("B10 the window takes the wheel and no click", window.frame.mouseWheel and not window.frame.mouse
         and window.frame.scripts.OnMouseWheel ~= nil and window.frame.scripts.OnEnter == nil and window.frame.scripts.OnLeave == nil)
     HARNESS.click(button.click)
-    closeBag()
 end
 
 -- D: commands ------------------------------------------------------------------------------------------------------------------------
@@ -1827,8 +1559,7 @@ local function theCommands()
     looks()
     before = everyCounter()
     report = said("gauge")
-    check("D1 in one", has(report, "a fight of 0:06: 2 on you, 1 uninvited, 0 may run; runs 1, one going on; RunningPressed 3·3·0; mana Enough, answer Ready")
-        and has(report, "2 on nameplates"), report)
+    check("D1 in one", has(report, "fight: 0:06 long: 2 on you, 1 uninvited; runs 1, one going on") and has(report, "2 on nameplates"), report)
     check("D4 nor does it in a fight", everyCounter() == before)
     seconds(4)
     finish()
@@ -1836,15 +1567,13 @@ local function theCommands()
     HARNESS.realDates = true
     report = said("fights last")
     HARNESS.realDates = false
-    check("D2 the newest one, with its rows", has(report, "0:11 long: 2 on you at most, 1 uninvited, 1 ran, 0 got away")
-        and has(report, "0 on attacks, 0 on heals, 0 on hammers; low for 0 s; damage taken not known")
-        and has(report, "rows: Pulled 0:06, RunningPressed 0:04"), report)
+    check("D2 the newest one", has(report, "0:11 long: 2 on you at most, 1 uninvited, 1 ran, 0 got away")
+        and has(report, "0 on attacks, 0 on heals, 0 on hammers; low for 0 s; damage taken not known"), report)
     HARNESS.instance = true
     begin()
     check("D1 resting", has(said("gauge"), "fight: resting, in an instance"))
     clean()
 
-    openBag()
     slash("fights")
     local window = logView().window
     check("D3 (an open log)", window.count.text == "1 of 50", window.count.text)
@@ -1859,9 +1588,8 @@ local function theCommands()
     slash("fights")
     check("D4 opening it is counted", counter(LOG, "opens") == before + 1, counter(LOG, "opens") - before)
     slash("fights")
-    closeBag()
     local help = said("help")
-    check("D5 both are in the help", has(help, "/pa gauge ") and has(help, "/pa fights [last|clear|forget]"))
+    check("D5 both are in the help", has(help, "/pa gauge [run]") and has(help, "/pa fights [last|clear|forget]"))
     ns.Registry.SetEnabled(GAUGE, false)
     ns.Registry.SetEnabled(LOG, false)
     check("D1 turned off", has(said("gauge"), "posture gauge: off") and has(said("fights"), "the fight log is off"))
@@ -1918,8 +1646,6 @@ local function mainSession()
     runsCase()
     kindsCase()
     edgesCase()
-    thePips()
-    theRecordedFights()
     theGauge()
     theGaugesPlace()
     theMarkers()
@@ -1999,7 +1725,7 @@ local function otherSession()
     HARNESS.units.nameplate1.distance = 20
     HARNESS.flee(SOUL_EATER)
     seconds(16)
-    check("O2 a run is followed by the items", fight().running and fight().runs[1].gotAway and tag("nameplate1") == "RUN")
+    check("O2 a run is followed by the items", fight().running and fight().runs[1].gotAway and tag("nameplate1") == "RUNNER")
     HARNESS.units.nameplate1.distance = 3
     looks()
     check("O2 and is over when the runner is back", not fight().running and counter("fightWatch", "reachUnread") == 0)
@@ -2009,8 +1735,8 @@ local function otherSession()
     local on = fight().running
     looks()
     check("O2 without the items, at 15 seconds", on and not fight().running and counter("fightWatch", "reachUnread") > 0)
-    check("O1 the kit of another class counts nothing", counter("paladinKit", "manaUnread") == 0 and counter("paladinKit", "answerUnread") == 0
-        and fight().mana == "Unread" and fight().answer == "Unread")
+    check("O1 the kit of another class counts nothing", counter("paladinKit", "manaUnread") == 0 and counter("paladinKit", "toolUnread") == 0
+        and fight().mana == "Unread")
     clean()
 end
 
@@ -2026,8 +1752,8 @@ local function noApiSession()
     check("O3 the gauge and the log run", featureState(GAUGE) == STATE.ENABLED and featureState(LOG) == STATE.ENABLED)
     HARNESS.mob("nameplate1", { health = 0.1 })
     begin()
-    check("O3 its warning dark, mana and answer unread", ns.PostureGauge.Inspect().frame.shown and not warned() and drawn() == "105"
-        and fight().mana == "Unread" and fight().answer == "Unread" and counter(GAUGE, "drawsRefused") == 0, drawn())
+    check("O3 its bars by the fight alone, and mana unread", ns.PostureGauge.Inspect().frame.shown and drawn() == "51"
+        and fight().mana == "Unread", drawn())
     seconds(10)
     finish()
     seconds(3)
@@ -2067,7 +1793,8 @@ local SESSIONS = {
     ["phase32-refused"] = refusedSession,
 }
 
-check("V1 the version is Phase 32's", ns.VERSION == "1.22.0-phase32", ns.VERSION)
+-- V1 moved to tests33.lua when Phase 33 bumped the version.
+
 -- The body runs under xpcall, so a breakage that raises still reports the checks before it, and says where.
 local bodyOk, bodyError = xpcall(SESSIONS[SESSION], debug.traceback)
 if not bodyOk then

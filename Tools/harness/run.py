@@ -10,7 +10,8 @@ three variants), Phase 22's (tests22.lua, two variants), Patch 03's (testsPatch0
 three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two variants), Phase 25's and Patch 05's
 (tests25.lua, two variants), Phase 26's (tests26.lua), Phase 27's (tests27.lua, three variants), Phase 28's
 (tests28.lua, two variants), Phase 29's (tests29.lua, three variants), Phase 30's (tests30.lua, five
-variants), Phase 31's (tests31.lua, four variants) and Phase 32's (tests32.lua, six variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
+variants), Phase 31's (tests31.lua, four variants), Phase 32's (tests32.lua, six variants) and Phase 33's
+(tests33.lua, six variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
 generator must reproduce Media/NewQuestMark.tga byte for byte. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
@@ -117,6 +118,15 @@ SESSIONS = [
     ("phase32-other", "tests32.lua"),
     ("phase32-noapi", "tests32.lua"),
     ("phase32-refused", "tests32.lua"),
+    # Phase 33 (Architecture/20270101-Phase33.md section 18.1): a paladin, a UI load in the middle of a fight, a warlock, a
+    # client without curves and then one without animation groups, neither with a mob's kind of power, a tooltip's lines or
+    # an item's cooldown, the settings and fights of 1.22, and one that will not deliver PLAYER_REGEN_ENABLED.
+    ("phase33", "tests33.lua"),
+    ("phase33-reload", "tests33.lua"),
+    ("phase33-other", "tests33.lua"),
+    ("phase33-noapi", "tests33.lua"),
+    ("phase33-upgrade", "tests33.lua"),
+    ("phase33-refused", "tests33.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.
@@ -128,7 +138,7 @@ WATCHED = ("nameplates", "settingsWindow", "equippedSkills", "toasts", "autoSort
            "quest list", "questShare", "quest sharing", "share box", "trinketBox", "trinket box",
            "openAllMail", "Open All", "ReagentSources", "flightCountdown", "flightCamera", "flight countdown",
            "flight camera", "flight times", "appearance", "window borders", "postureGauge", "posture gauge",
-           "runnerMarkers", "runner markers", "fightLog", "fight log", "following a fight")
+           "runnerMarkers", "runner markers", "fightLog", "fight log", "following a fight", "resting place")
 
 
 def toc_files():
@@ -165,6 +175,7 @@ def run_session(session, tests):
     lua.execute((HERE / "stubs30.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs31.lua").read_text(encoding="utf-8"))
     lua.execute((HERE / "stubs32.lua").read_text(encoding="utf-8"))
+    lua.execute((HERE / "stubs33.lua").read_text(encoding="utf-8"))
     lua.globals().HARNESS_SESSION = session
     load = lua.eval(
         "function(src, name) local f, err = loadstring(src, '@' .. name) "

@@ -1,6 +1,10 @@
 -- Core/FightStore.lua
 -- The last fifty fights, and the kinds of creature that have run from the player, in PersonalAddonFights
--- (Architecture/20270101-Phase32.md section 4.3).
+-- (Architecture/20270101-Phase32.md section 4.3; 20270101-Phase33.md section 9.1).
+--
+-- A FIGHT HAS ONE OF TWO SHAPES. Since 1.23 it has its highest score, the seconds of RUN, and those at each number of
+-- DEF's bars. A fight of 1.22 has the seconds in each row of the gauge of then, and none of the others. The bind leaves
+-- nothing in between, so a reader has to ask one thing: whether it has bars.
 --
 -- FOR EVERY CHARACTER OF THE ACCOUNT, and without a name in it: a fight is numbers, and a kind is a creature's id.
 -- That a kind runs is all that is kept of it. This is no monster database (D23; Architecture/PROJECT.md, S29).
@@ -33,6 +37,14 @@ FightStore.COUNTER_NAMES = COUNTER_NAMES
 -- the runs and those that got away, the mana by what it went on, and the seconds low on mana.
 local NUMBERS = { "at", "seconds", "most", "adds", "runners", "gotAway", "offence", "heals", "hammers", "low" }
 
+-- What a fight has beside its bars, since 1.23: its highest score, and the seconds the gauge said RUN.
+local SCORES = { "score", "run" }
+
+local RETIRED_ROW = {}
+for _, row in ipairs(ns.FIGHT_LOG_RETIRED_ROWS) do
+    RETIRED_ROW[row] = true
+end
+
 -- The largest id the client's tables hold.
 local LARGEST_ID = 2147483647
 
@@ -58,14 +70,14 @@ local function trusted(value)
     return type(value) == "number" and value >= 0 and value < huge
 end
 
--- The seconds in each row of the posture table, or nil when one of them is no row or no such number.
+-- The seconds in each row of 1.22's gauge, or nil when one of them is no row or no such number.
 local function trustedRows(saved)
     if type(saved) ~= "table" then
         return nil
     end
     local rows = {}
     for row, seconds in pairs(saved) do
-        if not ns.POSTURE_TABLE[row] or not trusted(seconds) then
+        if not RETIRED_ROW[row] or not trusted(seconds) then
             return nil
         end
         rows[row] = seconds
@@ -73,27 +85,58 @@ local function trustedRows(saved)
     return rows
 end
 
--- A saved fight made anew from its own fields and no others, or nil when one of them cannot be trusted. The damage
--- taken may be missing, and so may died.
-local function rebuiltFight(saved)
+-- The seconds at each number of DEF's bars, from none to all: a list of as many numbers and nothing else, or nil.
+local function trustedBars(saved)
     if type(saved) ~= "table" then
         return nil
     end
-    local taken, died = saved.taken, saved.died
-    if (taken ~= nil and not trusted(taken)) or (died ~= nil and type(died) ~= "boolean") then
-        return nil
-    end
-    local fight = { rows = trustedRows(saved.rows), taken = taken, died = died }
-    if not fight.rows then
-        return nil
-    end
-    for _, name in ipairs(NUMBERS) do
-        if not trusted(saved[name]) then
+    local bars, count = {}, 0
+    for index, seconds in pairs(saved) do
+        if type(index) ~= "number" or index < 1 or index > ns.DEFENCE_BARS + 1 or index % 1 ~= 0 or not trusted(seconds) then
             return nil
+        end
+        bars[index], count = seconds, count + 1
+    end
+    return count == ns.DEFENCE_BARS + 1 and bars or nil
+end
+
+-- Copies the numbers of these names from a saved fight into one of ours. False when one of them cannot be trusted.
+local function copyNumbers(saved, fight, names)
+    for _, name in ipairs(names) do
+        if not trusted(saved[name]) then
+            return false
         end
         fight[name] = saved[name]
     end
-    return fight
+    return true
+end
+
+-- Whether a value is a mark a fight may have or lack.
+local function isMark(value)
+    return value == nil or type(value) == "boolean"
+end
+
+-- A saved fight made anew from its own fields and no others, or nil when one of them cannot be trusted. The damage
+-- taken may be missing, and so may the two marks: that the player died, and that a mob was beyond every score. With bars
+-- it is a fight of 1.23, which needs its score and RUN's seconds too, and any rows are nobody's; without, one of 1.22.
+local function rebuiltFight(saved)
+    if type(saved) ~= "table" or (saved.taken ~= nil and not trusted(saved.taken)) or not isMark(saved.died)
+            or not isMark(saved.beyond) then
+        return nil
+    end
+    local fight = { taken = saved.taken, died = saved.died }
+    if saved.bars ~= nil then
+        fight.bars, fight.beyond = trustedBars(saved.bars), saved.beyond
+        if not fight.bars or not copyNumbers(saved, fight, SCORES) then
+            return nil
+        end
+    else
+        fight.rows = trustedRows(saved.rows)
+        if not fight.rows then
+            return nil
+        end
+    end
+    return copyNumbers(saved, fight, NUMBERS) and fight or nil
 end
 
 -- The saved fights that can be trusted, oldest first, the newest of them when there are too many.

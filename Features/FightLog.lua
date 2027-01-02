@@ -1,10 +1,14 @@
 -- Features/FightLog.lua
--- The last fifty outdoor fights of a paladin, in a window that a button by the open bags opens and closes
--- (Architecture/20270101-Phase32.md section 9).
+-- The last fifty outdoor fights of a paladin, in a window that a button under the trinkets opens and closes
+-- (Architecture/20270101-Phase32.md section 9; 20270101-Phase33.md section 9).
 --
--- WHAT A LINE SAYS. When, how long, how many mobs at once and how many came uninvited, who ran and who got away, what
--- the mana went on, how long the player was low on it, and the damage taken. No mob's name (D16). Core/FightWatch.lua
--- says what happened, Core/PaladinKit.lua what a cast was for, Core/FightStore.lua keeps it.
+-- WHAT A LINE SAYS. When, how long, how many mobs at once and how many came uninvited, who ran and who got away, the
+-- gauge's highest score and whether it said RUN, what the mana went on, how long the player was low on it, and the damage
+-- taken. No mob's name (D16). Core/FightWatch.lua says what happened, Core/PaladinKit.lua what a cast was for,
+-- Core/FightStore.lua keeps it.
+--
+-- THE BUTTON stands where the gauge does, out of combat and under the trinket box (Core/RestPlace.lua). A window beside
+-- it goes as it does.
 --
 -- HALF A FIGHT IS NO FIGHT. One that was under way when the watch or this log came on is left out: its mana and its
 -- mobs would be those of its second half.
@@ -24,34 +28,34 @@ local floor, max, min, sub, gsub, reverse = math.floor, math.max, math.min, stri
 
 local ClientRead = ns.ClientRead
 local PLAIN, ABSENT, WITHHELD = ClientRead.PLAIN, ClientRead.ABSENT, ClientRead.WITHHELD
-local FightWatch, FightStore, PaladinKit, Look = ns.FightWatch, ns.FightStore, ns.PaladinKit, ns.Look
+local FightWatch, FightStore, PaladinKit, RestPlace, Look = ns.FightWatch, ns.FightStore, ns.PaladinKit, ns.RestPlace, ns.Look
 local PRICE, USE = ns.CastCost.PRICE, PaladinKit.USE
-local STEP = ns.WorkQueue.STEP
 
 local COUNTER_NAMES = {
-    "recorded", "halfSeen", "tooShort", "noMobs", "castsUnread", "castsUnpriced", "takenUnread", "opens", "queueFull",
+    "recorded", "halfSeen", "tooShort", "noMobs", "castsUnread", "castsUnpriced", "takenUnread", "opens",
 }
 
 -- Where the window is, and what may move it (section 9.2).
 local PLACE = { HIDDEN = "Hidden", BESIDE_BUTTON = "BesideButton", CENTRE = "Centre" }
 local SIGNAL = { CLICK = "Click", COMMAND = "Command", BUTTON_GONE = "ButtonGone" }
 
-local BAG_EVENTS = { "ContainerFrame.OpenBag", "ContainerFrame.CloseBag" }
+-- The button's turn from the top, at the gauge's place: under the trinket box.
+local PLACE_ORDER = 2
 
--- Layout (section 9.2): 560 by 270.
+-- Layout (section 9.2): 616 by 270.
 local FONT = "GameFontHighlightSmall"
 local TITLE_HEIGHT, HEADER_HEIGHT, LINE_HEIGHT, PADDING = 26, 18, 14, 8
-local WIDTH, HEIGHT = 560, TITLE_HEIGHT + HEADER_HEIGHT + ns.FIGHT_LOG_ROWS * LINE_HEIGHT + PADDING * 2
+local WIDTH, HEIGHT = 616, TITLE_HEIGHT + HEADER_HEIGHT + ns.FIGHT_LOG_ROWS * LINE_HEIGHT + PADDING * 2
 local LINES_A_NOTCH = 3
 
 local WHITE, DEATH_INK = { 1, 1, 1 }, { 1, 0.4, 0.4 }
 local DASH = "\226\128\148"
 local NOTHING_YET = "No fights yet. One of ten seconds or more is kept when it ends."
+-- In place of a number, as the game writes a level that it hides.
+local BEYOND_SCORE = "??"
 
 local state = {
     enabled = false,
-    -- Bumped on enable and disable: a tick from before does nothing.
-    generation = 0,
     -- What the fight under way has come to (section 9.1); nil before its first look.
     tally = nil,
     -- The fight that was under way when the log came on.
@@ -60,9 +64,6 @@ local state = {
     shockAtPlayer = false,
     -- Bumped when a fight begins and on disable: the meter is not asked for a fight before it any more.
     meterGeneration = 0,
-    bagShown = false,
-    poll = nil,
-    layoutJob = nil,
     button = nil,
     window = nil,
     place = PLACE.HIDDEN,
@@ -78,19 +79,30 @@ end
 
 -- What it keeps (section 9.1) ------------------------------------------------------------------------------------
 
--- post: the seconds since the last look go to the row that holds now, and to low while the player is. A fight's first
---       look starts the tally and adds none; a damage still asked for, and a shock noted, were the last fight's
+-- post: the seconds since the last look go to the number of bars DEF has now, to RUN while it shows, and to low while the
+--       player is; the score is the highest so far, the first look's included. A fight's first look starts the tally and
+--       adds no seconds; a damage still asked for, and a shock noted, were the last fight's
 local function tallyLook(fight, now)
     local tally = state.tally
     if not tally then
-        state.tally = { [USE.OFFENCE] = 0, [USE.HEAL] = 0, [USE.HAMMER] = 0, low = 0, rows = {}, lastLook = now }
+        tally = {
+            [USE.OFFENCE] = 0, [USE.HEAL] = 0, [USE.HAMMER] = 0, low = 0, score = 0, beyond = false, run = 0, bars = {},
+            lastLook = now,
+        }
+        for index = 1, ns.DEFENCE_BARS + 1 do
+            tally.bars[index] = 0
+        end
+        state.tally = tally
         state.meterGeneration = state.meterGeneration + 1
         state.shockAtPlayer = false
-        return
     end
     local seconds = now - tally.lastLook
     tally.lastLook = now
-    tally.rows[fight.row] = (tally.rows[fight.row] or 0) + seconds
+    tally.score, tally.beyond = max(tally.score, fight.score), tally.beyond or fight.beyond
+    tally.bars[fight.bars + 1] = tally.bars[fight.bars + 1] + seconds
+    if fight.bailout then
+        tally.run = tally.run + seconds
+    end
     if fight.mana == PaladinKit.MANA.LOW then
         tally.low = tally.low + seconds
     end
@@ -229,7 +241,10 @@ local function keepFight(fight)
         heals = tally[USE.HEAL],
         hammers = tally[USE.HAMMER],
         low = tally.low,
-        rows = tally.rows,
+        score = tally.score,
+        beyond = tally.beyond or nil,
+        run = tally.run,
+        bars = tally.bars,
         died = fight.died or nil,
     }
     FightStore.Add(record)
@@ -257,6 +272,16 @@ local function thousands(value)
     return (gsub(grouped, "^,", ""))
 end
 
+-- "2.4", "6.1 RUN" when the gauge said so, "?? RUN" with a mob that was beyond every score, and a dash for a fight of
+-- 1.22, which has none.
+local function scoreText(fight)
+    if not fight.bars then
+        return DASH
+    end
+    local score = fight.beyond and BEYOND_SCORE or format("%.1f", fight.score)
+    return fight.run > 0 and score .. " RUN" or score
+end
+
 -- The columns, left to right: where each begins, how wide it is, and what it says of a fight.
 local COLUMNS = {
     { heading = "Began", left = 8, width = 60, justify = "LEFT", text = function(fight) return beganText(fight.at) end },
@@ -266,13 +291,14 @@ local COLUMNS = {
     { heading = "Adds", left = 186, width = 38, justify = "CENTER", text = function(fight) return tostring(fight.adds) end },
     { heading = "Ran, away", left = 224, width = 64, justify = "CENTER",
         text = function(fight) return format("%d, %d", fight.runners, fight.gotAway) end },
-    { heading = "Attacks · heals · hammers", left = 288, width = 168, justify = "CENTER",
+    { heading = "Score", left = 288, width = 56, justify = "CENTER", text = scoreText },
+    { heading = "Attacks · heals · hammers", left = 344, width = 168, justify = "CENTER",
         text = function(fight)
             return format("%s · %s · %s", thousands(fight.offence), thousands(fight.heals), thousands(fight.hammers))
         end },
-    { heading = "Low", left = 456, width = 44, justify = "RIGHT",
+    { heading = "Low", left = 512, width = 44, justify = "RIGHT",
         text = function(fight) return format("%d s", floor(fight.low + 0.5)) end },
-    { heading = "Taken", left = 500, width = 52, justify = "RIGHT",
+    { heading = "Taken", left = 556, width = 52, justify = "RIGHT",
         text = function(fight) return fight.taken and thousands(fight.taken) or DASH end },
 }
 
@@ -372,7 +398,7 @@ local function nextPlace(place, signal, buttonShown)
 end
 
 local function moveWindow(signal)
-    local place = nextPlace(state.place, signal, state.button.shown)
+    local place = nextPlace(state.place, signal, RestPlace.Shows(FEATURE_ID))
     if place == state.place then
         return
     end
@@ -398,55 +424,14 @@ end
 
 -- The button (section 9.3) -------------------------------------------------------------------------------------------
 
-local function combinedBagShown()
-    local bag = _G.ContainerFrameCombinedBags
-    if not bag then
-        return false
-    end
-    local kind, shown = ClientRead.Call(bag.IsShown, "boolean", bag)
-    return kind == PLAIN and shown == true
+local function buttonDue()
+    return state.settings.showFightButton
 end
 
--- The lowest box of the group beside the bags, which this button hangs under, or nil. The share box answers for what is
--- above itself.
-local function frameAbove()
-    local share = ns.QuestShare
-    return share and share.GroupBottom and share.GroupBottom() or nil
-end
-
--- Re-anchored only when what it hangs under changes. Two points give it that frame's width.
-local function anchorButton(button)
-    local above = frameAbove()
-    local target = above or _G.ContainerFrameCombinedBags
-    if button.anchoredTo == target then
-        return
-    end
-    local frame = button.frame
-    frame:ClearAllPoints()
-    if above then
-        frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -ns.WINDOW_GAP)
-        frame:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -ns.WINDOW_GAP)
-    elseif target then
-        frame:SetWidth(ns.LAUNCHER_WIDTH)
-        frame:SetPoint("TOPRIGHT", target, "TOPLEFT", ns.LAUNCHER_ORIGIN_X, ns.LAUNCHER_ORIGIN_Y)
-    end
-    button.anchoredTo = target
-end
-
--- Shows the button while the bags are open and its setting is on. As it goes, a window beside it goes with it.
-local function layoutButton()
-    local button = state.button
-    if not button then
-        return
-    end
-    local due = state.enabled and state.settings.showFightButton and state.bagShown
-    if due then
-        anchorButton(button)
-        button.frame:Show()
-        button.shown = true
-    elseif button.shown then
-        button.frame:Hide()
-        button.shown = false
+-- The place is the boxes' from now, or no longer (20270101-Phase33.md section 10.1), and shows or hides the button itself.
+-- As that goes, a window beside it goes with it.
+local function onPlaceChanged(resting)
+    if not resting then
         moveWindow(SIGNAL.BUTTON_GONE)
     end
 end
@@ -463,7 +448,7 @@ local function buildButton()
         frameName = "PersonalAddonFightLogButton",
         width = ns.LAUNCHER_WIDTH,
         height = ns.LAUNCHER_HEIGHT,
-        strata = "MEDIUM",
+        strata = "LOW",
         ownerKey = "fightlogbutton",
         ownerLabel = "the Fight log button",
     })
@@ -480,68 +465,7 @@ local function buildButton()
     label:SetText("Fight log")
     Look.Ink(label, "LauncherInk")
     click:Show()
-    return { chrome = chrome, frame = chrome.frame, click = click, anchoredTo = nil, shown = false }
-end
-
-local function stopPoll()
-    if state.poll and state.poll.Cancel then
-        state.poll:Cancel()
-    end
-    state.poll = nil
-end
-
--- The boxes above come and go on clocks of their own, so the button looks once a second while the bags are open.
-local function startPoll()
-    stopPoll()
-    local generation = state.generation
-    state.poll = C_Timer.NewTicker(ns.LAUNCHER_POLL_SECONDS, function()
-        if generation ~= state.generation or not state.bagShown then
-            return
-        end
-        local ok, err = ns.Isolation.Call(function()
-            if not combinedBagShown() then
-                state.bagShown = false
-                stopPoll()
-            end
-            layoutButton()
-        end)
-        if not ok then
-            ns.Registry.Fault(FEATURE_ID, "raised laying out the Fight log button", err)
-        end
-    end)
-end
-
--- A frame after the bag's callbacks, which come in no fixed order, so the group above has settled (Phase 23 section
--- 4.2). If the queue refuses, the button is laid out at once and the poll corrects it.
-local function scheduleLayout()
-    if ns.WorkQueue.IsLive(state.layoutJob) then
-        return
-    end
-    state.layoutJob = ns.WorkQueue.Start(FEATURE_ID, "fight log button layout", function()
-        state.layoutJob = nil
-        layoutButton()
-        return STEP.DONE
-    end)
-    if not state.layoutJob then
-        bump("queueFull")
-        layoutButton()
-    end
-end
-
-local function onBagSignal()
-    if not state.enabled then
-        return
-    end
-    local shown = combinedBagShown()
-    if shown and not state.bagShown then
-        state.bagShown = true
-        scheduleLayout()
-        startPoll()
-    elseif not shown and state.bagShown then
-        state.bagShown = false
-        stopPoll()
-        layoutButton()
-    end
+    return { chrome = chrome, frame = chrome.frame, click = click }
 end
 
 -- Lifecycle ------------------------------------------------------------------------------------------------------------
@@ -564,11 +488,6 @@ local function enable(config)
         return nil, reason, ns.ENABLE_OUTCOME.UNAVAILABLE
     end
     readSettings(config)
-    for _, event in ipairs(BAG_EVENTS) do
-        if not ns.Dispatch.SubscribeCallback(FEATURE_ID, event, onBagSignal) then
-            return unavailable("this client does not say when your bags open")
-        end
-    end
     if not ns.Dispatch.Subscribe(FEATURE_ID, "UNIT_SPELLCAST_SUCCEEDED", onCastSucceeded) then
         return unavailable("this client does not say what you cast")
     end
@@ -579,28 +498,25 @@ local function enable(config)
     if not following then
         return unavailable(refusal)
     end
-    state.enabled = true
-    state.generation = state.generation + 1
-    state.halfSeen = FightWatch.Current()
-    if combinedBagShown() then
-        state.bagShown = true
-        scheduleLayout()
-        startPoll()
+    local joined
+    joined, refusal = RestPlace.Join({
+        featureId = FEATURE_ID, order = PLACE_ORDER, frame = state.button.frame, isDue = buttonDue, changed = onPlaceChanged,
+    })
+    if not joined then
+        return unavailable(refusal)
     end
+    state.enabled = true
+    state.halfSeen = FightWatch.Current()
     return true
 end
 
--- Also after an enable that failed, which may have built nothing. Registry releases the subscriptions and cancels the
--- layout job.
+-- Also after an enable that failed, which may have built nothing. Registry releases the subscriptions.
 local function disable()
     state.enabled = false
-    state.generation = state.generation + 1
     state.meterGeneration = state.meterGeneration + 1
     FightWatch.Release(FEATURE_ID)
-    stopPoll()
+    RestPlace.Leave(FEATURE_ID)
     state.tally, state.halfSeen, state.shockAtPlayer = nil, nil, false
-    state.bagShown, state.layoutJob = false, nil
-    layoutButton()
     if state.place ~= PLACE.HIDDEN then
         state.place = PLACE.HIDDEN
         state.window.frame:Hide()
@@ -609,7 +525,10 @@ end
 
 local function onConfigChanged(config)
     readSettings(config)
-    layoutButton()
+    RestPlace.Arrange()
+    if not RestPlace.Shows(FEATURE_ID) then
+        moveWindow(SIGNAL.BUTTON_GONE)
+    end
     return ns.CONFIG_RESULT.APPLIED
 end
 
@@ -617,7 +536,7 @@ ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Fight log",
     shortLabel = "Fight log",
-    description = "Your last fifty fights of ten seconds or more: mobs, adds, runners, mana and damage taken. A button by the bags opens and closes it, and so does /pa fights. For paladins, outdoors.",
+    description = "Your last fifty fights of ten seconds or more: mobs, score, runners, mana and damage taken. A button under the trinkets opens and closes it, and so does /pa fights. For paladins, outdoors.",
     settingsPage = ns.SETTINGS_PAGE.COMBAT,
     settingsOrder = 60,
     settings = {
@@ -625,8 +544,8 @@ ns.Registry.Register(FEATURE_ID, {
     },
     schema = {
         showFightButton = {
-            kind = ns.ConfigSchema.KIND.TOGGLE, label = "Show the button by the bags", order = 1,
-            description = "Fight log, the lowest of the boxes beside your bags, clicked with the mouse. /pa fights does the same.",
+            kind = ns.ConfigSchema.KIND.TOGGLE, label = "Show the Fight log button", order = 1,
+            description = "Under the trinkets, out of combat, clicked with the mouse. /pa fights does the same.",
         },
     },
 }, {
@@ -637,16 +556,25 @@ ns.Registry.Register(FEATURE_ID, {
 
 -- /pa fights (section 12) --------------------------------------------------------------------------------------------------
 
--- The seconds in each row of the posture table, in the table's order, which the window leaves out.
-local function rowsText(rows)
+-- The seconds at each number of DEF's bars, which the window leaves out; for a fight of 1.22 those in each row of the
+-- gauge of then.
+local function secondsText(fight)
     local parts = {}
-    for _, row in ipairs({ FightWatch.ROW.PULLED, FightWatch.ROW.PRESSED, FightWatch.ROW.OVERRUN, FightWatch.ROW.RUNNING,
-            FightWatch.ROW.RUNNING_PRESSED }) do
-        if rows[row] then
-            parts[#parts + 1] = format("%s %s", row, clockText(rows[row]))
+    if fight.bars then
+        for index, seconds in ipairs(fight.bars) do
+            if seconds > 0 then
+                parts[#parts + 1] = format("%d for %s", index - 1, clockText(seconds))
+            end
+        end
+        return format("score %s at most, RUN for %d s; DEF's bars: %s", fight.beyond and BEYOND_SCORE
+            or format("%.1f", fight.score), floor(fight.run + 0.5), #parts > 0 and concat(parts, ", ") or "none")
+    end
+    for _, row in ipairs(ns.FIGHT_LOG_RETIRED_ROWS) do
+        if fight.rows[row] then
+            parts[#parts + 1] = format("%s %s", row, clockText(fight.rows[row]))
         end
     end
-    return #parts > 0 and concat(parts, ", ") or "none"
+    return "rows: " .. (#parts > 0 and concat(parts, ", ") or "none")
 end
 
 ns.FightLog = {
@@ -685,7 +613,7 @@ ns.FightLog = {
             format("mana: %s on attacks, %s on heals, %s on hammers; low for %d s; damage taken %s",
                 thousands(fight.offence), thousands(fight.heals), thousands(fight.hammers), floor(fight.low + 0.5),
                 fight.taken and thousands(fight.taken) or "not known"),
-            "rows: " .. rowsText(fight.rows),
+            secondsText(fight),
         }
     end,
 
@@ -706,7 +634,7 @@ ns.FightLog = {
             scrolled = state.scrolled,
             window = state.window,
             button = state.button,
-            bagShown = state.bagShown,
+            buttonShown = RestPlace.Shows(FEATURE_ID),
             counters = state.counters,
         }
     end,

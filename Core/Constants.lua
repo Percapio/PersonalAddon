@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.22.0-phase32"
+ns.VERSION = "1.23.0-phase33"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -847,8 +847,8 @@ ns.LOOT_ANSWER_CAPACITY = 256
 ns.QUESTIE_OWN_AREA_FIRST = 9999
 ns.QUESTIE_OWN_AREA_LAST = 10999
 
--- The trinket box by the bags and the list beside it (section 6). The padding is both panels'; the gap
--- is between neighbours, rows and notes alike, and between the box and the frame it hangs under.
+-- The trinket box and the list beside it (section 6; where the gauge stands since Phase 33). The padding is both
+-- panels'; the gap is between neighbours, rows and notes alike.
 ns.TRINKET_POLL_SECONDS = 0.2
 ns.TRINKET_LIST_ROWS = 12
 ns.TRINKET_ROW_HEIGHT = 18
@@ -857,13 +857,8 @@ ns.TRINKET_NOTE_HEIGHT = 12
 ns.TRINKET_PADDING = 4
 ns.TRINKET_GAP = 2
 ns.TRINKET_BOX_WIDTH = 96
--- The box's place with nothing of the group above it: its top right at the bag's top left.
-ns.TRINKET_OFFSET_X = -4
-ns.TRINKET_OFFSET_Y = 0
 ns.TRINKET_LIST_WIDTH = 220
 ns.TRINKET_LIST_STRATA = "HIGH"
--- The list's rows in combat, when a click does nothing.
-ns.TRINKET_DIM_ALPHA = 0.4
 
 -- Phase 30: flights (Architecture/20261226-Phase30.md section 8.1) ---------------------------------
 
@@ -1003,7 +998,7 @@ ns.FLEE_EMOTE = "%s attempts to run away in fear!"
 ns.HUMANOID_TYPE = "Humanoid"
 
 -- Choices, and no facts about the game: to be changed by what the fight log shows, never "corrected" to game data
--- (PROJECT.md S28). A mob that joins within the opening belongs to the pull. LOW lights at this fraction of a mob's
+-- (PROJECT.md S30). A mob that joins within the opening belongs to the pull. LOW lights at this fraction of a mob's
 -- health. A run lasts this long at least, this long when the distance does not read, and this long at most. Being low
 -- on mana lasts until the costliest heal has been affordable for so long.
 ns.FIGHT_OPENING_SECONDS = 5
@@ -1013,16 +1008,6 @@ ns.RUN_UNSEEN_SECONDS = 15
 ns.RUN_LONGEST_SECONDS = 20
 ns.LOW_MANA_OVER_SECONDS = 8
 
--- The pips each row of the gauge lights, with mana enough and low: defence, runner, offence. Every cell adds up to six
--- (section 6.4; PROJECT.md S27 and S28).
-ns.POSTURE_TABLE = {
-    Pulled = { normal = { sys = 1, eng = 0, wep = 5 }, low = { sys = 3, eng = 0, wep = 3 } },
-    Pressed = { normal = { sys = 3, eng = 0, wep = 3 }, low = { sys = 5, eng = 0, wep = 1 } },
-    Overrun = { normal = { sys = 5, eng = 0, wep = 1 }, low = { sys = 6, eng = 0, wep = 0 } },
-    Running = { normal = { sys = 1, eng = 4, wep = 1 }, low = { sys = 2, eng = 4, wep = 0 } },
-    RunningPressed = { normal = { sys = 3, eng = 3, wep = 0 }, low = { sys = 3, eng = 3, wep = 0 } },
-}
-
 -- A paladin's spells, each by one id of the client's. The ranks are found by that spell's name (section 5.2).
 ns.PALADIN_SPELLS = {
     HolyLight = 635,
@@ -1031,17 +1016,21 @@ ns.PALADIN_SPELLS = {
     HammerOfJustice = 853,
     HammerOfWrath = 24275,
     Judgement = 20271,
+    -- Phase 33 section 5.1: what the limit counts on, and what gets the player away.
+    LayOnHands = 10310,
+    DivineShield = 642,
+    BlessingOfProtection = 1022,
+    DivineProtection = 498,
+    TemplarsBulwark = 1311015,
+    BlessingOfFreedom = 1044,
 }
 -- No spellbook is this long; this only bounds the walk if the client counts wrong.
 ns.SPELLBOOK_ENTRIES_MAXIMUM = 400
 -- Two items with ranges of 5 and 10 yards, which say how far a mob is without being carried (section 3.2).
 ns.REACH_ITEMS = { 8149, 9606 }
 
--- The gauge (section 7). A lit pip's opacity in the table's first cell, where nothing calls for care; and how many mobs
--- about to run its warning can show at once. The colours mean something, so they are the same in both looks.
+-- The gauge's bars while nothing calls for care: at six to none, with mana enough (Phase 33 section 7.1).
 ns.GAUGE_DIM = 0.55
-ns.GAUGE_OUTLINES = 8
-ns.GAUGE_COLOURS = { SYS = hex("4DA6FF"), ENG = hex("E61A1A"), WEP = hex("C2B8A6"), BREAK = hex("E69900") }
 ns.PREVIEW_PANEL.POSTURE_GAUGE = "PostureGauge"
 ns.PREVIEW_GROUP.POSTURE_GAUGE = "PostureGauge"
 
@@ -1053,3 +1042,59 @@ ns.RUNNER_MARKER_CAPACITY = 16
 ns.FIGHT_LOG_SHORTEST_SECONDS = 10
 ns.FIGHT_METER_SECONDS = { 0.6, 2.0 }
 ns.FIGHT_LOG_ROWS = 15
+
+-- Phase 33: ATK, DEF and RUN, the EXECUTE tag, and the gauge's place out of combat (Architecture/20270101-Phase33.md
+-- section 13.1) ---
+
+-- What a mob is worth, in points: one is a melee elite of the player's level. By the client's words for a rank; a world
+-- boss is beyond any number, and a word that is not here counts as normal. Then what each level above the player's and
+-- below it multiplies that by, what mana does, and what being in Hammer of Wrath's reach of death leaves (section 4.1).
+-- Choices, as all of this block to the gauge's size: to be changed by what the fight log shows, never "corrected" to
+-- game data (PROJECT.md S30).
+ns.SCORE_RANKS = { minus = 0.1, normal = 0.3, rare = 0.4, elite = 1, rareelite = 1.25 }
+ns.SCORE_ABOVE = 1.2
+ns.SCORE_BELOW = 0.9
+ns.SCORE_CASTER = 1.5
+ns.SCORE_FINISHABLE = 0.25
+
+-- What the player can take with everything ready: five melee elites of the same level, by the user's word (PROJECT.md
+-- S31). The gauge's slider starts here. And what each thing that is ready holds of it: they add up to 1 (section 4.2).
+ns.FULL_LIMIT = 5
+ns.LIMIT_SHARES = {
+    health = 0.17, mana = 0.42, lowMana = 0.08, LayOnHands = 0.17, Shield = 0.17, Potion = 0.05, Stun = 0.02,
+}
+-- A shield that Forbearance keeps back holds this much of its share, for as long as the shields' own words say.
+ns.SHIELD_WAITING = 0.5
+ns.FORBEARANCE_SECONDS = 50
+-- A tool is spent once it has read so for this long: the client sometimes takes the global cooldown for a tool's own. Its
+-- own cast, seen no longer ago than the second of these, says it at once. No tool recovers in less than 20 seconds, so
+-- until then what reads as a cooldown is that cast's (section 5.2).
+ns.TOOL_SETTLE_SECONDS = 2
+ns.TOOL_NOTED_SECONDS = 15
+
+-- The gauge (section 7): its size, its bars a column, and the player's health at or under which the first five of DEF's
+-- light, from the bottom. RUN stays so long at least, and goes under this share of the limit; its sample lasts five
+-- seconds. The colours mean something, so they are the same in both looks.
+ns.GAUGE_WIDTH = 96
+ns.GAUGE_HEIGHT = 82
+ns.DEFENCE_BARS = 6
+ns.HEALTH_BARS = { 0.80, 0.65, 0.50, 0.35, 0.20 }
+ns.BAILOUT_SHORTEST_SECONDS = 3
+ns.BAILOUT_OVER_BELOW = 6 / 7
+ns.BAILOUT_SAMPLE_SECONDS = 5
+ns.GAUGE_COLOURS = {
+    ATK = hex("C2B8A6"), DEF = hex("4DA6FF"), RUN = hex("E61A1A"), BREAK = hex("E69900"),
+    EXECUTE = hex("FFE11A"), EXECUTE_BASE = hex("B39B00"), EXECUTE_INK = hex("1F1E21"),
+}
+-- EXECUTE's background goes from full to nothing in this time, and back in as long (section 8.2).
+ns.EXECUTE_PULSE_SECONDS = 0.45
+
+-- The rows of Phase 32's gauge, by which the fights of 1.22 kept their seconds (section 9.1).
+ns.FIGHT_LOG_RETIRED_ROWS = { "Pulled", "Pressed", "Overrun", "Running", "RunningPressed" }
+
+-- An item's tooltip in a window of ours (section 11): its width and the most lines it draws; how often its lines are read
+-- again, since a cooldown in them counts down; and how long a pointer that rests keeps it.
+ns.TIP_WIDTH = 260
+ns.TIP_LINES = 30
+ns.TIP_REFRESH_SECONDS = 1
+ns.TIP_IDLE_SECONDS = 15

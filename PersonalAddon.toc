@@ -2,7 +2,7 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.22.0
+## Version: 1.23.0
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
 ## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes, PersonalAddonFlights, PersonalAddonFights
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their
@@ -20,7 +20,7 @@
 # have run from the player, for every character (Architecture/20270101-Phase32.md section 4.3);
 # /pa fights clear and /pa fights forget empty them.
 ## X-License: Artistic License 2.0
-## X-Phase: 32
+## X-Phase: 33
 
 # Interface number follows Blizzard's major*10000 + minor*100 + patch
 # convention for the stated client version 1.60.1. If the client reports a
@@ -73,8 +73,12 @@ Core\FlightPaths.lua
 Core\FlightTimes.lua
 Core\Flight.lua
 Core\FightStore.lua
+Core\FightScore.lua
+Core\HealingPotions.lua
 Core\PaladinKit.lua
 Core\FightWatch.lua
+Core\RestPlace.lua
+Core\ItemTip.lua
 Core\Debug.lua
 
 # Appearance first: its look and opacity stand before any window is built (Phase 31).

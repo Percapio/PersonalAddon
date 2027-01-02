@@ -444,7 +444,7 @@ check = { kind = "Pattern", file = "Blizzard_FrameXMLBase/Constants.lua", regex 
 id = "GUILD-LABEL-FONT-TEMPLATE"
 statement = "The font the nameplate guild label inherits is still defined"
 source = "Phase 18 section 2"
-consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list, the flight countdown, the settings window's list and pages, the posture gauge, the runner markers and the fight log have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1, Phase 30 section 6.1, Phase 31 section 7.2 and Phase 32 sections 7.1, 8 and 9.2 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FlightCountdown.lua, Features/SettingsWindow.lua, Features/PostureGauge.lua, Features/RunnerMarkers.lua, Features/FightLog.lua)"
+consequence = "Phase 15's guild label has no font to inherit, so there is nothing for the outline to read either; and the share box, its zone list, the trinket box, its list, the trinkets' tooltip, the flight countdown, the settings window's list and pages, the posture gauge, the runner markers and the fight log have no font, so their first SetText raises. Re-read Phase 15 section 3, Phase 18 section 2, Phase 28 section 6.1, Phase 29 section 6.1, Phase 30 section 6.1, Phase 31 section 7.2, Phase 32 sections 7.1, 8 and 9.2 and Phase 33 section 11.1 (Features/Nameplates.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Core/ItemTip.lua, Features/FlightCountdown.lua, Features/SettingsWindow.lua, Features/PostureGauge.lua, Features/RunnerMarkers.lua, Features/FightLog.lua)"
 check = { kind = "Defined", name = "GameFontHighlightSmall" }
 
 [[premise]]
@@ -480,7 +480,7 @@ check = { kind = "Pattern", file = "Blizzard_Gamepad/Core.lua", regex = 'SetupTe
 id = "UNITCLASSIFICATION-READABLE"
 statement = "A unit's classification is never secret"
 source = "Phase 19 section 4.5"
-consequence = "Features/ThreatPanel.lua's +/r level tags would need the stand-down the quest markers use, because a withheld classification can no longer be read as a plain string (Features/ThreatPanel.lua)"
+consequence = "Features/ThreatPanel.lua's +/r level tags would need the stand-down the quest markers use, because a withheld classification can no longer be read as a plain string (Features/ThreatPanel.lua). Every mob is scored as a normal one, rankUnread, so the gauge says too little (Core/FightWatch.lua; Phase 33 section 6.1)"
 check = { kind = "FlagAbsent", entry = "UnitClassification", flag = "SecretWhenUnitIdentityRestricted" }
 
 [[premise]]
@@ -625,7 +625,7 @@ check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Camelot/PaperDollFram
 id = "ITEM-COUNT-READABLE"
 statement = "Item counts are never secret"
 source = "Phase 21 sections 5.1 and 5.4"
-consequence = "Counts read Unreadable: no counter, and no low-supply toast, never a false one. Section 5.4's taint argument is unaffected (Features/Upkeep.lua)"
+consequence = "Counts read Unreadable: no counter, and no low-supply toast, never a false one. Section 5.4's taint argument is unaffected (Features/Upkeep.lua). A healing potion counts as ready after the last is drunk, potionUnread (Core/HealingPotions.lua; Phase 33 section 5.4)"
 check = { kind = "FlagAbsent", entry = "C_Item.GetItemCount", flag = "SecretReturns" }
 
 [[premise]]
@@ -670,7 +670,7 @@ check = { kind = "Pattern", file = "Blizzard_PersonalResourceDisplay/Camelot/Bli
 id = "RARE-CLASSIFICATION-ATLASES"
 statement = "Blizzard's nameplate marks \"rare\" and \"rareelite\" with the two atlases Phase 21 section 10.1 names"
 source = "Phase 21 sections 8.2 and 9"
-consequence = "The rare toast may name an atlas that no longer exists (it falls back to the question mark), or the classification strings rare alerts match have moved. Re-read sections 8.2 and 9 (Features/RareAlerts.lua, Features/Toasts.lua)"
+consequence = "The rare toast may name an atlas that no longer exists (it falls back to the question mark), or the classification strings rare alerts match have moved. Re-read sections 8.2 and 9 (Features/RareAlerts.lua, Features/Toasts.lua). A rare mob is scored as a normal one (Core/FightWatch.lua; Phase 33 section 4.1)"
 check = { kind = "Pattern", file = "Blizzard_NamePlates/Blizzard_NamePlateClassificationFrame.lua", regex = 'classification == "rare" then\s*\n\s*return "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Rare-Star";\s*\n\s*elseif classification == "rareelite" then\s*\n\s*return "nameplates-icon-elite-silver";', expect = "Present" }
 
 [[premise]]
@@ -823,14 +823,14 @@ check = { kind = "FlagAbsent", entry = "UnitAffectingCombat", flag = "SecretRetu
 id = "PAD-NAV-PANEL-DESCENDANTS-ONLY"
 statement = "The pad cursor collects buttons only from the tracked panel's descendants and its extra panels"
 source = "Patch 03 section 6.3, GAPBugs01 section 2.9"
-consequence = "The Tank/DPS box's buttons, the scan button, the Options button, the settings window's controls, the share box's buttons and zone rows, and the trinket box's rows and list may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice, showLauncher, showShareBox and trinketBox off, and re-read Patch 03 section 6.3, Phase 24 section 5.4, Phase 28 section 6.5 and Phase 29 section 6.7 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua, Features/TrinketBox.lua)"
+consequence = "The Tank/DPS box's buttons, the scan button, the Options button, the settings window's controls, the share box's buttons and zone rows, the trinket box's rows and list, and the Fight log button may become pad targets, which would run our OnClick inside SmartNavigation's click: G1's carrier. Default roleChoice, showLauncher, showShareBox, showFightButton and trinketBox off, and re-read Patch 03 section 6.3, Phase 24 section 5.4, Phase 28 section 6.5, Phase 29 section 6.7 and Phase 32 section 9.3 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FightLog.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSmartNavigation/Utility.lua", regex = 'function Utility\.FindButtons\(inFrame, extraPanels, includeInFrame\)[\s\S]{0,1600}?local children = \{ frame:GetChildren\(\) \};[\s\S]{0,700}?FindButtons\(inFrame, buttonsFound\);\s*if extraPanels then\s*for _, panel in pairs\(extraPanels\) do\s*FindButtons\(panel, buttonsFound\);', expect = "Present" }
 
 [[premise]]
 id = "PAD-MOUSE-FOCUS-MANAGED-ONLY"
 statement = "A mouse click moves pad focus only to a frame the Gamepad UI is managing"
 source = "Patch 03 section 6.3"
-consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button, the settings window, the share box, its zone list, the trinket box or its list may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3, Phase 24 section 5.4, Phase 28 section 6.5 and Phase 29 section 6.7 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua, Features/TrinketBox.lua)"
+consequence = "A mouse click on the Tank/DPS box, the scan box, the Options button, the settings window, the share box, its zone list, the trinket box, its list or the Fight log button may select its control as the pad cursor's current button. Re-read Patch 03 section 6.3, Phase 24 section 5.4, Phase 28 section 6.5, Phase 29 section 6.7 and Phase 32 section 9.3 before the next build (Features/EquippedSkills.lua, Features/AuctionScan.lua, Features/SettingsWindow.lua, Features/QuestShare.lua, Features/TrinketBox.lua, Features/FightLog.lua)"
 check = { kind = "Pattern", file = "Blizzard_GamepadSharedUtility/FrameControlsManager.lua", regex = 'function GamepadFrameControlsManagerMixin:FocusFrame\(frame\)\s*local index = ArrayIndexOf\(self\.shownFrames, frame\);\s*if \(index == 0\) then\s*return false;', expect = "Present" }
 
 [[premise]]
@@ -1475,8 +1475,8 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/PaperDoll
 [[premise]]
 id = "ITEM-SPELL-RETURN-ORDER"
 statement = "An item's Use answers its spell's name, then its number"
-source = "Phase 29 section 6.3"
-consequence = "Every trinket, or none, reads as having a Use. Re-read section 6.3 (Features/TrinketBox.lua)"
+source = "Phase 29 section 6.3; Phase 33 section 5.4"
+consequence = "Every trinket, or none, reads as having a Use. Re-read section 6.3 (Features/TrinketBox.lua). No healing potion is told, and its share of the gauge's limit is gone (Core/HealingPotions.lua; Phase 33 section 5.4)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/ItemDocumentation.lua", regex = 'Name = "GetItemSpell",[\s\S]{0,300}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "spellName", Type = "cstring", Nilable = false \},\s*\n\s*\{ Name = "spellID", Type = "number", Nilable = false \}', expect = "Present" }
 
 [[premise]]
@@ -1669,35 +1669,35 @@ check = { kind = "Pattern", file = "Blizzard_SharedXML/Mainline/SharedUIPanelTem
 id = "ALPHA-TAKES-HIDDEN"
 statement = "A frame's alpha accepts a hidden number"
 source = "Phase 32 section 3.1"
-consequence = "LOW, RUN and the frame round ENG stay dark, or are always lit. Run the live test of section 2.2 again, and re-read section 3.1 (Features/RunnerMarkers.lua, Features/PostureGauge.lua)"
+consequence = "LOW and RUNNER stay dark, or are always lit. Run the live test of section 2.2 again, and re-read section 3.1 (Features/RunnerMarkers.lua). The gauge's bars are textures: REGION-ALPHA-TAKES-HIDDEN"
 check = { kind = "FlagEquals", entry = "SimpleFrameAPI:SetAlpha", flag = "SecretArguments", value = '"AllowedWhenTainted"' }
 
 [[premise]]
 id = "HEALTH-PERCENT-TAKES-CURVE"
 statement = "UnitHealthPercent takes a unit, a prediction flag and a curve, and answers the curve's value at the percentage"
 source = "Phase 32 section 3.1"
-consequence = "As ALPHA-TAKES-HIDDEN: nothing can be lit by a health nobody may read (Features/RunnerMarkers.lua, Features/PostureGauge.lua)"
+consequence = "As ALPHA-TAKES-HIDDEN: nothing can be lit by a health nobody may read, a mob's or the player's (Features/RunnerMarkers.lua, and Features/PostureGauge.lua for the gauge's bars)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitHealthPercent",[\s\S]{0,400}?\{ Name = "unit", Type = "UnitTokenPvPRestrictedForAddOns", Nilable = false \},\s*\n\s*\{ Name = "usePredicted", Type = "bool", Nilable = false, Default = true \},\s*\n\s*\{ Name = "curve", Type = "LuaCurveObjectBase", Nilable = true \},[\s\S]{0,300}?the result of evaluating the curve with the percentage as the input', expect = "Present" }
 
 [[premise]]
 id = "CURVE-LINEAR-TYPE"
 statement = "A curve of the type Linear runs straight between its points"
 source = "Phase 32 section 3.1"
-consequence = "The step at a quarter of a mob's health is another shape, or the curve is refused and the markers are off. Re-read section 3.1 (Core/FightWatch.lua, BreakCurve)"
+consequence = "The step at a quarter of a mob's health, and those of the gauge's bars at the player's, are another shape; or a curve is refused, and the markers are off and the bars the fight's alone. Re-read section 3.1, and Phase 33 section 7.2 (Core/FightWatch.lua, StepCurve)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/LuaCurveObjectConstantsDocumentation.lua", regex = '\{ Name = "Linear", Type = "LuaCurveType", EnumValue = \d+, Documentation = \{ "Linearly interpolates between points\." \} \}', expect = "Present" }
 
 [[premise]]
 id = "COOLDOWN-ACTIVE-NEVER-SECRET"
-statement = "Whether a spell is on cooldown, and on the global cooldown alone, is never secret"
-source = "Phase 32 section 3.3"
-consequence = "ENG's pips are never hollow, or always. Re-read sections 3.3 and 5.3 (Core/PaladinKit.lua)"
-check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua", regex = 'Name = "SpellCooldownInfo",[\s\S]{0,1400}?\{ Name = "isActive", Type = "bool", Nilable = false, NeverSecret = true,[\s\S]{0,1400}?\{ Name = "isOnGCD", Type = "bool", Nilable = true, NeverSecret = true,', expect = "Present" }
+statement = "Whether a cooldown runs, is on hold, or is the global one alone, is never secret"
+source = "Phase 32 section 3.3; Phase 33 section 3.3"
+consequence = "The gauge's tools always count as ready, and so does a healing potion; or none does, and RUN comes too soon. EXECUTE shows while the hammer recovers. Re-read Phase 33 sections 3.3, 5.2 to 5.4 (Core/PaladinKit.lua, Core/HealingPotions.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellSharedDocumentation.lua", regex = 'Name = "SpellCooldownInfo",[\s\S]{0,1400}?\{ Name = "isEnabled", Type = "bool", Nilable = false, NeverSecret = true,[\s\S]{0,1400}?\{ Name = "isActive", Type = "bool", Nilable = false, NeverSecret = true,[\s\S]{0,1400}?\{ Name = "isOnGCD", Type = "bool", Nilable = true, NeverSecret = true,', expect = "Present" }
 
 [[premise]]
 id = "USABLE-SAYS-SHORT-OF-POWER"
 statement = "IsSpellUsable's second answer is that the spell lacks only its power"
-source = "Phase 32 section 3.3"
-consequence = "The gauge never says low on mana, or always, and ENG's pips follow. Re-read sections 3.3 and 5.3 (Core/PaladinKit.lua)"
+source = "Phase 32 section 3.3; Phase 33 sections 3.5 and 5.2"
+consequence = "The gauge never says low on mana, or always; a tool without its mana counts as ready, or none does; and EXECUTE never shows, or always. Re-read section 5.3, and Phase 33 sections 5.2 and 5.3 (Core/PaladinKit.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellDocumentation.lua", regex = 'Name = "IsSpellUsable",[\s\S]{0,700}?\{ Name = "isUsable", Type = "bool", Nilable = false \},\s*\n\s*\{ Name = "insufficientPower", Type = "bool", Nilable = false,', expect = "Present" }
 
 [[premise]]
@@ -1797,3 +1797,103 @@ statement = "A source of the damage meter carries its total"
 source = "Phase 32 section 9.1"
 consequence = "As METER-DAMAGE-TAKEN (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterDocumentation.lua", regex = 'Name = "DamageMeterCombatSessionSource",[\s\S]{0,500}?\{ Name = "totalAmount", Type = "number", Nilable = false, Default = 0 \}', expect = "Present" }
+
+# Phase 33: ATK, DEF and RUN, the EXECUTE tag and the trinkets' tooltip (Architecture/20270101-Phase33.md section 12) ---
+
+[[premise]]
+id = "UNIT-POWER-TYPE-ORDER"
+statement = "UnitPowerType answers the number of a unit's kind of power first"
+source = "Phase 33 section 3.2"
+consequence = "No mob counts as a caster, or every one. Re-read section 3.2 (Core/FightWatch.lua). Features/ConsumableMacros.lua reads the same answer of the player"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitPowerType",[\s\S]{0,500}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "powerType", Type = "PowerType", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "LEVEL-HIDDEN-NOT-POSITIVE"
+statement = "A level the client will not tell is not above 0: Blizzard's target frame shows a skull for it"
+source = "Phase 33 section 3.2"
+consequence = "A mob far above the player is scored by a wrong level instead of RUN at once. Re-read section 3.2 (Core/FightWatch.lua, Features/ThreatPanel.lua)"
+check = { kind = "Pattern", file = "Blizzard_UnitFrame/Mainline/TargetFrame.lua", regex = 'elseif \(targetEffectiveLevel > 0\) then[\s\S]{0,900}?else\s*\n\s*-- Target is too high level to tell', expect = "Present" }
+
+[[premise]]
+id = "ITEM-COOLDOWN-INFO"
+statement = "C_Spell.GetItemCooldown takes an item's id and answers a spell's cooldown info, or nothing"
+source = "Phase 33 section 3.3"
+consequence = "A healing potion always counts as ready, or never. Re-read section 3.3 (Core/HealingPotions.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/SpellDocumentation.lua", regex = 'Name = "GetItemCooldown",\s*\n\s*Type = "Function",\s*\n\s*MayReturnNothing = true,[\s\S]{0,300}?\{ Name = "itemID", Type = "number", Nilable = false \},[\s\S]{0,200}?\{ Name = "spellCooldownInfo", Type = "SpellCooldownInfo", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "TOOLTIP-LINE-FIELDS"
+statement = "A tooltip's line carries its words and their colours, left and right, as Blizzard's own tooltips draw them"
+source = "Phase 33 section 3.4"
+consequence = "The trinkets' tooltip is empty, without colours, or of another item. Re-read section 3.4 (Core/ItemTip.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua", regex = 'function TooltipDataHandlerMixin:AddLineDataText\(lineData\)\s*\n\s*local leftText = lineData\.leftText;\s*\n\s*local leftColor = lineData\.leftColor or NORMAL_FONT_COLOR;[\s\S]{0,200}?local rightText = lineData\.rightText;[\s\S]{0,300}?local rightColor = lineData\.rightColor or NORMAL_FONT_COLOR;', expect = "Present" }
+
+[[premise]]
+id = "TOOLTIP-INFO-ITEM-ARGUMENTS"
+statement = "C_TooltipInfo asks for a bag's item by bag and slot, and for a worn one by unit and slot"
+source = "Phase 33 section 3.4"
+consequence = "As TOOLTIP-LINE-FIELDS (Core/ItemTip.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua", regex = 'Name = "GetBagItem",[\s\S]{0,300}?\{ Name = "bagIndex", Type = "BagIndex", Nilable = false \},\s*\n\s*\{ Name = "slotIndex", Type = "luaIndex", Nilable = false \}[\s\S]+?Name = "GetInventoryItem",[\s\S]{0,300}?\{ Name = "unit", Type = "UnitToken", Nilable = false \},\s*\n\s*\{ Name = "slot", Type = "luaIndex", Nilable = false \}', expect = "Present" }
+
+[[premise]]
+id = "ANIMATION-GROUP-BOUNCES"
+statement = "An animation group runs to and fro with the looping BOUNCE"
+source = "Phase 33 section 8.2"
+consequence = "EXECUTE's background stands still. Re-read section 8.2 (Features/RunnerMarkers.lua)"
+check = { kind = "Pattern", file = "Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerShared.lua", regex = 'self:SetLooping\("BOUNCE"\);', expect = "Present" }
+
+[[premise]]
+id = "RUN-WORD-FONT"
+statement = "The font the gauge's RUN inherits is still defined"
+source = "Phase 33 section 7.3"
+consequence = "RUN has no font, making it raises, and the gauge is off. Re-read section 7.3 (Features/PostureGauge.lua)"
+check = { kind = "Defined", name = "GameFontNormalHuge4" }
+
+[[premise]]
+id = "REGION-ALPHA-TAKES-HIDDEN"
+statement = "A texture's alpha accepts a hidden number"
+source = "Phase 33 section 3.1"
+consequence = "The gauge's bars no longer follow the player's health: they are the fight's alone, drawsRefused. Re-read sections 3.1 and 7.2 (Features/PostureGauge.lua). ALPHA-TAKES-HIDDEN is a frame's"
+check = { kind = "FlagEquals", entry = "SimpleRegionAPI:SetAlpha", flag = "SecretArguments", value = '"AllowedWhenTainted"' }
+
+[[premise]]
+id = "TOOLTIP-DATA-LINES"
+statement = "A tooltip's data has its lines in a list named lines"
+source = "Phase 33 section 3.4"
+consequence = "As TOOLTIP-LINE-FIELDS: no tooltip, tipUnread (Core/ItemTip.lua). Features/ConsumableMacros.lua reads the same list"
+check = { kind = "Pattern", file = "Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua", regex = 'for i, lineData in ipairs\(info\.tooltipData\.lines\) do', expect = "Present" }
+
+[[premise]]
+id = "COLOUR-OBJECT-FIELDS"
+statement = "A colour object of Blizzard's keeps its red, green and blue as r, g and b"
+source = "Phase 33 section 3.4"
+consequence = "Every line of the trinkets' tooltip is white. Re-read section 11.1 (Core/ItemTip.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXMLBase/Color.lua", regex = 'function ColorMixin:GetRGB\(\)\s*\n\s*return self\.r, self\.g, self\.b;', expect = "Present" }
+
+[[premise]]
+id = "CLASSIFICATION-ELITE-WORLDBOSS"
+statement = "Blizzard's nameplate knows an elite and a world boss by the words elite and worldboss"
+source = "Phase 33 section 3.2"
+consequence = "An elite is scored as a normal mob, and a world boss no longer means RUN at once. Re-read sections 3.2 and 4.1 (Core/FightWatch.lua, Core/FightScore.lua). RARE-CLASSIFICATION-ATLASES has the two rare words"
+check = { kind = "Pattern", file = "Blizzard_NamePlates/Blizzard_NamePlateClassificationFrame.lua", regex = 'if classification == "elite" or classification == "worldboss" then', expect = "Present" }
+
+[[premise]]
+id = "CLASSIFICATION-MINUS"
+statement = "Blizzard's target frame knows a lesser mob by the word minus"
+source = "Phase 33 section 3.2"
+consequence = "A lesser mob is scored as a normal one. Re-read section 4.1 (Core/FightWatch.lua, Core/FightScore.lua)"
+check = { kind = "Pattern", file = "Blizzard_UnitFrame/Mainline/TargetFrame.lua", regex = 'local classification = UnitClassification\(self\.unit\);[\s\S]{0,300}?if \(classification == "minus"\) then', expect = "Present" }
+
+[[premise]]
+id = "ALPHA-ANIMATION"
+statement = "An animation group makes an animation of the kind Alpha, from one opacity to another"
+source = "Phase 33 section 8.2"
+consequence = "As ANIMATION-GROUP-BOUNCES (Features/RunnerMarkers.lua)"
+check = { kind = "Pattern", file = "Blizzard_HelpPlate/Blizzard_HelpPlate.lua", regex = 'CreateAnimation\("Alpha"\);\s*\n\s*alphaAnimation:SetFromAlpha\(1\);\s*\n\s*alphaAnimation:SetToAlpha\(0\);', expect = "Present" }
+
+[[premise]]
+id = "MOUSE-FOCI-LIST"
+statement = "GetMouseFoci answers a list of the regions under the mouse"
+source = "Phase 33 section 11.2"
+consequence = "A trinket's tooltip shows through a window that covers the box, or not at all. Re-read section 11.2 (Features/TrinketBox.lua)"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InputDocumentation.lua", regex = 'Name = "GetMouseFoci",\s*\n\s*Type = "Function",\s*\n\s*Returns =\s*\n\s*\{\s*\n\s*\{ Name = "region", Type = "table", InnerType = "ScriptRegion", Nilable = false \}', expect = "Present" }

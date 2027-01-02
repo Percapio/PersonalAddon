@@ -1121,19 +1121,17 @@ local function boxCounter(name)
     return counter("trinketBox", name)
 end
 
-local function openBag()
-    ContainerFrameCombinedBags:Show()
-    frames(2)
-end
-
-local function closeBag()
-    ContainerFrameCombinedBags:Hide()
-    frames(2)
-end
-
--- One tick of the box at least.
+-- One tick of the box at least: it looks five times a second out of combat (Phase 33 section 10.2).
 local function tick()
     HARNESS.advance(0.25)
+end
+
+-- A fight that begins and ends. It puts the box and its list away, as the bags closing did until Phase 33, and the box is
+-- back after it.
+local function fightOnce()
+    HARNESS.combat(true)
+    HARNESS.combat(false)
+    frames(2)
 end
 
 local function slotRow(index)
@@ -1182,11 +1180,9 @@ local function trinket(itemId, name, facts)
     return HARNESS.addTrinket(itemId, facts)
 end
 
--- Every scenario over the trinkets starts here: the bags closed, no trinket anywhere, and six known.
+-- Every scenario over the trinkets starts here: after a fight, no trinket anywhere, and six known.
 local function freshTrinkets()
-    HARNESS.playerInCombat = false
-    HARNESS.reverseCallbacks = false
-    closeBag()
+    fightOnce()
     if featureState("trinketBox") ~= STATE.ENABLED then
         slash("off trinketBox")
         slash("on trinketBox")
@@ -1216,8 +1212,8 @@ local function madeChecks()
     check("B1 two panels, two rows and 12 list rows, made at enable", view.builds == 1
         and _G.PersonalAddonTrinketBox == view.box.frame and _G.PersonalAddonTrinketList == view.list.frame
         and #view.box.rows == 2 and #view.list.rows == ns.TRINKET_LIST_ROWS and ns.TRINKET_LIST_ROWS == 12, view.builds)
-    check("B1 the box 96 by 46 on MEDIUM; the list 220 wide on HIGH, clamped, at the box's top left",
-        view.box.frame.width == 96 and view.box.frame.height == 46 and view.box.frame.strata == "MEDIUM"
+    check("B1 the box 96 by 46 on LOW; the list 220 wide on HIGH, clamped, at the box's top left",
+        view.box.frame.width == 96 and view.box.frame.height == 46 and view.box.frame.strata == "LOW"
         and view.list.frame.width == 220 and view.list.frame.height == 20 and view.list.frame.strata == "HIGH"
         and view.list.frame.clamped == true and view.list.frame.points[1][1] == "TOPRIGHT"
         and hangsUnder(view.list.frame) == view.box.frame and view.list.frame.points[1][3] == "TOPLEFT",
@@ -1226,76 +1222,18 @@ local function madeChecks()
     HARNESS.wear(TOP, ORB)
     HARNESS.carryTrinket(0, 1, CHARM)
     HARNESS.carryTrinket(0, 2, IDOL)
-    openBag()
+    tick()
     clickSlot(1)
     tick()
     clickSlot(2)
     tick()
-    check("B1 and nothing by a bag, a click or a fill", listShown() and listRows() ~= "" and #HARNESS.createdFrames == made
+    check("B1 and nothing by a look, a click or a fill", listShown() and listRows() ~= "" and #HARNESS.createdFrames == made
         and box().builds == 1, #HARNESS.createdFrames - made)
-    closeBag()
-end
-
-local function placeChecks()
-    freshTrinkets()
-    HARNESS.wear(TOP, ORB)
-    openBag()
-    HARNESS.advance(1.1)
-    local frame, scan = box().box.frame, ns.AuctionScan.Inspect().boxFrame
-    local role = ns.EquippedSkills.Inspect().roleBox.frame
-    local share = ns.QuestShare.Inspect().box.frame
-    check("B2 under the role switch, at its width", box().boxShown and hangsUnder(frame) == role
-        and frame.points[1][1] == "TOPLEFT" and frame.points[1][3] == "BOTTOMLEFT" and frame.points[2]
-        and frame.points[2][1] == "TOPRIGHT" and frame.points[2][3] == "BOTTOMRIGHT", nameOf(hangsUnder(frame)))
-    check("B2 the scan box hangs under it, and the share box under that", hangsUnder(scan) == frame
-        and hangsUnder(share) == scan, format("%s, %s", nameOf(hangsUnder(scan)), nameOf(hangsUnder(share))))
-    slash("set equippedSkills roleChoice false")
-    HARNESS.advance(1.1)
-    check("B2 the switch off, the skills window", hangsUnder(frame) == _G.PersonalAddonEquippedSkills
-        and hangsUnder(scan) == frame, nameOf(hangsUnder(frame)))
-    slash("off equippedSkills")
-    HARNESS.advance(1.1)
-    check("B2 that off, the Options button", hangsUnder(frame) == ns.SettingsWindow.LauncherFrame()
-        and hangsUnder(frame) ~= nil, nameOf(hangsUnder(frame)))
-    slash("set settingsWindow showLauncher false")
-    HARNESS.advance(1.1)
-    check("B2 all off, the bag", hangsUnder(frame) == ContainerFrameCombinedBags and frame.points[1][1] == "TOPRIGHT"
-        and frame.points[1][3] == "TOPLEFT" and frame.points[1][4] == -4 and frame.points[1][5] == 0
-        and frame.width == ns.TRINKET_BOX_WIDTH and hangsUnder(scan) == frame, nameOf(hangsUnder(frame)))
-    slash("set settingsWindow showLauncher true")
-    slash("on equippedSkills")
-    slash("set equippedSkills roleChoice true")
-    HARNESS.wear(TOP, nil)
-    HARNESS.advance(1.1)
-    check("B2 with no trinket, the scan box hangs where it did", not box().boxShown and hangsUnder(scan) == role,
-        nameOf(hangsUnder(scan)))
-    slash("off trinketBox")
-    HARNESS.advance(1.1)
-    check("B2 and with the feature off", hangsUnder(scan) == role, nameOf(hangsUnder(scan)))
-    slash("on trinketBox")
-
-    for _, reversed in ipairs({ false, true }) do
-        freshTrinkets()
-        HARNESS.reverseCallbacks = reversed
-        openBag()
-        closeBag()
-        HARNESS.wear(BOTTOM, ORB)
-        openBag()
-        local got = hangsUnder(scan) == frame and box().boxShown and frame.shown
-        closeBag()
-        HARNESS.wear(BOTTOM, nil)
-        openBag()
-        local gone = hangsUnder(scan) == role and not box().boxShown and not frame.shown
-        closeBag()
-        HARNESS.reverseCallbacks = false
-        check(format("B2 a first trinket got and the last one gone with the bags closed: in place a frame after they open, %s order",
-            reversed and "the other" or "one"), got and gone, format("got %s, gone %s", tostring(got), tostring(gone)))
-    end
+    fightOnce()
 end
 
 local function dueChecks()
     freshTrinkets()
-    openBag()
     tick()
     check("B3 hidden with no trinket", not box().boxShown and not box().box.frame.shown)
     HARNESS.bankTrinket = ORB
@@ -1305,15 +1243,9 @@ local function dueChecks()
     HARNESS.carryTrinket(1, 3, ORB)
     tick()
     check("B3 there within a tick of the first", box().boxShown and box().box.frame.shown)
-    HARNESS.playerInCombat = true
     HARNESS.carried = {}
-    local calls = HARNESS.slotItemCalls
-    HARNESS.advance(1)
-    check("B3 in combat the bags are not read, and a box that was there stays", HARNESS.slotItemCalls == calls
-        and box().boxShown, HARNESS.slotItemCalls - calls)
-    HARNESS.playerInCombat = false
     tick()
-    check("B3 after it, it goes", not box().boxShown)
+    check("B3 and gone within a tick of the last", not box().boxShown and not box().box.frame.shown)
     HARNESS.carryTrinket(0, 1, ORB)
     tick()
     local unread = boxCounter("listUnread")
@@ -1323,8 +1255,12 @@ local function dueChecks()
     check("B3 a read that fails leaves what was last known, counted once", box().boxShown and boxCounter("listUnread") == unread + 1,
         boxCounter("listUnread") - unread)
     HARNESS.slotItemsRaise = false
-    closeBag()
-    check("B3 the bags closing hides it", not box().boxShown and not box().box.frame.shown)
+    HARNESS.carryTrinket(0, 1, ORB)
+    tick()
+    HARNESS.combat(true)
+    local hidden = not box().boxShown and not box().box.frame.shown
+    HARNESS.combat(false)
+    check("B3 a fight hides it, and its end brings it back", hidden and box().box.frame.shown)
 end
 
 -- What the top slot's row reads with this timer on its trinket, at this very moment: a click looks at once.
@@ -1344,7 +1280,7 @@ end
 local function timerChecks()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
-    openBag()
+    tick()
     check("B4 the trinket's icon, and an empty slot's own art", slotRow(1).icon.texture == 130000 + ORB
         and slotRow(2).icon.texture == 136518 and slotRow(2).timer.text == "Empty",
         format("%s, %s", tostring(slotRow(1).icon.texture), tostring(slotRow(2).icon.texture)))
@@ -1370,7 +1306,7 @@ local function timerChecks()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
     HARNESS.wear(BOTTOM, CHARM)
-    openBag()
+    tick()
     local unread = boxCounter("cooldownsUnread")
     HARNESS.trinketFacts[ORB].cooldown = HARNESS.SECRET
     HARNESS.advance(2)
@@ -1391,7 +1327,7 @@ local function timerChecks()
     check("B4 so is a worn trinket that does not read, and the last one read stands", boxCounter("wornUnread") == wornUnread + 1
         and box().worn[2].itemId == CHARM, boxCounter("wornUnread") - wornUnread)
     HARNESS.equippedIdSecret = {}
-    closeBag()
+    fightOnce()
 end
 
 local function scriptChecks()
@@ -1446,14 +1382,14 @@ end
 local function listeningChecks()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
-    check("B6 it follows the bags' two callbacks and no client event", ns.Dispatch.SubscriptionCount("trinketBox") == 2
-        and ns.Dispatch.CallbackCount("trinketBox") == 2, ns.Dispatch.SubscriptionCount("trinketBox"))
-    local idle = boxTimers()
-    openBag()
+    check("B6 it follows no bag and no client event: the place tells it", ns.Dispatch.SubscriptionCount("trinketBox") == 0
+        and ns.Dispatch.CallbackCount("trinketBox") == 0, ns.Dispatch.SubscriptionCount("trinketBox"))
+    local resting = boxTimers()
+    HARNESS.combat(true)
     local during = boxTimers()
-    closeBag()
-    check("B6 one ticker, only while the bags are open", during == idle + 1 and boxTimers() == idle and not box().ticking,
-        format("%d, %d, %d", idle, during, boxTimers()))
+    HARNESS.combat(false)
+    check("B6 one ticker out of combat, and none in a fight", box().ticking and during == resting - 1 and boxTimers() == resting,
+        format("%d, %d, %d", resting, during, boxTimers()))
 end
 
 -- L: the list ------------------------------------------------------------------------------------------------------------------
@@ -1463,7 +1399,7 @@ local function clickChecks()
     HARNESS.wear(TOP, ORB)
     HARNESS.wear(BOTTOM, CHARM)
     HARNESS.carryTrinket(0, 1, IDOL)
-    openBag()
+    tick()
     clickSlot(1)
     local opened = listShown() and box().open.slot == TOP
     clickSlot(1)
@@ -1473,7 +1409,7 @@ local function clickChecks()
     clickSlot(2)
     check("L1 the other slot switches it, where it stands", listShown() and box().open.slot == BOTTOM
         and #box().list.frame.points == 1 and box().list.frame.points[1] == where, box().open and box().open.slot)
-    closeBag()
+    fightOnce()
 end
 
 local function listedChecks()
@@ -1489,7 +1425,7 @@ local function listedChecks()
     HARNESS.carryTrinket(0, 2, ORB)
     HARNESS.carryTrinket(1, 1, IDOL)
     HARNESS.carryTrinket(1, 7, CHARM)
-    openBag()
+    tick()
     local unread = boxCounter("trinketsUnread")
     clickSlot(1)
     check("L2 in bag order: neither worn trinket nor a bag copy of one, none the game says cannot be used, and one row "
@@ -1500,7 +1436,7 @@ local function listedChecks()
     tick()
     check("L2 a slot emptied, its copy in the bags is one to pick", listTitles() == "Idol of Testing, Charm of Testing, Totem of Testing",
         listTitles())
-    closeBag()
+    fightOnce()
 end
 
 -- Clicks each row in turn, letting the swap land, and says which did not equip what it showed.
@@ -1513,7 +1449,7 @@ local function equipsWhatItShows(index, slot)
         HARNESS.carryTrinket(0, 1, TOTEM)
         HARNESS.carryTrinket(0, 2, BADGE)
         HARNESS.carryTrinket(3, 5, IDOL)
-        openBag()
+        tick()
         clickSlot(index)
         -- The bags change under it: the first row's trinket goes, another comes last.
         HARNESS.carryTrinket(0, 1, nil)
@@ -1528,7 +1464,7 @@ local function equipsWhatItShows(index, slot)
         if worn ~= shows or HARNESS.equipped[other] ~= (slot == TOP and CHARM or ORB) or #HARNESS.templateRuns ~= 1 then
             wrong[#wrong + 1] = format("row %d shows %s and equips %s", rowIndex, shows, worn)
         end
-        closeBag()
+        fightOnce()
     end
     return wrong
 end
@@ -1541,18 +1477,18 @@ local function equipChecks()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
     HARNESS.carryTrinket(0, 1, TOTEM)
-    openBag()
+    tick()
     clickSlot(1)
     HARNESS.click(box().list.rows[1])
     check("L3 by the game's own command, with two whole numbers", HARNESS.templateRuns[1] == "/equipslot 13 item:5004",
         tostring(HARNESS.templateRuns[1]))
     local writes = HARNESS.attributeWrites
-    closeBag()
-    openBag()
+    fightOnce()
+    tick()
     clickSlot(1)
     HARNESS.advance(1)
     check("L3 an attribute is written only when it changes", HARNESS.attributeWrites <= writes + 1, HARNESS.attributeWrites - writes)
-    closeBag()
+    fightOnce()
 end
 
 local function landedChecks()
@@ -1562,7 +1498,7 @@ local function landedChecks()
         HARNESS.wear(BOTTOM, CHARM)
         HARNESS.carryTrinket(0, 1, IDOL)
         HARNESS.carryTrinket(0, 2, TOTEM)
-        openBag()
+        tick()
         clickSlot(1)
     end
     open()
@@ -1587,91 +1523,36 @@ local function landedChecks()
     HARNESS.advance(1)
     check("L4 and while the worn trinket is withheld", listShown() and box().worn[1].itemId == ORB)
     HARNESS.equippedIdSecret = {}
-    closeBag()
+    fightOnce()
 end
 
-local function combatChecks()
+-- What is left of the checks of a fight (L5, L6, L11): there is no list in one since Phase 33, and the slots are switched
+-- out of it alone.
+local function switchChecks29()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
     HARNESS.wear(BOTTOM, CHARM)
-    HARNESS.carryTrinket(0, 1, IDOL)
-    HARNESS.carryTrinket(0, 2, TOTEM)
-    HARNESS.carryTrinket(0, 3, BADGE)
-    openBag()
-    clickSlot(1)
-    local rows = box().list.rows
-    local before = listTitles()
-    local points = {}
-    for index = 1, 3 do
-        points[index] = rows[index].points[1]
-    end
-    HARNESS.playerInCombat = true
-    tick()
-    check("L5 combat with it open: dimmed, with the note", listShown() and listTitles() == before
-        and rows[1].alpha == ns.TRINKET_DIM_ALPHA and rows[3].alpha == ns.TRINKET_DIM_ALPHA
-        and noteTexts() == "In combat: swap after the fight", noteTexts())
-    check("L13 three rows and a note are 80 high", box().list.frame.height == 80, box().list.frame.height)
-    local written = HARNESS.attributesWrittenInCombat
     HARNESS.carryTrinket(0, 1, RELIC)
-    HARNESS.click(rows[1])
-    HARNESS.advance(1)
-    local same = true
-    for index = 1, 3 do
-        same = same and rows[index].points[1] == points[index]
-    end
-    check("L5 a click equips nothing", #HARNESS.templateRuns == 0 and HARNESS.equipped[TOP] == ORB)
-    check("L5 a bag change is not drawn, no attribute is written, and the rows are where they were", listTitles() == before
-        and HARNESS.attributesWrittenInCombat == written and same, listTitles())
-    HARNESS.playerInCombat, HARNESS.slotItemsRaise = false, true
+    HARNESS.carryTrinket(0, 2, TOTEM)
     tick()
-    check("L5 a first read after it that fails: the rows stay, no longer dimmed, and the note goes", listTitles() == before
-        and rows[1].alpha == 1 and noteTexts() == "", format("%s | %s", listTitles(), noteTexts()))
+    clickSlot(1)
+    local before = listTitles()
+    HARNESS.slotItemsRaise = true
+    clickSlot(2)
+    check("L6 the other slot clicked while the bags do not read: no row, so that none is left aimed at the first",
+        before == "Relic of Testing, Totem of Testing" and listShown() and listRows() == "" and noteTexts() == ""
+        and box().list.frame.height == 20, format("%s | %s", listRows(), noteTexts()))
     HARNESS.slotItemsRaise = false
     tick()
-    check("L5 after it, filled again", listTitles() == "Relic of Testing, Totem of Testing, Badge of Testing"
-        and rows[1].alpha == 1 and noteTexts() == "", format("%s | %s", listTitles(), noteTexts()))
-
-    HARNESS.playerInCombat = true
-    clickSlot(2)
-    check("L6 the other slot clicked in combat: the note alone, at once", listShown() and listRows() == ""
-        and noteTexts() == "In combat: swap after the fight" and box().list.frame.height == 20,
-        format("%s | %s", listRows(), noteTexts()))
-    HARNESS.advance(1)
-    HARNESS.playerInCombat, HARNESS.slotItemsRaise = false, true
-    tick()
-    check("L6 no row until the list is filled for that slot, even when the first read after the fight raises",
-        listShown() and listRows() == "" and noteTexts() == "", format("%s | %s", listRows(), noteTexts()))
-    HARNESS.slotItemsRaise = false
-    tick()
-    check("L6 then its rows, aimed at that slot", listTitles() == "Relic of Testing, Totem of Testing, Badge of Testing"
-        and rows[1].attributes.macrotext == "/equipslot 14 item:5005", tostring(rows[1].attributes.macrotext))
-    clickSlot(2)
-    HARNESS.playerInCombat = true
-    clickSlot(1)
-    check("L6 opened in combat: the note alone", listShown() and listRows() == ""
-        and noteTexts() == "In combat: swap after the fight", listRows())
-    HARNESS.playerInCombat = false
-    closeBag()
-
-    freshTrinkets()
-    HARNESS.wear(TOP, ORB)
-    HARNESS.carryTrinket(0, 1, IDOL)
-    openBag()
-    local unread = boxCounter("combatUnread")
-    HARNESS.lockdownSecret = true
-    clickSlot(1)
-    HARNESS.advance(1)
-    check("L11 combat that does not read counts as combat, counted once", listRows() == ""
-        and noteTexts() == "In combat: swap after the fight" and boxCounter("combatUnread") == unread + 1,
-        boxCounter("combatUnread") - unread)
-    HARNESS.lockdownSecret = false
-    closeBag()
+    check("L6 then its rows, aimed at that slot", listTitles() == before
+        and box().list.rows[1].attributes.macrotext == "/equipslot 14 item:5005", tostring(box().list.rows[1].attributes.macrotext))
+    fightOnce()
 end
 
 local function noteChecks()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
-    openBag()
+    tick()
     clickSlot(1)
     check("L7 none: the note for none", listRows() == "" and noteTexts() == "No other trinket in your bags", noteTexts())
     for index = 1, 13 do
@@ -1684,7 +1565,7 @@ local function noteChecks()
         shown = shown + (row.shown and 1 or 0)
     end
     check("L7 13 trinkets: 12 rows and \"+1 more\"", shown == 12 and noteTexts() == "+1 more", format("%d, %s", shown, noteTexts()))
-    closeBag()
+    fightOnce()
 
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
@@ -1696,7 +1577,7 @@ local function noteChecks()
     for index = 1, 4 do
         HARNESS.carryTrinket(0, index, 5200 + index)
     end
-    openBag()
+    tick()
     local unread = boxCounter("trinketsUnread")
     clickSlot(1)
     HARNESS.advance(1)
@@ -1708,11 +1589,10 @@ local function noteChecks()
     check("L8 (one whose name does not read is left out, counted once)", boxCounter("trinketsUnread") == unread + 1,
         boxCounter("trinketsUnread") - unread)
     local open = listShown()
-    closeBag()
-    check("L9 the bags closing closes it", open and not listShown() and not box().list.frame.shown)
-    openBag()
+    fightOnce()
+    check("L9 a fight closes it", open and not listShown() and not box().list.frame.shown)
     tick()
-    check("L9 and opening them again does not open it", box().boxShown and not listShown() and not box().list.frame.shown)
+    check("L9 and its end does not open it again", box().boxShown and not listShown() and not box().list.frame.shown)
 
     clickSlot(1)
     local titles = listTitles()
@@ -1722,7 +1602,7 @@ local function noteChecks()
     check("L10 a list that does not read keeps its rows, counted once", listShown() and listTitles() == titles and titles ~= ""
         and boxCounter("listUnread") == unread + 1, listTitles())
     HARNESS.slotItemsRaise = false
-    closeBag()
+    fightOnce()
 end
 
 local function usableChecks()
@@ -1730,7 +1610,7 @@ local function usableChecks()
     HARNESS.wear(TOP, ORB)
     HARNESS.carryTrinket(0, 1, IDOL)
     HARNESS.trinketFacts[IDOL].usable = HARNESS.SECRET
-    openBag()
+    tick()
     clickSlot(1)
     check("L12 a withheld CanUseItem leaves nothing out", listTitles() == "Idol of Testing", listTitles())
     local canUse = C_PlayerInfo.CanUseItem
@@ -1739,7 +1619,7 @@ local function usableChecks()
     tick()
     C_PlayerInfo.CanUseItem = canUse
     check("L12 nor does a missing one", listTitles() == "Idol of Testing, Totem of Testing", listTitles())
-    closeBag()
+    fightOnce()
 
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
@@ -1748,12 +1628,12 @@ local function usableChecks()
     HARNESS.carryTrinket(0, 3, RELIC)
     HARNESS.trinketFacts[IDOL].cooldown = left(298.5)
     HARNESS.trinketFacts[RELIC].cooldown = HARNESS.SECRET
-    openBag()
+    tick()
     HARNESS.trinketFacts[IDOL].cooldown = left(298.5)
     clickSlot(1)
     check("L13 a row's timer in the box's words", listRows() == "Idol of Testing=4:59, Totem of Testing=, Relic of Testing=?",
         listRows())
-    closeBag()
+    fightOnce()
 end
 
 -- K: commands ----------------------------------------------------------------------------------------------------------------
@@ -1889,27 +1769,20 @@ local function lifecycleChecks()
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
     HARNESS.carryTrinket(0, 1, IDOL)
-    local idle, builds, made = boxTimers(), box().builds, #HARNESS.createdFrames
-    ContainerFrameCombinedBags:Show()
-    frames(1)
+    tick()
+    local resting, builds, made = boxTimers(), box().builds, #HARNESS.createdFrames
     slash("off trinketBox")
-    local queued = false
-    for _, label in ipairs(ns.WorkQueue.Inspect().labels) do
-        queued = queued or has(label, "trinketBox")
-    end
     HARNESS.advance(1)
-    check("C1 the trinket box off: its subscriptions, ticker and job are gone, and it is hidden",
-        ns.Dispatch.SubscriptionCount("trinketBox") == 0 and boxTimers() == idle and not box().ticking and not queued
-        and not box().box.frame.shown and not listShown(), format("%d timers, was %d", boxTimers(), idle))
+    check("C1 the trinket box off: its ticker is gone, it is out of the place, and it is hidden", boxTimers() == resting - 1
+        and not box().ticking and not ns.RestPlace.Shows("trinketBox") and not box().box.frame.shown and not listShown(),
+        format("%d timers, was %d", boxTimers(), resting))
     slash("on trinketBox")
-    frames(2)
-    check("C1 on again with the bags open: back, on the same frames", box().boxShown and box().builds == builds
+    check("C1 on again out of combat: back at once, on the same frames", box().boxShown and box().builds == builds
         and #HARNESS.createdFrames == made, #HARNESS.createdFrames - made)
     clickSlot(1)
     slash("off trinketBox")
     check("C1 off with the list open closes it", not listShown() and not box().list.frame.shown)
     slash("on trinketBox")
-    closeBag()
 
     freshMail()
     HARNESS.setControls("keyboard")
@@ -1927,9 +1800,9 @@ local function lifecycleChecks()
     HARNESS.expectedFaults[#HARNESS.expectedFaults + 1] = "deliberate tick fault"
     freshTrinkets()
     HARNESS.wear(TOP, ORB)
-    openBag()
+    tick()
     clickSlot(1)
-    idle = boxTimers()
+    local idle = boxTimers()
     local colour = ns.ItemQuality.Colour
     ns.ItemQuality.Colour = function() error("deliberate tick fault") end
     trinket(5301, "Fault")
@@ -2033,7 +1906,6 @@ else
     group("O refused", refusedEventChecks)
     group("O left", leftChecks)
     group("B made", madeChecks)
-    group("B place", placeChecks)
     group("B due", dueChecks)
     group("B timers", timerChecks)
     group("B scripts", scriptChecks)
@@ -2042,7 +1914,7 @@ else
     group("L listed", listedChecks)
     group("L equips", equipChecks)
     group("L landed", landedChecks)
-    group("L combat", combatChecks)
+    group("L switch", switchChecks29)
     group("L notes", noteChecks)
     group("L usable", usableChecks)
     group("K mail", mailCommandChecks)

@@ -1603,21 +1603,38 @@ local function standingText(featureId)
 end
 
 -- The posture gauge, the runner markers, the fight under way and the paladin's spells. It reports what the last look
--- left, asks the client nothing, and moves no counter.
-local function commandGauge()
-    if not (ns.PostureGauge and ns.RunnerMarkers and ns.FightWatch and ns.PaladinKit and ns.FightStore) then
+-- left, asks the client nothing, and moves no counter. With run, it shows the gauge's RUN for a few seconds, so that it
+-- can be looked at without a lost fight (Phase 33 section 14).
+local function commandGauge(subcommand)
+    if not (ns.PostureGauge and ns.RunnerMarkers and ns.FightWatch and ns.PaladinKit and ns.FightStore
+            and ns.HealingPotions and ns.RestPlace) then
         ns.Log.Error("the posture gauge did not load")
+        return
+    end
+    local word = string.lower(subcommand or "")
+    if word == "run" then
+        local shown, why = ns.PostureGauge.ShowBailoutSample()
+        if not shown then
+            ns.Log.Warn("RUN cannot be shown now: " .. why)
+        end
+        return
+    elseif word ~= "" then
+        ns.Log.Warn("/pa gauge [run]")
         return
     end
     ns.Log.Info("posture gauge: " .. standingText("postureGauge"))
     ns.Log.Info(format("  runner markers: %s, %d on nameplates", standingText("runnerMarkers"), ns.RunnerMarkers.Count()))
-    ns.Log.Info("  fight: " .. ns.FightWatch.Describe(GetTime()))
+    for _, line in ipairs(ns.FightWatch.Describe(GetTime())) do
+        ns.Log.Info("  " .. line)
+    end
     ns.Log.Info("  spells: " .. ns.PaladinKit.Describe())
     ns.Log.Info(format("  kinds known to run: %d; /pa fights forget forgets them", ns.FightStore.RunnerKindCount()))
     ns.Log.Info("  fight counters: " .. ns.FightWatch.CounterLine())
     ns.Log.Info("  spell counters: " .. ns.PaladinKit.CounterLine())
+    ns.Log.Info("  potion counters: " .. ns.HealingPotions.CounterLine())
     ns.Log.Info("  gauge counters: " .. ns.PostureGauge.CounterLine())
     ns.Log.Info("  marker counters: " .. ns.RunnerMarkers.CounterLine())
+    ns.Log.Info("  place counters: " .. ns.RestPlace.CounterLine())
 end
 
 -- The fight log: opened or closed as its button does, or the newest fight in words; or emptied. The fights and the
@@ -1684,7 +1701,7 @@ local function commandHelp()
     ns.Log.Info("/pa mail                the mailbox's Open All button: whether PersonalAddon shows it")
     ns.Log.Info("/pa trinkets            your two trinkets, their cooldowns, and the ones in your bags")
     ns.Log.Info("/pa flight [clear]      the flight you are on, its countdown and camera, and the flight times kept; clear forgets the times")
-    ns.Log.Info("/pa gauge               the posture gauge, the runner markers, the fight under way and your spells")
+    ns.Log.Info("/pa gauge [run]         the posture gauge, the fight under way and what you have left for it; run shows its RUN for a few seconds")
     ns.Log.Info("/pa fights [last|clear|forget]  open or close the fight log; last, the newest fight; clear forgets the fights, forget the kinds that run")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
@@ -1820,7 +1837,7 @@ local function handler(input)
     elseif command == "flight" then
         commandFlight(words[2])
     elseif command == "gauge" then
-        commandGauge()
+        commandGauge(words[2])
     elseif command == "fights" then
         commandFights(words[2])
     elseif command == "consumables" then
