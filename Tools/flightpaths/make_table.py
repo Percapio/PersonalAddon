@@ -32,10 +32,10 @@ WAYPOINT_COLUMNS = {"PathID": WHOLE_NUMBER, "NodeIndex": WHOLE_NUMBER, "Continen
 FACTION_BITS = 3
 
 # The legs on which the mount changes to a faster speed, and the waypoint at which it does. It keeps that speed until
-# it lands. No column says so: the first two are from a recorded flight, the others from other players' times
+# it lands. No column says so: the first three are from the user's flights, the others from other players' times
 # (Patch 07, Appendix A.3), and a leg that is not there any more fails the run.
 FAST_FROM_WAYPOINT = {
-    (10, 13): 8, (13, 10): 7,
+    (10, 13): 8, (13, 10): 7, (11, 21): 42,
     (52, 3242): 0, (3242, 52): 0, (53, 3242): 0, (3242, 53): 0, (559, 3242): 0, (3242, 559): 0,
 }
 

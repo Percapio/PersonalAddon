@@ -10,6 +10,9 @@
 -- EXPECTED IS TOLD BY THE FIGHTS BEFORE IT, never by the fight itself, so that the two figures of a line can be held
 -- against each other (Core/FightCost.lua). The gauge does not go by it (Patch 09, D1).
 --
+-- A DIM LINE is a fight against mobs far under the player's level alone. It teaches nothing, and is the first to go when the
+-- log is full (20270102-Patch10.md).
+--
 -- THE BUTTON stands where the gauge does, out of combat and under the trinket box (Core/RestPlace.lua). A window beside
 -- it goes as it does, and opens on the side that has room.
 --
@@ -55,7 +58,7 @@ local TITLE_HEIGHT, HEADER_HEIGHT, LINE_HEIGHT, PADDING = 26, 18, 14, 8
 local WIDTH, HEIGHT = 706, TITLE_HEIGHT + HEADER_HEIGHT + ns.FIGHT_LOG_ROWS * LINE_HEIGHT + PADDING * 2
 local LINES_A_NOTCH = 5
 
-local WHITE, DEATH_INK = { 1, 1, 1 }, { 1, 0.4, 0.4 }
+local WHITE, DEATH_INK, LOW_LEVEL_INK = { 1, 1, 1 }, { 1, 0.4, 0.4 }, { 0.6, 0.6, 0.6 }
 local DASH = "\226\128\148"
 local NOTHING_YET = "No fights yet. One of ten seconds or more is kept when it ends."
 -- In place of a number, as the game writes a level that it hides.
@@ -463,6 +466,14 @@ local function newLine(frame, top)
     return texts
 end
 
+-- A line's colour: red for a fight the player died in, and dim for one against low-level mobs alone.
+local function inkOf(fight)
+    if fight and fight.died then
+        return DEATH_INK
+    end
+    return fight and FightCost.IsLowLevelFight(fight) and LOW_LEVEL_INK or WHITE
+end
+
 -- Writes the fights that are scrolled to. Nothing is written while the window is hidden.
 function redraw()
     local window = state.window
@@ -475,7 +486,7 @@ function redraw()
     window.nothing:SetText(#fights == 0 and NOTHING_YET or "")
     for row, texts in ipairs(window.lines) do
         local fight = fights[state.scrolled + row]
-        local ink = fight and fight.died and DEATH_INK or WHITE
+        local ink = inkOf(fight)
         for index, column in ipairs(COLUMNS) do
             texts[index]:SetText(fight and column.text(fight) or "")
             texts[index]:SetTextColor(ink[1], ink[2], ink[3])
@@ -849,7 +860,7 @@ ns.FightLog = {
     -- What the fights have taught, a line a part. It asks the client nothing, and moves no counter.
     DescribeLearned = function()
         local fights = FightStore.Fights()
-        local teaching = FightCost.Teach(fights)
+        local teaching, leftOut = FightCost.Teach(fights), FightCost.LeftOut(fights)
         return {
             format("a point of the gauge costs %.1f%% of your full health a second (%s), and takes %d s to kill (%s)",
                 teaching.damageRate * 100, sourceText(teaching.damageFights), floor(teaching.killSeconds + 0.5),
@@ -857,6 +868,7 @@ ns.FightLog = {
             castersText(FightCost.CasterCost(fights)),
             hindsightText(FightCost.Hindsight(fights)),
             kindsText(FightCost.MarkedKinds(fights, teaching)),
+            leftOut > 0 and "left out for low-level mobs: " .. countOf(leftOut, "fight") or nil,
         }
     end,
 

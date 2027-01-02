@@ -150,7 +150,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Not listed:** a trinket the game says you cannot use, one in the bank, and a second copy of one you wear.
   - Clicked with the mouse: the controller cannot reach it, by design. With the pad, the character pane does the same: select the slot and press A.
 - **Fight Log ([`Features/FightLog.lua`](Features/FightLog.lua)):**
-  A paladin's last 200 outdoor fights of ten seconds or more, newest first: the 150 newest, and of the older ones those that cost you the most. **Fight log**, the button under your trinkets while you are out of combat, opens and closes it, and so does `/pa fights`. Beside the button it opens on the side that has room, and closes as a fight starts. Opened by the command in a fight, it stands in the middle of the screen and stays. The mouse wheel scrolls it.
+  A paladin's last 200 outdoor fights of ten seconds or more, newest first: the 150 newest, and of the older ones those that cost you the most. A fight against nothing but mobs far below your level is dim, and goes first when the log is full. Far below is more than ten levels for a normal mob, and more than twenty-one for an elite. **Fight log**, the button under your trinkets while you are out of combat, opens and closes it, and so does `/pa fights`. Beside the button it opens on the side that has room, and closes as a fight starts. Opened by the command in a fight, it stands in the middle of the screen and stays. The mouse wheel scrolls it.
 
   | Column | What it says |
   |---|---|
@@ -165,8 +165,8 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   | Expected | What the fight was expected to cost, of what you can take with everything ready, and RUN when the gauge said so. `>100%` is more than you can take. A dash for a fight from before version 1.23.1 |
   | Taken | The damage you took, from the game's own meter, and what that is of what you can take. A dash when the meter has none |
 
-  - **Where Expected comes from:** your own fights. From the fifty newest that you fought alone and won, the log takes what a point of the gauge's costs you and how long one takes to kill, and reckons the fight from the mobs that came and when they came. A kind of mob that cost you twice what its rank says, alone on you, is remembered, and so is one that killed you, until you beat it alone. The gauge does not go by it yet.
-  - **`/pa fights learned`** says what your fights have taught, whether casters cost you more than other mobs, and how near Expected came.
+  - **Where Expected comes from:** your own fights. From the fifty newest that you fought alone and won, without a mob far below your level, the log takes what a point of the gauge's costs you and how long one takes to kill, and reckons the fight from the mobs that came and when they came. A kind of mob that cost you twice what its rank says, alone on you, is remembered, and so is one that killed you, until you beat it alone. The gauge does not go by it yet. What mobs far below your level cost is not what the gauge counts them for, three times as much for elites some forty levels below you, so they would teach the wrong thing.
+  - **`/pa fights learned`** says what your fights have taught, whether casters cost you more than other mobs, how near Expected came, and how many fights it left out for low-level mobs.
 
   `/pa fights last` adds the highest score, how long DEF had each number of bars, and what you spent. The log keeps each kind of mob by the game's number for it, and no name. All your paladins share it. The mana of the pull itself is in no column, and a fight cut by a `/reload` is left out.
 
@@ -546,7 +546,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 ### Expected Is Far from Taken
 
-- **Mechanism:** The log reckons a fight from your own earlier ones. A kind of mob that is tougher than its rank is not foreseen the first time, a fight in a group or one helped by somebody else costs less than it would alone, and with fewer than ten fights that teach it goes by numbers it starts with.
+- **Mechanism:** The log reckons a fight from your own earlier ones. A kind of mob that is tougher than its rank is not foreseen the first time, a fight in a group or one helped by somebody else costs less than it would alone, and with fewer than ten fights that teach it goes by numbers it starts with. Against mobs far below your level Expected is no guide. Those fights are dim, and teach nothing.
 - **Fix:** `/pa fights learned` says from how many fights it reckons, and how near it has come.
 
 ### LOW on a Mob That Never Ran

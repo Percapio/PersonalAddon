@@ -11,7 +11,8 @@ three variants), Patch 04's (testsPatch04.lua), Phase 24's (tests24.lua, two var
 (tests25.lua, two variants), Phase 26's (tests26.lua), Phase 27's (tests27.lua, three variants), Phase 28's
 (tests28.lua, two variants), Phase 29's (tests29.lua, three variants), Phase 30's (tests30.lua, five
 variants), Phase 31's (tests31.lua, four variants), Phase 32's (tests32.lua, six variants), Phase 33's
-(tests33.lua, six variants), and Patch 09's (testsPatch09.lua, three variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
+(tests33.lua, six variants), Patch 09's (testsPatch09.lua, three variants), and Patch 10's (testsPatch10.lua, two
+variants). The static secret-read lint (Tools/lint) runs first; --no-lint skips it. Phase 27's glyph check, G1, runs after it: the
 generator must reproduce Media/NewQuestMark.tga byte for byte. Moved from c:\\tmp\\PersonalAddonHarness by
 Architecture/20261002-Phase10.md section 2.
 
@@ -132,6 +133,9 @@ SESSIONS = [
     ("patch09", "testsPatch09.lua"),
     ("patch09-upgrade", "testsPatch09.lua"),
     ("patch09-noapi", "testsPatch09.lua"),
+    # Patch 10 (Architecture/20270102-Patch10.md section 8.1): a paladin among mobs far below, and the saved file of 1.23.1.
+    ("patch10", "testsPatch10.lua"),
+    ("patch10-upgrade", "testsPatch10.lua"),
 ]
 
 # A chat line naming one of these alongside "raised" or "faulted" is an error.

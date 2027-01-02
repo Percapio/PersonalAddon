@@ -2,7 +2,7 @@
 -- warlock; "patch09-upgrade", the saved file of 1.23.0 with fifty fights of 1.22 and 1.23; "patch09-noapi", a client without
 -- IsMouseButtonDown, GetPhysicalScreenSize and the meter's DamageDone. Groups: C the expected cost, T what the fights teach,
 -- M kinds of mob, K the record, S the store, W the window, G the group, B what opens beside a box, D the command, H the lists
--- that close, N the buttons for one pixel, U an upgrade, O another client, X never, V the version.
+-- that close, N the buttons for one pixel, U an upgrade, O another client, X never. V, the version, is in the newest patch's.
 
 local SESSION = HARNESS_SESSION
 local ns = HARNESS_NS
@@ -1967,7 +1967,6 @@ local SESSIONS = {
     ["patch09-noapi"] = noApiSession,
 }
 
-check("V1 the version is this patch's, and the phase still 33", ns.VERSION == "1.23.1-patch09", ns.VERSION)
 -- The body runs under xpcall, so a breakage that raises still reports the checks before it, and says where.
 local bodyOk, bodyError = xpcall(SESSIONS[SESSION], debug.traceback)
 if not bodyOk then

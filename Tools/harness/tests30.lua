@@ -297,8 +297,8 @@ local function tableChecks()
     check("T1 286 legs from 65 flight points", count == 286 and points == 65, format("%d from %d", count, points))
     check("T1 whole yards from 1 to 60,000, each leg with its way back, and a place for each point", strange == 0 and oneWay == 0,
         format("%d strange, %d one way", strange, oneWay))
-    check("T10 the eight legs on which the mount changes speed", concat(fast, " ") == "10-13/1271 13-10/1076 3242-52/0 "
-        .. "3242-53/0 3242-559/0 52-3242/0 53-3242/0 559-3242/0", concat(fast, " "))
+    check("T10 the nine legs on which the mount changes speed", concat(fast, " ") == "10-13/1271 11-21/2971 13-10/1076 "
+        .. "3242-52/0 3242-53/0 3242-559/0 52-3242/0 53-3242/0 559-3242/0", concat(fast, " "))
     local sepulcher, grom = ns.FlightPaths.Place(10), ns.FlightPaths.Place(20)
     check("T10 the places are where the player stood", near(sepulcher.north, 479, 2) and near(sepulcher.west, 1537, 2)
         and near(grom.north, -12414, 5) and near(grom.west, 146, 5) and ns.FlightPaths.Place(9999) == nil)
@@ -321,7 +321,8 @@ local function timeChecks()
         tostring(expected.arrivals[3])))
 
     for _, way in ipairs({ { "the Sepulcher to Grom'gol", { 10, 13, 17, 21, 20 }, 486.4 }, { "and back", { 20, 21, 17, 13, 10 }, 777.6 },
-        { "Mount Hyjal to Everlook", { 559, 3242, 53 }, 117 } }) do
+        { "Mount Hyjal to Everlook", { 559, 3242, 53 }, 117 }, { "the Undercity to Kargath", { 11, 21 }, 336.6 },
+        { "the Undercity to Booty Bay", { 11, 21, 20, 18 }, 571.1 } }) do
         expected = Times.Expect(way[2])
         local whole = expected and expected.arrivals[#way[2]]
         check("T10 " .. way[1] .. ", with the faster speed kept until it lands, is near what was flown", near(whole, way[3], 3.5), whole)

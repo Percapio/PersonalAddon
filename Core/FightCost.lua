@@ -8,6 +8,10 @@
 --
 -- THE MIDDLE ONE, NEVER THE MEAN: one fight out of fifty that cost five times as much would move a mean by a tenth.
 --
+-- LOW-LEVEL MOBS TEACH NOTHING. What one far under the player's level costs is not what its points say: for elites some
+-- forty levels under it, three times that. So a fight with one in it is left out of all that is learned here
+-- (20270102-Patch10.md section 3).
+--
 -- A MOB'S PLAIN POINTS. Neither casting nor being nearly dead is in them, so what the log says beside them is what casting
 -- adds (D3).
 --
@@ -49,11 +53,26 @@ end
 
 -- What a fight says (section 3.2) -----------------------------------------------------------------------------------
 
--- Whether a fight teaches: it has its mobs, was fought alone and won, and nothing in it was beyond every score. What is
--- divided by has to be known, and above 0.
+-- How many of the mobs that a fight lists are low-level. One without points is beyond every score, and none of them.
+local function lowLevelMobs(fight)
+    local count = 0
+    for _, mob in ipairs(fight.mobs or {}) do
+        count = count + (mob.points and mob.points < ns.LOW_LEVEL_POINTS and 1 or 0)
+    end
+    return count
+end
+
+-- Whether a fight was against low-level mobs alone, by those it lists. One in which the player died never was, and none with
+-- a mob beyond every score, which may be among those that are only counted.
+function FightCost.IsLowLevelFight(fight)
+    return fight.mobs ~= nil and not fight.died and not fight.beyond and lowLevelMobs(fight) == #fight.mobs
+end
+
+-- Whether a fight teaches: it has its mobs and none of them is low-level, it was fought alone and won, and nothing in it
+-- was beyond every score. What is divided by has to be known, and above 0.
 local function teaches(fight)
-    return fight.mobs ~= nil and not fight.shared and fight.won == true and not fight.beyond and isAbove0(fight.health)
-        and isAbove0(fight.taken) and isAbove0(fight.pointSeconds)
+    return fight.mobs ~= nil and lowLevelMobs(fight) == 0 and not fight.shared and fight.won == true and not fight.beyond
+        and isAbove0(fight.health) and isAbove0(fight.taken) and isAbove0(fight.pointSeconds)
 end
 
 -- What a point cost in a fight that teaches, of a full health a second.
@@ -252,20 +271,27 @@ end
 
 -- How near the expected costs came: { fights, near, ratio? }.
 -- pre:  fights are newest first
--- post: over the newest TEACHING_FIGHTS that were fought alone and won, with a cost expected and a real one: how many they
---       are, how many were expected within a half of it either way, and the middle one of expected over real, nil without
---       a fight
+-- post: over the newest TEACHING_FIGHTS that teach and had a cost expected: how many they are, how many were expected
+--       within a half of what they cost, either way, and the middle one of expected over real, nil without a fight
 function FightCost.Hindsight(fights)
     local ratios, near = {}, 0
     for _, fight in ipairs(fights) do
-        local cost = FightCost.CostOf(fight)
         if #ratios >= ns.TEACHING_FIGHTS then
             break
-        elseif fight.won and not fight.shared and fight.expected and isAbove0(cost) then
-            local ratio = fight.expected / cost
+        elseif fight.expected and teaches(fight) then
+            local ratio = fight.expected / FightCost.CostOf(fight)
             ratios[#ratios + 1] = ratio
             near = near + (ratio <= NEAR and ratio >= 1 / NEAR and 1 or 0)
         end
     end
     return { fights = #ratios, near = near, ratio = middleOf(ratios) }
+end
+
+-- How many fights are left out of all that for a low-level mob.
+function FightCost.LeftOut(fights)
+    local count = 0
+    for _, fight in ipairs(fights) do
+        count = count + (lowLevelMobs(fight) > 0 and 1 or 0)
+    end
+    return count
 end

@@ -2,7 +2,7 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.23.1
+## Version: 1.23.3
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
 ## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes, PersonalAddonFlights, PersonalAddonFights
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their

@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.23.1-patch09"
+ns.VERSION = "1.23.3-patch11"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -1131,3 +1131,9 @@ ns.LIST_LEAVE_LOOK_SECONDS = 0.2
 -- A button for one pixel that is held goes on after the first of these, once every second of them (section 6.4).
 ns.NUDGE_DELAY_SECONDS = 0.4
 ns.NUDGE_REPEAT_SECONDS = 0.05
+
+-- Patch 10: fights against mobs far under the player's level (Architecture/20270102-Patch10.md section 6) ---
+
+-- A mob worth fewer points than this is low-level: a normal one more than ten levels under the player, an elite more
+-- than twenty-one. A fight with one in it teaches nothing. A choice, as the score's (PROJECT.md S30).
+ns.LOW_LEVEL_POINTS = 0.1

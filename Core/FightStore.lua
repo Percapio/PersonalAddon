@@ -7,7 +7,8 @@
 -- in each row of the gauge of then, and none of the others. The bind leaves nothing in between, so a reader has to ask two
 -- things: whether it has bars, and whether it has mobs.
 --
--- WHICH ONE GOES when there is one too many: of the older ones the one that cost the least, for the costly ones are what
+-- WHICH ONE GOES when there is one too many: one against mobs far under the player's level, which says nothing of the next
+-- (20270102-Patch10.md section 4). Without one, of the older ones the one that cost the least, for the costly ones are what
 -- the log is there to remember (D8).
 --
 -- FOR EVERY CHARACTER OF THE ACCOUNT, and without a name in it: a fight is numbers, and a kind is a creature's id.
@@ -239,9 +240,15 @@ end
 
 -- Which fight goes when there is one too many.
 -- pre:  there are more than FIGHT_LOG_CAPACITY, oldest first
--- post: its place: of those older than the newest FIGHT_LOG_RECENT the one that cost the least damage, and of equals the
---       oldest. One in which the player died cost more than any, and one whose damage is not known costs nothing
+-- post: its place. The oldest against low-level mobs alone, wherever it stands but at the end: the newest fight stays, to
+--       be seen. Without one, of those older than the newest FIGHT_LOG_RECENT the one that cost the least damage, and of
+--       equals the oldest. One in which the player died cost more than any, and one whose damage is not known costs nothing
 local function spareFight(fights)
+    for index = 1, #fights - 1 do
+        if ns.FightCost.IsLowLevelFight(fights[index]) then
+            return index
+        end
+    end
     local spare, least = 1, huge
     for index = 1, #fights - ns.FIGHT_LOG_RECENT do
         local fight = fights[index]
