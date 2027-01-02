@@ -1045,12 +1045,12 @@ ns.Registry.Register(FEATURE_ID, {
         },
         anchorOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal offset", order = 1,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -300, maximum = 300, step = 1,
         },
         anchorOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 2,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -300, maximum = 300, step = 1,
         },
         -- Patch 03 section 8.2.

@@ -13,6 +13,10 @@
 -- sweeps and no token can go stale. The panel runs only in combat, on its own timer.
 -- Its two event handlers record state and schedule; every client read happens a
 -- frame later (README rules 1 and 5). Every frame is made at enable.
+--
+-- Grouped with the other combat windows, it begins at the damage breakdown's corner and the
+-- posture gauge stands on it (Architecture/20270101-Patch09.md section 7). It tells
+-- Core/RestPlace.lua when it comes up and when it goes, and never learns who stands there.
 
 local ADDON_NAME, ns = ...
 
@@ -81,6 +85,8 @@ local state = {
     sweepCount = 0,
     platesCheckPending = false,
     anchorIsPlayerFrame = false,
+    -- Whether it begins where the group of the combat windows does.
+    anchorIsGroup = false,
     -- Kept here rather than asked of the frame: IsShown is a secret-capable method,
     -- and this is the only code that shows or hides the panel.
     panelShown = false,
@@ -323,6 +329,13 @@ local function anchorPanel()
     if not state.panel then
         return
     end
+    local corner = ns.RestPlace.CornerFor(FEATURE_ID)
+    state.anchorIsGroup = corner ~= nil
+    if corner then
+        ns.PanelChrome.Place(state.panel, corner, "BOTTOMLEFT", "BOTTOMLEFT",
+            { scale = state.settings.scale, offsetX = 0, offsetY = 0 })
+        return
+    end
     local anchorFrame, panelPoint, anchorPoint, usedPlayerFrame = resolvePanelAnchor()
     if not anchorFrame then
         ns.Log.OnceError("threat:noanchor",
@@ -459,6 +472,17 @@ local function ensurePanel()
     return state.panel
 end
 
+-- The one place where the panel comes up or goes: what stands on it is told.
+local function showPanel(shown)
+    if shown then
+        state.panel:Show()
+    else
+        state.panel:Hide()
+    end
+    state.panelShown = shown
+    ns.RestPlace.BottomShown(FEATURE_ID, shown)
+end
+
 local function releaseRows()
     local liveRows = state.liveRows
     for index = #liveRows, 1, -1 do
@@ -588,16 +612,13 @@ local function renderRows(count, targetPlate, counters)
     raiseTo(counters, "rowsShownMax", drawCount)
     raiseTo(counters, "rowsTruncated", count - drawCount)
 
-    local panel = state.panel
     if drawCount == 0 and not settings.showWhenEmpty then
-        panel:Hide()
-        state.panelShown = false
+        showPanel(false)
         return drawCount
     end
-    panel:SetHeight(PANEL_PADDING * 2 + max(1, drawCount) * ROW_HEIGHT
+    state.panel:SetHeight(PANEL_PADDING * 2 + max(1, drawCount) * ROW_HEIGHT
         + max(0, drawCount - 1) * ROW_SPACING)
-    panel:Show()
-    state.panelShown = true
+    showPanel(true)
     return drawCount
 end
 
@@ -664,8 +685,7 @@ local function showPlaceholders()
 
     state.panel:SetHeight(PANEL_PADDING * 2 + max(1, drawCount) * ROW_HEIGHT
         + max(0, drawCount - 1) * ROW_SPACING)
-    state.panel:Show()
-    state.panelShown = true
+    showPanel(true)
     return drawCount
 end
 
@@ -674,8 +694,7 @@ local function clearPlaceholders()
     state.drawnCount = 0
     state.truncatedCount = 0
     if state.panel then
-        state.panel:Hide()
-        state.panelShown = false
+        showPanel(false)
     end
 end
 
@@ -770,9 +789,8 @@ local function goIdle()
         releaseRows()
     end
     if state.panel then
-        state.panel:Hide()
+        showPanel(false)
     end
-    state.panelShown = false
     state.drawnCount = 0
     state.truncatedCount = 0
     trim(ordered, 0)
@@ -852,6 +870,10 @@ local function enable(config)
     ensurePanel()
     applyWidth()
     anchorPanel()
+    ns.RestPlace.JoinBottom({
+        featureId = FEATURE_ID, order = ns.GROUP_BOTTOM_ORDER.threatPanel, frame = state.panel,
+        due = ns.RestPlace.DUE.IN_FIGHT, regrouped = anchorPanel,
+    })
     registerPreview()
 
     local tokens = state.tokens
@@ -884,6 +906,7 @@ local function disable()
     state.generation = state.generation + 1
     ns.Preview.Unregister(ns.PREVIEW_PANEL.THREAT_PANEL)
     goIdle()
+    ns.RestPlace.LeaveBottom(FEATURE_ID)
     for index = #state.tokens, 1, -1 do
         ns.Dispatch.Unsubscribe(state.tokens[index])
         state.tokens[index] = nil
@@ -956,12 +979,14 @@ ns.Registry.Register(FEATURE_ID, {
         -- Phase 12: wide enough to reach across the screen from the player frame.
         anchorOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal offset", order = 5,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
+            description = "Not used while the combat windows are grouped: the damage breakdown's place is.",
             minimum = -1200, maximum = 1200, step = 1,
         },
         anchorOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 6,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
+            description = "Not used while the combat windows are grouped: the damage breakdown's place is.",
             minimum = -800, maximum = 800, step = 1,
         },
         showLevel = {
@@ -1035,6 +1060,7 @@ ns.ThreatPanel = {
             rowsTruncated = state.truncatedCount,
             panelShown = state.panelShown,
             anchorIsPlayerFrame = state.anchorIsPlayerFrame == true,
+            anchorIsGroup = state.anchorIsGroup,
             rows = rows,
             -- Patch 03 section 5.5 (audit finding 4): the choice from the store at this
             -- call, with no client read; the role and Auto reading as the last sweep left

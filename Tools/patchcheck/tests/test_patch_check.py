@@ -457,8 +457,8 @@ class RealExportTests(unittest.TestCase):
         # 206-225 (Phase 30 section 10). Patch 07 retired 225 and added two, 226 and 227: 214 - 1 + 2
         # (Patch 07 section 10). Phase 31 added five, premises 228-232 (Phase 31 section 11). Phase 32 added
         # nineteen, premises 233-251 (Phase 32 section 10). Phase 33 added fourteen, premises 252-265 (Phase 33
-        # section 12).
-        self.assertEqual(len(register), 253)
+        # section 12). Patch 09 added five, premises 266-270 (Patch 09 section 9).
+        self.assertEqual(len(register), 258)
         current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
         by_id = {premise.id: premise for premise in register}
         for premise_id in ("BAR-VALUE-TAKES-HIDDEN", "BAR-RANGE-TAKES-HIDDEN", "TEXT-TAKES-HIDDEN",
@@ -883,6 +883,22 @@ class RealExportTests(unittest.TestCase):
                 self.assertIn(check["file"], current.load_set.files)
                 text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
                 self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
+
+    def test_t44_the_patch09_premises_hold_on_the_current_export(self):
+        # Architecture/20270101-Patch09.md section 9. As T43: the damage done, in the log; a button that acts as the mouse
+        # goes down, and the word for the one that is held; a pixel in the units of a place; and where a scaled box's sides
+        # are.
+        register = premises.load_register(patch_check.default_paths().register)
+        current = views.build_view(paths.EXPORT, paths.load_config(), premises.call_names(register))
+        by_id = {premise.id: premise for premise in register}
+        for premise_id in ("METER-DAMAGE-DONE", "CLICK-ON-PRESS", "MOUSE-BUTTON-HELD", "PIXEL-BY-LAYOUT-SCALE",
+                           "SCALED-FRAME-SIDES"):
+            check = by_id[premise_id].check
+            outcome = premises.evaluate_premise(by_id[premise_id], current, None)
+            self.assertEqual(outcome.status, premises.HOLDS, f"{premise_id}: {outcome.evidence}")
+            self.assertIn(check["file"], current.load_set.files)
+            text = (paths.addons_root(current.root) / check["file"]).read_text(encoding="utf-8", errors="replace")
+            self.assertEqual(len(re.findall(check["regex"], text, re.MULTILINE)), 1, premise_id)
 
     def test_t15_every_file_in_running_stacks_is_in_the_load_set(self):
         loaded = {name.lower() for name in load_set.resolve_load_set(paths.EXPORT).files}

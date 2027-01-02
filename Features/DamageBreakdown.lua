@@ -30,6 +30,9 @@
 --
 -- Phase 30 (Architecture/20261226-Phase30.md section 6.2): the panel says where it is, and
 -- steps aside when asked. The flight countdown asks, and this feature never learns who did.
+--
+-- Patch 09 (Architecture/20270101-Patch09.md section 7): it tells Core/RestPlace.lua when it
+-- comes up and when it goes. Grouped, the combat windows stand on it, and begin at its corner.
 
 local ADDON_NAME, ns = ...
 
@@ -587,6 +590,16 @@ local function ensurePanel()
     return panel
 end
 
+-- The one place where the panel comes up or goes: what stands on it is told.
+local function showPanel(shown)
+    if shown then
+        state.panel:Show()
+    else
+        state.panel:Hide()
+    end
+    ns.RestPlace.BottomShown(FEATURE_ID, shown)
+end
+
 local function releaseRows()
     for index = #state.liveRows, 1, -1 do
         ns.FramePool.Release(state.rowPool, state.liveRows[index])
@@ -615,12 +628,8 @@ local function showIfDue()
     if not state.panel or ns.Preview.IsEnabled() then
         return
     end
-    if state.enabled and not state.standingAside and not hiddenForCombat()
-            and (#state.liveRows > 0 or state.settings.showWhenEmpty) then
-        state.panel:Show()
-    else
-        state.panel:Hide()
-    end
+    showPanel(state.enabled and not state.standingAside and not hiddenForCombat()
+        and (#state.liveRows > 0 or state.settings.showWhenEmpty))
 end
 
 -- The header, row and height layout both the real breakdown and the preview draw
@@ -698,7 +707,7 @@ local function drawRows(spellRows, otherRow, header)
 end
 
 local function renderBreakdown(breakdown)
-    local panel = ensurePanel()
+    ensurePanel()
 
     local rows = breakdown and breakdown.rows or {}
     local other = breakdown and breakdown.other or nil
@@ -718,7 +727,7 @@ local function renderBreakdown(breakdown)
         state.header:SetText("")
         state.header:Hide()
         state.headerText = nil
-        panel:Hide()
+        showPanel(false)
         return
     end
 
@@ -762,7 +771,7 @@ local function showPlaceholders()
 
     local shown = drawRows(apportioned.spells, apportioned.other,
         headerText(PREVIEW_DURATION_SECONDS, merged))
-    state.panel:Show()
+    showPanel(true)
     return shown
 end
 
@@ -785,7 +794,7 @@ local function clearPlaceholders()
     end
     state.headerText = nil
     if state.panel then
-        state.panel:Hide()
+        showPanel(false)
     end
     if ns.Preview.IsEnabled() then
         return
@@ -896,7 +905,7 @@ local function onCombatStart()
     cancelSettleReads()
     -- Our own frame, hidden; the end-of-combat refresh and settle reads draw it again.
     if state.settings.hideInCombat and state.panel then
-        state.panel:Hide()
+        showPanel(false)
     end
 end
 
@@ -972,6 +981,10 @@ local function enable(config)
 
     ensurePanel()
     anchorPanel()
+    ns.RestPlace.JoinBottom({
+        featureId = FEATURE_ID, order = ns.GROUP_BOTTOM_ORDER.damageBreakdown, frame = state.panel,
+        due = ns.RestPlace.DUE.AT_REST,
+    })
     registerPreview()
     state.counters = ns.Diagnostics.CountersFor(FEATURE_ID)
 
@@ -1017,8 +1030,9 @@ local function disable()
     end
     state.headerText = nil
     if state.panel then
-        state.panel:Hide()
+        showPanel(false)
     end
+    ns.RestPlace.LeaveBottom(FEATURE_ID)
 
     for index = #state.tokens, 1, -1 do
         ns.Dispatch.Unsubscribe(state.tokens[index])
@@ -1094,12 +1108,12 @@ ns.Registry.Register(FEATURE_ID, {
         -- Phase 12: wide enough to reach across the screen from the player frame.
         anchorOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal offset", order = 5,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -1200, maximum = 1200, step = 1,
         },
         anchorOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 6,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -800, maximum = 800, step = 1,
         },
         showWhenEmpty = {

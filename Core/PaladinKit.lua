@@ -78,6 +78,11 @@ end
 for _, family in ipairs(ESCAPES) do
     IS_TOOL[family] = true
 end
+-- Which of the limit's tools a family is; the others get the player away, and hold no share.
+local LIMIT_TOOL = { [FAMILY.LAY_ON_HANDS] = TOOL.LAY_ON_HANDS, [FAMILY.HAMMER_OF_JUSTICE] = TOOL.STUN }
+for _, family in ipairs(SHIELDS) do
+    LIMIT_TOOL[family] = TOOL.SHIELD
+end
 
 local USE = { OFFENCE = "Offence", HEAL = "Heal", HAMMER = "Hammer" }
 PaladinKit.MANA = MANA
@@ -422,6 +427,18 @@ function PaladinKit.NoteCast(spellId, now)
     if IS_SHIELD[family] then
         state.forbearanceUntil = now + ns.FORBEARANCE_SECONDS
     end
+end
+
+-- Which of the limit's tools were spent since a moment, as a set by TOOL: those with a cast of their own seen then or later
+-- (20270101-Patch09.md section 4.1). A potion is Core/HealingPotions.lua's to tell.
+function PaladinKit.SpentSince(beganAt)
+    local spent = {}
+    for family, castAt in pairs(state.castAt) do
+        if LIMIT_TOOL[family] and castAt >= beganAt then
+            spent[LIMIT_TOOL[family]] = true
+        end
+    end
+    return spent
 end
 
 -- What Hammer of Wrath says of the player's target (20270101-Phase33.md section 5.3): whether it can finish it, and

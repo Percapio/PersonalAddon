@@ -3,7 +3,7 @@
 -- without animation groups, neither with a mob's kind of power, a tooltip's lines or an item's cooldown; "-upgrade", the
 -- settings and fights of 1.22; "-refused", one that will not deliver PLAYER_REGEN_ENABLED. Groups: F the score, T the
 -- tools, Q the potions, W the watch, G the gauge, M the tags, L the log, S the store, R the place, B the trinket box, P its
--- tooltip, D commands, O other clients, X never, V the version.
+-- tooltip, D commands, O other clients, X never. The version is testsPatch09.lua's since Patch 09.
 
 local SESSION = HARNESS_SESSION
 local ns = HARNESS_NS
@@ -1179,10 +1179,10 @@ local function logView()
     return ns.FightLog.Inspect()
 end
 
-local SCORE_COLUMN = 6
+local EXPECTED_COLUMN = 9
 
-local function scoreCell(row)
-    return logView().window.lines[row][SCORE_COLUMN].text
+local function expectedCell(row)
+    return logView().window.lines[row][EXPECTED_COLUMN].text
 end
 
 local OLD_FIGHT = {
@@ -1253,16 +1253,19 @@ local function theLog()
     end
     slash("fights")
     local window = logView().window
-    check("L3 the score's column", window.headings[SCORE_COLUMN].text == "Score" and scoreCell(3) == "2.4" and scoreCell(2) == "6.1 RUN", scoreCell(2))
-    check("L3 with a mob beyond every score", scoreCell(1) == "?? RUN", scoreCell(1))
-    check("L3 and a dash for a fight of 1.22", scoreCell(4) == "\226\128\148", scoreCell(4))
+    -- Since Patch 09 the score is /pa fights last's alone, and its column says what the fight was expected to cost.
+    check("L3 the score has no column any more", window.headings[EXPECTED_COLUMN].text == "Expected" and #window.headings == 10,
+        window.headings[EXPECTED_COLUMN].text)
+    check("L3 nobody asked what a fight of 1.23 would cost", expectedCell(3) == "\226\128\148" and expectedCell(2) == "\226\128\148"
+        and expectedCell(1) == "\226\128\148", expectedCell(2))
+    check("L3 nor one of 1.22", expectedCell(4) == "\226\128\148", expectedCell(4))
     local lefts, overlap = {}, false
     for index, text in ipairs(window.headings) do
         local left = text.points[1][4]
         overlap = overlap or (index > 1 and left < lefts[index - 1])
         lefts[index] = left + text.width
     end
-    check("L3 in a window of 616, no column over another", window.frame.width == 616 and not overlap and lefts[#lefts] == 608, lefts[#lefts])
+    check("L3 in a window of 706, no column over another", window.frame.width == 706 and not overlap and lefts[#lefts] == 698, lefts[#lefts])
     slash("fights")
 
     local report = said("fights last")
@@ -1549,6 +1552,7 @@ local function theBox()
     HARNESS.advance(1)
     check("B2 with a trinket worn the bags are not asked", HARNESS.slotItemCalls == asked, HARNESS.slotItemCalls - asked)
     HARNESS.carryTrinket(0, 1, IDOL)
+    HARNESS.onFrame(box().box.frame)
     HARNESS.click(box().box.rows[1])
     asked = HARNESS.slotItemCalls
     HARNESS.advance(1)
@@ -1595,10 +1599,9 @@ local function tipLines()
     return concat(parts, " | ")
 end
 
--- The mouse onto a frame, or off everything; it has moved.
+-- The mouse onto a frame, and so onto what it stands in, or off everything; it has moved.
 local function point(frame)
-    HARNESS.mouseOver = frame and { [frame] = true } or {}
-    HARNESS.pointer = { HARNESS.pointer[1] + 1, HARNESS.pointer[2] }
+    HARNESS.onFrame(frame)
 end
 
 local function hover(frame)
@@ -1648,7 +1651,7 @@ local function theTip()
     hover(listed[2])
     check("P2 by its own place in the bags", tipLines() == "Totem of Testing", tipLines())
 
-    HARNESS.mouseOver = { [rows[1]] = true }
+    point(rows[1])
     HARNESS.now = ceil(HARNESS.now)
     tick()
     local reads = HARNESS.tipReads
@@ -1845,7 +1848,7 @@ local function theCommands()
     check("D2 /pa trinkets says shown at rest", has(report, "trinket box: shown") and has(report, "tipsShown="), report)
 end
 
--- X, V ------------------------------------------------------------------------------------------------------------------------------------------------
+-- X -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 -- Whether a hidden value stands anywhere in a table.
 local function hiddenIn(value, seen)
@@ -2056,7 +2059,6 @@ local SESSIONS = {
     ["phase33-refused"] = refusedSession,
 }
 
-check("V1 the version is Phase 33's", ns.VERSION == "1.23.0-phase33", ns.VERSION)
 -- The body runs under xpcall, so a breakage that raises still reports the checks before it, and says where.
 local bodyOk, bodyError = xpcall(SESSIONS[SESSION], debug.traceback)
 if not bodyOk then

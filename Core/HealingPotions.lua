@@ -11,6 +11,8 @@
 --
 -- "COULD NOT TELL" IS NEVER "HAS NONE" (README rule 10). Bags, a name or a Use that does not read leave it unknown
 -- whether a potion is carried, and an unknown one counts as ready.
+--
+-- ONE THAT WAS DRUNK IS ONE LESS. The fight log asks that at the fight's end (20270101-Patch09.md section 4.1).
 
 local ADDON_NAME, ns = ...
 
@@ -40,6 +42,8 @@ local state = {
     -- The ids of the potions that were in the bags as the fight opened, and whether something there could not be told.
     carried = {},
     unsure = false,
+    -- By the same ids, how many there were of each, of those whose count read.
+    opening = {},
 }
 
 local function bump(name)
@@ -82,7 +86,11 @@ local function tell(itemId, potionUse)
     return potion
 end
 
--- Finds the healing potions the player carries.
+local function readCount(itemId)
+    return ClientRead.Call(apiFunction("C_Item", "GetItemCount"), "number", itemId)
+end
+
+-- Finds the healing potions the player carries, and counts them.
 -- pre:  called as a fight opens, and only then
 function HealingPotions.Refresh()
     local carried, unsure = {}, false
@@ -105,15 +113,32 @@ function HealingPotions.Refresh()
             end
         end
     end
-    state.carried, state.unsure = carried, unsure
+    local opening = {}
+    for itemId in pairs(carried) do
+        local countKind, count = readCount(itemId)
+        opening[itemId] = countKind == PLAIN and count or nil
+    end
+    state.carried, state.unsure, state.opening = carried, unsure, opening
     if unsure then
         bump("bagsUnread")
     end
 end
 
+-- Whether a healing potion was drunk since the fight opened: fewer of one are carried than then. A count that does not read
+-- is no fewer.
+function HealingPotions.Drunk()
+    for itemId, count in pairs(state.opening) do
+        local kind, left = readCount(itemId)
+        if kind == PLAIN and left < count then
+            return true
+        end
+    end
+    return false
+end
+
 -- How one kind of potion stands: ABSENT once the last is drunk.
 local function standingOf(itemId)
-    local countKind, count = ClientRead.Call(apiFunction("C_Item", "GetItemCount"), "number", itemId)
+    local countKind, count = readCount(itemId)
     if countKind ~= PLAIN then
         return TOOL_STATE.UNREAD
     elseif count <= 0 then

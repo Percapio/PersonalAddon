@@ -134,7 +134,7 @@ local COUNTER_NAMES = {
     "repliesRead", "repliesUnmatched", "repliesHidden", "repliesUnavailable", "inboxDropped",
     "offersOpened", "offersTaken", "offersDeclined", "offersUnanswered",
     "membersSilent", "membersLater", "membersRefused", "membersGone",
-    "heldForCombat", "partyUnread", "lockdownUnread", "mapUnread", "combatUnread", "logUnreadable",
+    "listsLeft", "heldForCombat", "partyUnread", "lockdownUnread", "mapUnread", "combatUnread", "logUnreadable",
     "inlineDrift", "callsRaised",
 }
 
@@ -158,6 +158,8 @@ local state = {
     box = nil,
     list = nil,
     listOpen = false,
+    -- While the list is open: asks whether the mouse has left the box and it (20270101-Patch09.md section 5.2).
+    leaveTicker = nil,
     builds = 0,
     bagShown = false,
     poll = nil,
@@ -1259,11 +1261,41 @@ local function drawButton(button, lit)
     button.lit = lit
 end
 
+local function stopLeaveLooks()
+    if state.leaveTicker and state.leaveTicker.Cancel then
+        state.leaveTicker:Cancel()
+    end
+    state.leaveTicker = nil
+end
+
 local function closeList()
     state.listOpen = false
+    stopLeaveLooks()
     if state.list then
         state.list.frame:Hide()
     end
+end
+
+-- Closes the open list once the mouse has left the box and it. By a timer of its own, because this box looks once a second;
+-- whatever closes the list stops it.
+local function startLeaveLooks()
+    stopLeaveLooks()
+    local leaving, ticker = ns.LeaveWatch.New(), nil
+    ticker = C_Timer.NewTicker(ns.LIST_LEAVE_LOOK_SECONDS, function()
+        if state.leaveTicker ~= ticker then
+            return
+        end
+        local ok, err = ns.Isolation.Call(function()
+            if ns.LeaveWatch.HasLeft(leaving, { state.box.frame, state.list.frame }, GetTime()) then
+                bump("listsLeft")
+                closeList()
+            end
+        end)
+        if not ok then
+            ns.Registry.Fault(FEATURE_ID, "raised looking whether the mouse has left the zone list", err)
+        end
+    end)
+    state.leaveTicker = ticker
 end
 
 local function placeListItem(region, top)
@@ -1407,6 +1439,7 @@ local function onShareClick()
     refresh()
     if state.listOpen then
         state.list.frame:Show()
+        startLeaveLooks()
     end
 end
 

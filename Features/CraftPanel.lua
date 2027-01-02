@@ -920,12 +920,12 @@ ns.Registry.Register(FEATURE_ID, {
         panelOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal offset", order = 1,
             description = "From the profession window's right edge. 80 clears its side tabs.",
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -400, maximum = 400, step = 1,
         },
         panelOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 2,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -400, maximum = 400, step = 1,
         },
         showZones = {

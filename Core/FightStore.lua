@@ -1,10 +1,14 @@
 -- Core/FightStore.lua
--- The last fifty fights, and the kinds of creature that have run from the player, in PersonalAddonFights
--- (Architecture/20270101-Phase32.md section 4.3; 20270101-Phase33.md section 9.1).
+-- The last two hundred fights, and the kinds of creature that have run from the player, in PersonalAddonFights
+-- (Architecture/20270101-Phase32.md section 4.3; 20270101-Phase33.md section 9.1; 20270101-Patch09.md section 4.2).
 --
--- A FIGHT HAS ONE OF TWO SHAPES. Since 1.23 it has its highest score, the seconds of RUN, and those at each number of
--- DEF's bars. A fight of 1.22 has the seconds in each row of the gauge of then, and none of the others. The bind leaves
--- nothing in between, so a reader has to ask one thing: whether it has bars.
+-- A FIGHT HAS ONE OF THREE SHAPES. Since 1.23 it has its highest score, the seconds of RUN, and those at each number of
+-- DEF's bars. Since 1.23.1 it has its mobs beside those, and what it was expected to cost. A fight of 1.22 has the seconds
+-- in each row of the gauge of then, and none of the others. The bind leaves nothing in between, so a reader has to ask two
+-- things: whether it has bars, and whether it has mobs.
+--
+-- WHICH ONE GOES when there is one too many: of the older ones the one that cost the least, for the costly ones are what
+-- the log is there to remember (D8).
 --
 -- FOR EVERY CHARACTER OF THE ACCOUNT, and without a name in it: a fight is numbers, and a kind is a creature's id.
 -- That a kind runs is all that is kept of it. This is no monster database (D23; Architecture/PROJECT.md, S29).
@@ -18,7 +22,7 @@ local ADDON_NAME, ns = ...
 local FightStore = {}
 ns.FightStore = FightStore
 
-local type, pairs, ipairs, format = type, pairs, ipairs, string.format
+local type, pairs, ipairs, next, format = type, pairs, ipairs, next, string.format
 local concat, remove, sort = table.concat, table.remove, table.sort
 local huge, min = math.huge, math.min
 
@@ -39,6 +43,11 @@ local NUMBERS = { "at", "seconds", "most", "adds", "runners", "gotAway", "offenc
 
 -- What a fight has beside its bars, since 1.23: its highest score, and the seconds the gauge said RUN.
 local SCORES = { "score", "run" }
+
+-- What it may have beside its mobs, since 1.23.1: the player's full health, the damage done, and the share it was expected
+-- to cost. And the marks it may have: that no number was enough, and that it was not fought alone.
+local MAY_HAVE = { "health", "done", "expected" }
+local MARKS = { "tooMuch", "shared" }
 
 local RETIRED_ROW = {}
 for _, row in ipairs(ns.FIGHT_LOG_RETIRED_ROWS) do
@@ -68,6 +77,15 @@ end
 -- A number a fight can have. NaN is not at least 0.
 local function trusted(value)
     return type(value) == "number" and value >= 0 and value < huge
+end
+
+local function isWhole(value, least)
+    return trusted(value) and value >= least and value % 1 == 0
+end
+
+-- Whether a value can be the id of a kind of creature.
+local function isId(value)
+    return isWhole(value, 1) and value <= LARGEST_ID
 end
 
 -- The seconds in each row of 1.22's gauge, or nil when one of them is no row or no such number.
@@ -116,9 +134,89 @@ local function isMark(value)
     return value == nil or type(value) == "boolean"
 end
 
+-- One mob of a fight, made anew, or nil. It may lack its points, when it was beyond every score, and its kind; what
+-- divides by its points needs them above 0.
+local function trustedMob(saved)
+    if type(saved) ~= "table" or not trusted(saved.came) or not trusted(saved.stayed)
+            or not isMark(saved.caster) or not isMark(saved.died)
+            or (saved.points ~= nil and not (trusted(saved.points) and saved.points > 0))
+            or (saved.kind ~= nil and not isId(saved.kind)) then
+        return nil
+    end
+    return {
+        points = saved.points, caster = saved.caster, kind = saved.kind, came = saved.came, stayed = saved.stayed,
+        died = saved.died,
+    }
+end
+
+-- The mobs a fight keeps: a list of 1 to FIGHT_LOG_MOBS and nothing else, or nil.
+local function trustedMobs(saved)
+    if type(saved) ~= "table" then
+        return nil
+    end
+    local mobs, count = {}, 0
+    for index, mob in pairs(saved) do
+        mobs[index] = isWhole(index, 1) and index <= ns.FIGHT_LOG_MOBS and trustedMob(mob) or nil
+        if not mobs[index] then
+            return nil
+        end
+        count = count + 1
+    end
+    return count > 0 and #mobs == count and mobs or nil
+end
+
+-- The tools spent in a fight, as a set with one of them at least, or nil and whether there was none to check.
+local function trustedTools(saved)
+    if saved == nil then
+        return nil, true
+    elseif type(saved) ~= "table" or next(saved) == nil then
+        return nil, false
+    end
+    local isTool, tools = {}, {}
+    for _, tool in ipairs(ns.FightScore.TOOLS) do
+        isTool[tool] = true
+    end
+    for tool, spent in pairs(saved) do
+        if not isTool[tool] or spent ~= true then
+            return nil, false
+        end
+        tools[tool] = true
+    end
+    return tools, true
+end
+
+-- Copies what a fight has since 1.23.1 into one of ours. False when one of its fields cannot be trusted. More mobs than
+-- are listed are told of beside a full list only, and a cost that was expected is either a share or too much.
+local function copyMobs(saved, fight)
+    local tools, sound = trustedTools(saved.tools)
+    local mobs = trustedMobs(saved.mobs)
+    if not mobs or not sound or not isWhole(saved.casters, 0) or not trusted(saved.pointSeconds)
+            or type(saved.won) ~= "boolean" or (saved.level ~= nil and not isWhole(saved.level, 1))
+            or (saved.more ~= nil and not (isWhole(saved.more, 1) and #mobs == ns.FIGHT_LOG_MOBS))
+            or (saved.tooMuch and saved.expected ~= nil) then
+        return false
+    end
+    for _, name in ipairs(MAY_HAVE) do
+        if saved[name] ~= nil and not trusted(saved[name]) then
+            return false
+        end
+        fight[name] = saved[name]
+    end
+    for _, name in ipairs(MARKS) do
+        if not isMark(saved[name]) then
+            return false
+        end
+        fight[name] = saved[name]
+    end
+    fight.mobs, fight.more, fight.casters, fight.pointSeconds = mobs, saved.more, saved.casters, saved.pointSeconds
+    fight.won, fight.level, fight.tools = saved.won, saved.level, tools
+    return true
+end
+
 -- A saved fight made anew from its own fields and no others, or nil when one of them cannot be trusted. The damage
 -- taken may be missing, and so may the two marks: that the player died, and that a mob was beyond every score. With bars
--- it is a fight of 1.23, which needs its score and RUN's seconds too, and any rows are nobody's; without, one of 1.22.
+-- it is a fight of 1.23, which needs its score and RUN's seconds too, and any rows are nobody's; with mobs as well, one of
+-- 1.23.1; without bars, one of 1.22.
 local function rebuiltFight(saved)
     if type(saved) ~= "table" or (saved.taken ~= nil and not trusted(saved.taken)) or not isMark(saved.died)
             or not isMark(saved.beyond) then
@@ -127,7 +225,7 @@ local function rebuiltFight(saved)
     local fight = { taken = saved.taken, died = saved.died }
     if saved.bars ~= nil then
         fight.bars, fight.beyond = trustedBars(saved.bars), saved.beyond
-        if not fight.bars or not copyNumbers(saved, fight, SCORES) then
+        if not fight.bars or not copyNumbers(saved, fight, SCORES) or (saved.mobs ~= nil and not copyMobs(saved, fight)) then
             return nil
         end
     else
@@ -139,7 +237,29 @@ local function rebuiltFight(saved)
     return copyNumbers(saved, fight, NUMBERS) and fight or nil
 end
 
--- The saved fights that can be trusted, oldest first, the newest of them when there are too many.
+-- Which fight goes when there is one too many.
+-- pre:  there are more than FIGHT_LOG_CAPACITY, oldest first
+-- post: its place: of those older than the newest FIGHT_LOG_RECENT the one that cost the least damage, and of equals the
+--       oldest. One in which the player died cost more than any, and one whose damage is not known costs nothing
+local function spareFight(fights)
+    local spare, least = 1, huge
+    for index = 1, #fights - ns.FIGHT_LOG_RECENT do
+        local fight = fights[index]
+        local cost = fight.died and huge or fight.taken or 0
+        if cost < least then
+            spare, least = index, cost
+        end
+    end
+    return spare
+end
+
+local function dropSpare(fights)
+    while #fights > ns.FIGHT_LOG_CAPACITY do
+        remove(fights, spareFight(fights))
+    end
+end
+
+-- The saved fights that can be trusted, oldest first, as many as there is room for.
 local function rebuiltFights(saved)
     local fights = {}
     for index = 1, #saved do
@@ -150,9 +270,7 @@ local function rebuiltFights(saved)
             bump("malformed")
         end
     end
-    while #fights > ns.FIGHT_LOG_CAPACITY do
-        remove(fights, 1)
-    end
+    dropSpare(fights)
     return fights
 end
 
@@ -160,7 +278,7 @@ end
 local function rebuiltKinds(saved)
     local ids = {}
     for id, runs in pairs(saved) do
-        if type(id) == "number" and id >= 1 and id <= LARGEST_ID and id % 1 == 0 and runs == true then
+        if isId(id) and runs == true then
             ids[#ids + 1] = id
         end
     end
@@ -205,9 +323,7 @@ end
 function FightStore.Add(record)
     local fights = state.store.fights
     fights[#fights + 1] = record
-    while #fights > ns.FIGHT_LOG_CAPACITY do
-        remove(fights, 1)
-    end
+    dropSpare(fights)
 end
 
 -- The fights, newest first, as a new list of the saved records.

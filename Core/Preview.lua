@@ -199,7 +199,9 @@ end
 
 -- Brings one group to its subject: the subject shown, every other member of the
 -- group cleared and reported. Called whenever the subject could have changed --
--- a focus change, a registration, an unregistration.
+-- a focus change, a registration, an unregistration. Since Patch 09 (decision D22)
+-- that is so for a member that shows something real as well: the last fight's
+-- breakdown lay under the threat panel's sample, in the same place.
 local function applyGroup(group)
     local subject = groupSubject(group)
     local members = GROUP_MEMBERS[group] or {}
@@ -212,9 +214,7 @@ local function applyGroup(group)
             -- now would still say ENABLED. It is resolved when reported instead.
             record(panelId, OUTCOME.SKIPPED, nil)
         elseif panelId ~= subject then
-            if state.raised[panelId] then
-                clearWindow(panelId)
-            end
+            clearWindow(panelId)
             record(panelId, OUTCOME.DEFERRED, subject)
         else
             showWindow(panelId)

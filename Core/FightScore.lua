@@ -7,7 +7,8 @@
 -- its share of it away. The weights and the shares are choices, in Core/Constants.lua (S30).
 --
 -- Pure: it reads no client value, keeps nothing and knows no feature. What could not be read counts as the common case,
--- so nothing unread ever says to leave. Core/FightWatch.lua is its one caller.
+-- so nothing unread ever says to leave. Core/FightWatch.lua asks it for the gauge, and the fight log for the points of a
+-- mob by its rank and level alone (20270101-Patch09.md section 3.1).
 
 local ADDON_NAME, ns = ...
 
@@ -35,13 +36,12 @@ local WORLD_BOSS = "worldboss"
 -- Shares and levels are sums and products of fractions, so a score that is the limit may come out a hair beside it.
 local HAIR = 1e-9
 
--- One mob's points.
--- pre:  strength is { rank?, level?, caster?, finishable }: rank the client's word, level as the client gave it, each nil
---       while it has not read. playerLevel as it reads now, or nil
+-- One mob's points by its rank and its level alone, always above 0.
+-- pre:  strength is { rank?, level?, ... }: rank the client's word, level as the client gave it, each nil while it has not
+--       read. playerLevel as it reads now, or nil
 -- post: BEYOND for a level that the client hides, which is not above 0 (premise LEVEL-HIDDEN-NOT-POSITIVE), and for a
---       world boss. Otherwise the rank's points, more for each level above the player's and less for each below, more for
---       a caster, and a quarter for one that Hammer of Wrath can finish
-function FightScore.WeightOf(strength, playerLevel)
+--       world boss. Otherwise the rank's points, more for each level above the player's and less for each below
+function FightScore.PlainPoints(strength, playerLevel)
     local rank, level = strength.rank, strength.level
     if rank == WORLD_BOSS or (level and level <= 0) then
         return BEYOND
@@ -50,6 +50,18 @@ function FightScore.WeightOf(strength, playerLevel)
     if level and playerLevel then
         local above = level - playerLevel
         points = points * (above > 0 and ns.SCORE_ABOVE or ns.SCORE_BELOW) ^ (above > 0 and above or -above)
+    end
+    return points
+end
+
+-- One mob's points, as the gauge counts them.
+-- pre:  strength as above, with { caster?, finishable }
+-- post: BEYOND as above. Otherwise its plain points, more for a caster, and a quarter for one that Hammer of Wrath can
+--       finish
+function FightScore.WeightOf(strength, playerLevel)
+    local points = FightScore.PlainPoints(strength, playerLevel)
+    if points == BEYOND then
+        return BEYOND
     end
     if strength.caster then
         points = points * ns.SCORE_CASTER

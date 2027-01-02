@@ -83,6 +83,9 @@ function ConfigSchema.Declare(featureId, keySchemas)
             distinctFrom = declaration.distinctFrom,
             curated = (declaration.curated ~= false),
             unit = declaration.unit or UNIT.PLAIN,
+            -- A number that says where something stands (Patch 09 section 6.1). What it
+            -- means, as the unit is; the settings window moves one by single pixels.
+            place = declaration.place == true,
             order = declaration.order,
             group = declaration.group,
             groupDescription = declaration.groupDescription,

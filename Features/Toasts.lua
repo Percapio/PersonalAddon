@@ -1330,12 +1330,12 @@ ns.Registry.Register(FEATURE_ID, {
         },
         anchorOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal position", order = 6,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -800, maximum = 800, step = 1,
         },
         anchorOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical position, from the top", order = 7,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -800, maximum = 0, step = 1,
         },
         minimumQuality = {

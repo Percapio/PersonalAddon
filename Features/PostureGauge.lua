@@ -15,7 +15,8 @@
 --
 -- The gauge is ours, under UIParent. It takes the mouse in the preview alone, where it can be dragged; in a fight it is
 -- click-through (README rule 6). Out of a fight its place is the trinket box's and the Fight log button's, by
--- Core/RestPlace.lua.
+-- Core/RestPlace.lua, which stands the gauge as well. Grouped with the other combat windows it stands on the threat panel,
+-- and cannot be dragged (20270101-Patch09.md section 7).
 
 local ADDON_NAME, ns = ...
 
@@ -243,10 +244,6 @@ end
 
 -- Its place (section 7.4) --------------------------------------------------------------------------------------------
 
-local function place()
-    ns.PanelChrome.Place(state.chrome.frame, _G.UIParent, "CENTER", "CENTER", state.settings)
-end
-
 -- Keeps one offset: whole, within the setting's bounds, which the store would otherwise refuse, and shown by the
 -- settings window's slider.
 local function keepOffset(key, offset)
@@ -277,8 +274,8 @@ local function keepPlace()
     keepOffset("offsetY", y * state.settings.scale - screenY)
 end
 
--- Ends a move, and puts the gauge where its settings say: where it was dropped, or, when the move was cut short, where
--- it was. Told that it is not placed by the user, the client saves no place of its own.
+-- Ends a move, and has the gauge stood where its settings say: where it was dropped, or, when the move was cut short,
+-- where it was. Told that it is not placed by the user, the client saves no place of its own.
 local function endDrag(dropped)
     local frame = state.chrome.frame
     state.dragging = false
@@ -287,7 +284,8 @@ local function endDrag(dropped)
     if dropped then
         keepPlace()
     end
-    place()
+    RestPlace.StandAnew(FEATURE_ID)
+    RestPlace.Arrange()
 end
 
 local function onDragStart(frame)
@@ -357,11 +355,16 @@ local function endSample()
     RestPlace.SetSample(false)
 end
 
+-- In the preview the gauge can be dragged, unless it stands where the group does.
+local function takeMouse()
+    state.chrome.frame:EnableMouse(not RestPlace.IsGrouped())
+end
+
 -- The preview's: half of each column, to be dragged into place. Answers the rows drawn.
 local function showPreview()
     beginSample(SAMPLE.PREVIEW)
     drawBars(PREVIEW_BARS, false)
-    state.chrome.frame:EnableMouse(true)
+    takeMouse()
     state.chrome.frame:Show()
     return 1
 end
@@ -374,6 +377,18 @@ local function clearPreview()
     if state.sample == SAMPLE.PREVIEW then
         endSample()
     end
+end
+
+-- The windows became one group, or are none any more, while the preview may show: a move under way ends where the gauge
+-- stood before it.
+local function onRegrouped()
+    if state.sample ~= SAMPLE.PREVIEW then
+        return
+    end
+    if state.dragging then
+        endDrag(false)
+    end
+    takeMouse()
 end
 
 -- RUN for a few seconds, so that it can be looked at without a lost fight; asked for again, its seconds start over.
@@ -440,13 +455,14 @@ local function enable(config)
     build()
     state.chrome.frame:SetScript("OnDragStart", onDragStart)
     state.chrome.frame:SetScript("OnDragStop", onDragStop)
-    place()
     local following, refusal = FightWatch.Follow(FEATURE_ID, { swept = onSwept, ended = onEnded })
     if not following then
         return unavailable(refusal)
     end
     local joined
-    joined, refusal = RestPlace.Join({ featureId = FEATURE_ID, changed = onPlaceChanged })
+    joined, refusal = RestPlace.Join({
+        featureId = FEATURE_ID, gauge = state.chrome.frame, changed = onPlaceChanged, regrouped = onRegrouped,
+    })
     if not joined then
         return unavailable(refusal)
     end
@@ -474,10 +490,10 @@ local function disable()
     RestPlace.Leave(FEATURE_ID)
 end
 
--- The boxes stand at the same place, so they follow at once.
+-- The gauge and the boxes stand at the same place, so they all follow at once; and so do the panels under them, when the
+-- windows are grouped or no longer are.
 local function onConfigChanged(config)
     readSettings(config)
-    place()
     RestPlace.Arrange()
     return ns.CONFIG_RESULT.APPLIED
 end
@@ -491,6 +507,7 @@ ns.Registry.Register(FEATURE_ID, {
     settingsOrder = 50,
     settings = {
         fullLimit = ns.FULL_LIMIT,
+        grouped = false,
         scale = 1,
         offsetX = 0,
         offsetY = -140,
@@ -501,19 +518,23 @@ ns.Registry.Register(FEATURE_ID, {
             unit = ns.ConfigSchema.UNIT.PLAIN, minimum = 1, maximum = 12, step = 0.5,
             description = "Of your own level, at once, with everything ready. RUN comes above it.",
         },
+        grouped = {
+            kind = ns.ConfigSchema.KIND.TOGGLE, label = "Group the combat windows", order = 2,
+            description = "In a fight the gauge stands on the threat panel. Out of one the Fight log button stands on the damage breakdown or the flight countdown, and your trinkets on that. All of it then stands where the damage breakdown is, and the two sliders below do nothing.",
+        },
         scale = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Size", order = 2, unit = ns.ConfigSchema.UNIT.FRACTION,
+            kind = ns.ConfigSchema.KIND.NUMBER, label = "Size", order = 3, unit = ns.ConfigSchema.UNIT.FRACTION,
             minimum = 0.5, maximum = 2, step = 0.05,
         },
         offsetX = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Place, left and right", order = 3,
-            unit = ns.ConfigSchema.UNIT.PIXELS, minimum = -1500, maximum = 1500, step = 1,
-            description = "From the middle of the screen. The trinket box and the Fight log button stand there out of combat.",
+            kind = ns.ConfigSchema.KIND.NUMBER, label = "Place, left and right", order = 4,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true, minimum = -1500, maximum = 1500, step = 1,
+            description = "From the middle of the screen. The trinket box and the Fight log button stand there out of combat. Not used while the windows are grouped.",
         },
         offsetY = {
-            kind = ns.ConfigSchema.KIND.NUMBER, label = "Place, up and down", order = 4,
-            unit = ns.ConfigSchema.UNIT.PIXELS, minimum = -700, maximum = 700, step = 1,
-            description = "From the middle of the screen. The trinket box and the Fight log button stand there out of combat.",
+            kind = ns.ConfigSchema.KIND.NUMBER, label = "Place, up and down", order = 5,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true, minimum = -700, maximum = 700, step = 1,
+            description = "From the middle of the screen. The trinket box and the Fight log button stand there out of combat. Not used while the windows are grouped.",
         },
     },
 }, {

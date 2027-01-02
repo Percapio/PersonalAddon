@@ -555,7 +555,7 @@ local function commandThreat()
         tostring(view.enabled), tostring(view.inCombat), view.rowsDrawn, view.maximumRows,
         view.rowsTruncated, view.sweeping and "running" or "stopped", tostring(view.updateInterval),
         view.sweeps, view.panelShown and "shown" or "hidden",
-        view.anchorIsPlayerFrame and "PlayerFrame" or "screen", roleText(choice, role)))
+        view.anchorIsGroup and "group" or view.anchorIsPlayerFrame and "PlayerFrame" or "screen", roleText(choice, role)))
     for index = 1, #view.rows do
         local row = view.rows[index]
         ns.Log.Info(format("  %d. %s %s %s%s", index, tostring(row.token), tostring(row.verdict),
@@ -1637,8 +1637,8 @@ local function commandGauge(subcommand)
     ns.Log.Info("  place counters: " .. ns.RestPlace.CounterLine())
 end
 
--- The fight log: opened or closed as its button does, or the newest fight in words; or emptied. The fights and the
--- kinds that run are two things, and each is forgotten by a word of its own.
+-- The fight log: opened or closed as its button does, or the newest fight in words, or what the fights have taught; or
+-- emptied. The fights and the kinds that run are two things, and each is forgotten by a word of its own.
 local function commandFights(subcommand)
     if not (ns.FightLog and ns.FightStore) then
         ns.Log.Error("the fight log did not load")
@@ -1655,6 +1655,10 @@ local function commandFights(subcommand)
         end
         ns.Log.Info("  log counters: " .. ns.FightLog.CounterLine())
         ns.Log.Info("  store counters: " .. ns.FightStore.CounterLine())
+    elseif word == "learned" then
+        for _, line in ipairs(ns.FightLog.DescribeLearned()) do
+            ns.Log.Info(line)
+        end
     elseif word == "clear" then
         local cleared = ns.FightStore.Clear()
         ns.FightLog.Redraw()
@@ -1663,7 +1667,7 @@ local function commandFights(subcommand)
         local forgotten = ns.FightStore.ForgetRunnerKinds()
         ns.Log.Info(format("forgot %d kind%s that run", forgotten, forgotten == 1 and "" or "s"))
     else
-        ns.Log.Warn("/pa fights [last | clear | forget]")
+        ns.Log.Warn("/pa fights [last | learned | clear | forget]")
     end
 end
 
@@ -1702,7 +1706,7 @@ local function commandHelp()
     ns.Log.Info("/pa trinkets            your two trinkets, their cooldowns, and the ones in your bags")
     ns.Log.Info("/pa flight [clear]      the flight you are on, its countdown and camera, and the flight times kept; clear forgets the times")
     ns.Log.Info("/pa gauge [run]         the posture gauge, the fight under way and what you have left for it; run shows its RUN for a few seconds")
-    ns.Log.Info("/pa fights [last|clear|forget]  open or close the fight log; last, the newest fight; clear forgets the fights, forget the kinds that run")
+    ns.Log.Info("/pa fights [last|learned|clear|forget]  open or close the fight log; last, the newest fight; learned, what the fights have taught; clear forgets the fights, forget the kinds that run")
     ns.Log.Info("/pa consumables         the four macros: what each will use, and why not")
     ns.Log.Info("/pa quests              QuestieDB's state, offered quests, and marker targets")
     ns.Log.Info("/pa questlist           the quest list: what it shows, the dungeon rule and each quest's verdict")

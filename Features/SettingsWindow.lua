@@ -17,6 +17,10 @@
 -- A change is stored at once and applied a frame later through the WorkQueue, coalesced per
 -- setting, through the same path as /pa set (section 4.1). Values are tracked rather than read
 -- back from the widgets, and every secret-capable read goes through ClientRead (section 6).
+--
+-- A number that says where something stands has a button at each end of its slider, which moves it
+-- by one pixel of the screen, and goes on while it is held (Architecture/20270101-Patch09.md
+-- section 6). A place can have a decimal then; the slider stays with whole units.
 
 local ADDON_NAME, ns = ...
 
@@ -57,6 +61,9 @@ local ANCHOR = { ABOVE_SKILLS = "AboveSkills", AT_ORIGIN = "AtOrigin", HIDDEN = 
 local HIDDEN = { DISABLED = "Disabled", SETTING_OFF = "SettingOff", BAG_CLOSED = "BagClosed", NO_BAG = "NoBag" }
 local OUTCOME = { ACCEPTED = "Accepted", REFUSED = "Refused", UNREADABLE = "Unreadable" }
 local RESET = { NOTHING = "NothingToDo", ARMED = "Armed", DONE = "Done" }
+-- Which way a button for one pixel moves a place, right and up being more, and what came of it.
+local TOWARDS = { LESS = "Less", MORE = "More" }
+local NUDGE = { MOVED = "Moved", AT_BOUND = "AtBound", REFUSED = "Refused" }
 
 local PREVIEW_VARIABLE = "preview.showAll"
 local PREVIEW_LABEL = "Show all windows for adjusting"
@@ -74,6 +81,9 @@ local FOOTER_HEIGHT, RESET_WIDTH = ns.SETTINGS_FOOTER_HEIGHT, ns.SETTINGS_RESET_
 local PAGE_LEFT, PAGE_TOP = 2 * PADDING + LIST_WIDTH + 4, TITLE_HEIGHT + 4
 local PAGE_TITLE_HEIGHT, HEADER_HEIGHT, EVERYTHING_HEIGHT = 24, 18, 38
 local BOX_SIZE, SLIDER_WIDTH, SWATCH_WIDTH, ROW_GAP = 14, 180, 44, 4
+local SLIDER_HEIGHT = 12
+-- A button for one pixel, its distance from the slider, and the bars its sign is drawn with.
+local NUDGE_WIDTH, NUDGE_GAP, SIGN_LENGTH, SIGN_THICKNESS = 14, 3, 8, 2
 local EDITOR_HEIGHT, EDITOR_ROW = 92, 22
 local RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT = 140, 20
 -- An estimate of the small font's average glyph width, to size wrapped descriptions without
@@ -81,10 +91,13 @@ local RESET_BUTTON_WIDTH, RESET_BUTTON_HEIGHT = 140, 20
 local GLYPH_WIDTH = 5.4
 -- Two numbers closer than this are one setting's value: a control shows two decimals at most.
 local SAME_VALUE_WITHIN = 0.005
+-- A place this close to a whole one is that one: six pixels of five sixths of a unit are five.
+local WHOLE_WITHIN = 0.001
 
 local COUNTER_NAMES = {
     "opens", "launcherClicks", "applies", "appliesRefused", "coloursInvalid", "defaultsArmed",
     "defaultsReset", "settingReset", "queueRefused", "rowsSkipped", "positionUnread", "previewRefused",
+    "nudged", "pixelUnread",
 }
 
 local state = {
@@ -114,6 +127,8 @@ local state = {
     armedUntil = 0,
     armJob = nil,
     everythingButton = nil,
+    -- The button for one pixel that is held: { record, towards, button, looks, ticker }.
+    held = nil,
     editor = nil,
     launcher = nil,
     anchorKind = nil,
@@ -235,6 +250,7 @@ local function presentationFor(declaration)
                 maximum = declaration.maximum,
                 step = declaration.step,
                 unit = declaration.unit,
+                place = declaration.place,
             }
         end
         return nil, "a slider needs a minimum, a maximum and a step"
@@ -363,6 +379,9 @@ local function valueText(record, value)
     end
     if presentation.step and presentation.step < 1 then
         return format("%.2f", value)
+    end
+    if presentation.place and value % 1 ~= 0 then
+        return format("%.1f", value)
     end
     return format("%d", value)
 end
@@ -686,6 +705,80 @@ local function onControlChanged(record, panelValue)
     return OUTCOME.ACCEPTED
 end
 
+-- Places by the pixel (Architecture/20270101-Patch09.md section 6) ------------------------------------
+
+-- Moves a place by one pixel of the screen.
+-- post: MOVED: what is stored now, a pixel less or more and no further than its bound, is stored, shown,
+--       and queued to apply, as the slider's change is. AT_BOUND: nothing is stored. REFUSED: the
+--       store did not take it, which is counted and said as for the slider, and the control shows
+--       what is stored
+local function nudge(record, towards)
+    local presentation, binding = record.presentation, record.binding
+    local stored = ns.ConfigStore.Get(binding.featureId, binding.key)
+    local pixel = ns.PanelChrome.ScreenPixel(state.counters)
+    local wanted = stored + (towards == TOWARDS.MORE and pixel or -pixel)
+    local whole = floor(wanted + 0.5)
+    wanted = max(presentation.minimum, min(presentation.maximum, abs(wanted - whole) < WHOLE_WITHIN and whole or wanted))
+    if wanted == stored then
+        return NUDGE.AT_BOUND
+    end
+    setVisual(record, wanted)
+    if onControlChanged(record, wanted) ~= OUTCOME.ACCEPTED then
+        return NUDGE.REFUSED
+    end
+    bump("nudged")
+    return NUDGE.MOVED
+end
+
+-- Whichever button for a pixel is held, it does nothing more.
+local function letNudgeGo()
+    local held = state.held
+    state.held = nil
+    if held and held.ticker and held.ticker.Cancel then
+        held.ticker:Cancel()
+    end
+end
+
+-- One look at the held button: the client is asked, since nothing here hears the mouse go up, as
+-- Blizzard's own scroll buttons ask it (premise MOUSE-BUTTON-HELD).
+-- post: let go when the left button does not read down, at the bound, and when the store refuses. A
+--       step at every look from NUDGE_DELAY_SECONDS on, but for one at which the mouse is off the
+--       button, or does not say
+local function lookAtHeld(held)
+    local kind, down = ClientRead.Call(_G.IsMouseButtonDown, "boolean", "LeftButton")
+    if kind ~= PLAIN or not down then
+        letNudgeGo()
+        return
+    end
+    held.looks = held.looks + 1
+    if held.looks * ns.NUDGE_REPEAT_SECONDS < ns.NUDGE_DELAY_SECONDS then
+        return
+    end
+    local overKind, over = ClientRead.Call(held.button.IsMouseOver, "boolean", held.button)
+    if overKind == PLAIN and over and nudge(held.record, held.towards) ~= NUDGE.MOVED then
+        letNudgeGo()
+    end
+end
+
+-- The mouse has gone down on a button: one step, and more while it is held.
+local function onNudgePressed(record, towards, button)
+    letNudgeGo()
+    if nudge(record, towards) ~= NUDGE.MOVED then
+        return
+    end
+    local held = { record = record, towards = towards, button = button, looks = 0, ticker = nil }
+    state.held = held
+    held.ticker = C_Timer.NewTicker(ns.NUDGE_REPEAT_SECONDS, function()
+        if state.held ~= held then
+            return
+        end
+        local ok, err = ns.Isolation.Call(lookAtHeld, held)
+        if not ok then
+            ns.Registry.Fault(FEATURE_ID, "raised moving a place by a pixel", err)
+        end
+    end)
+end
+
 -- Scrolling (section 3.5): the offset is the one we last set, the range is from our own numbers.
 local function scrollRange(page)
     local window = state.window
@@ -937,6 +1030,7 @@ end
 local function selectPage(featureId, remember)
     local page = state.pages[featureId] or state.pages[FIRST_PAGE]
     closeEditor()
+    letNudgeGo()
     for _, other in pairs(state.pages) do
         if other ~= page then
             other.child:Hide()
@@ -976,6 +1070,7 @@ end
 
 local function hideWindow()
     letGo()
+    letNudgeGo()
     closeEditor()
     if state.window then
         state.window.frame:Hide()
@@ -1098,12 +1193,46 @@ local function buildCheckbox(record, parent, size)
     return box
 end
 
+-- A button for one pixel, unanchored: a fill with a minus or a plus drawn on it. It acts as the mouse
+-- goes down, so that it can be held (premise CLICK-ON-PRESS).
+local function newNudgeButton(record, parent, towards)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetWidth(NUDGE_WIDTH)
+    button:SetHeight(SLIDER_HEIGHT)
+    button:EnableMouse(true)
+    button:RegisterForClicks("LeftButtonDown")
+    newFill(button, "BACKGROUND", "RestFill"):SetAllPoints(button)
+    local function bar(width, height)
+        local sign = newFill(button, "ARTWORK", "RestInk")
+        sign:SetWidth(width)
+        sign:SetHeight(height)
+        sign:SetPoint("CENTER", button, "CENTER", 0, 0)
+    end
+    bar(SIGN_LENGTH, SIGN_THICKNESS)
+    if towards == TOWARDS.MORE then
+        bar(SIGN_THICKNESS, SIGN_LENGTH)
+    end
+    button:SetScript("OnClick", function()
+        onNudgePressed(record, towards, button)
+    end)
+    return button
+end
+
+-- The slider's room in a row; for a place, a button at each end of it and the slider between them.
 local function buildSlider(record, row)
     local presentation = record.presentation
+    local right, width = -44 - RESET_WIDTH, SLIDER_WIDTH
+    if presentation.place then
+        record.more = newNudgeButton(record, row, TOWARDS.MORE)
+        record.more:SetPoint("TOPRIGHT", row, "TOPRIGHT", right, -5)
+        record.less = newNudgeButton(record, row, TOWARDS.LESS)
+        record.less:SetPoint("TOPRIGHT", row, "TOPRIGHT", right - SLIDER_WIDTH + NUDGE_WIDTH, -5)
+        right, width = right - NUDGE_WIDTH - NUDGE_GAP, width - 2 * (NUDGE_WIDTH + NUDGE_GAP)
+    end
     local slider = newSlider(row, "HORIZONTAL")
-    slider:SetWidth(SLIDER_WIDTH)
-    slider:SetHeight(12)
-    slider:SetPoint("TOPRIGHT", row, "TOPRIGHT", -44 - RESET_WIDTH, -5)
+    slider:SetWidth(width)
+    slider:SetHeight(SLIDER_HEIGHT)
+    slider:SetPoint("TOPRIGHT", row, "TOPRIGHT", right, -5)
     slider:SetMinMaxValues(presentation.minimum, presentation.maximum)
     slider:SetValueStep(presentation.step)
     slider:SetObeyStepOnDrag(true)
@@ -1774,6 +1903,7 @@ local function inspect()
             widget = record.widget, row = record.row and record.row.frame, page = record.page,
             label = record.label, swatch = record.swatch, hexText = record.hexText, tick = record.tick,
             valueText = record.valueText, reset = record.reset, changed = isChanged(record),
+            less = record.less, more = record.more,
         }
     end
     local entries = {}
@@ -1801,6 +1931,7 @@ local function inspect()
         skipped = state.skipped,
         pending = #state.pendingOrder,
         armed = state.armed,
+        holding = state.held ~= nil,
         x = state.settings.windowX,
         y = state.settings.windowY,
         showLauncher = state.settings.showLauncher,

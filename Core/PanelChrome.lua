@@ -22,6 +22,10 @@ ns.PanelChrome = PanelChrome
 
 local format, pcall, tostring = string.format, pcall, tostring
 
+-- The two sides of a box on which something can open.
+local SIDE = { LEFT = "Left", RIGHT = "Right" }
+PanelChrome.SIDE = SIDE
+
 -- Every window built, for a change of look, opacity or screen. A window is never freed, so this is as long as the
 -- addon has windows.
 local windows = {}
@@ -386,4 +390,51 @@ function PanelChrome.Place(panel, anchorFrame, panelPoint, anchorPoint, placemen
     panel:ClearAllPoints()
     panel:SetPoint(panelPoint, anchorFrame, anchorPoint,
         placement.offsetX / scale, placement.offsetY / scale)
+end
+
+-- One pixel of the screen, in the units that places are kept in, which are UIParent's (Patch 09 section 6.3; premises
+-- SCREEN-PIXEL-UNIT and PIXEL-BY-LAYOUT-SCALE).
+-- post: 1 when the screen's height or the interface's scale does not read, or is none, counted for the caller
+function PanelChrome.ScreenPixel(counters)
+    local unit, screen = readPixelScale(), _G.UIParent
+    local kind, scale = ns.ClientRead.Call(screen.GetEffectiveScale, "number", screen)
+    if unit and kind == ns.ClientRead.PLAIN and scale > 0 and scale < math.huge then
+        return unit / scale
+    end
+    ns.Diagnostics.Bump(counters, "pixelUnread")
+    return 1
+end
+
+-- What opens beside a box (Patch 09 section 7.3) ------------------------------------------------
+
+-- The side of a box on which something has room.
+-- pre:  the box shows, under UIParent and at this size; width is that of what opens, in UIParent's units
+-- post: near, when that much and WINDOW_GAP fit between the box and the screen's edge there; else the other side, when
+--       they fit there; else near. A box of another size gives its sides in units of its own (premise SCALED-FRAME-SIDES).
+--       Near too when a side or the screen does not read, or is nothing, counted for the caller
+function PanelChrome.SideWithRoom(box, size, width, near, counters)
+    local ClientRead, screen = ns.ClientRead, _G.UIParent
+    local leftKind, left = ClientRead.Call(box.GetLeft, "number", box)
+    local rightKind, right = ClientRead.Call(box.GetRight, "number", box)
+    local screenKind, screenWidth = ClientRead.Call(screen.GetWidth, "number", screen)
+    if leftKind ~= ClientRead.PLAIN or rightKind ~= ClientRead.PLAIN or screenKind ~= ClientRead.PLAIN then
+        ns.Diagnostics.Bump(counters, "measureUnread")
+        return near
+    end
+    local far = near == SIDE.LEFT and SIDE.RIGHT or SIDE.LEFT
+    local room = { [SIDE.LEFT] = left * size, [SIDE.RIGHT] = screenWidth - right * size }
+    local needed = width + ns.WINDOW_GAP
+    return (room[near] >= needed or room[far] < needed) and near or far
+end
+
+-- Stands a frame beside a box, WINDOW_GAP from it: top to top, or when upwards bottom to bottom, so that it grows away
+-- from what is under the box.
+function PanelChrome.PlaceBeside(frame, box, side, upwards)
+    local edge = upwards and "BOTTOM" or "TOP"
+    frame:ClearAllPoints()
+    if side == SIDE.LEFT then
+        frame:SetPoint(edge .. "RIGHT", box, edge .. "LEFT", -ns.WINDOW_GAP, 0)
+    else
+        frame:SetPoint(edge .. "LEFT", box, edge .. "RIGHT", ns.WINDOW_GAP, 0)
+    end
 end

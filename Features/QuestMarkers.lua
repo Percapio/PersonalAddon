@@ -829,12 +829,12 @@ ns.Registry.Register(FEATURE_ID, {
         -- vertical offset and meaningless for the horizontal one.
         markerOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Marker offset, left and right", order = 1,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -ns.QUEST_MARKER_OFFSET_LIMIT, maximum = ns.QUEST_MARKER_OFFSET_LIMIT, step = 1,
         },
         markerOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Marker offset, up and down", order = 2,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -ns.QUEST_MARKER_OFFSET_LIMIT, maximum = ns.QUEST_MARKER_OFFSET_LIMIT, step = 1,
         },
         markerScale = {

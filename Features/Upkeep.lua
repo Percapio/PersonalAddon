@@ -1725,12 +1725,12 @@ ns.Registry.Register(FEATURE_ID, {
         },
         anchorOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal offset", order = 11,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -1200, maximum = 1200, step = 1,
         },
         anchorOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 12,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -800, maximum = 800, step = 1,
         },
         -- Not curated: the user took the defaults (decision D9); /pa set changes them.

@@ -9,7 +9,8 @@
 -- THE BREAKDOWN'S PLACE (D6). While the box shows, the breakdown stands aside; when the box goes, for
 -- whatever reason, it is let back. On a flight with no known time there is no box, and it stays. The box is
 -- anchored to its hidden panel, which keeps its place, and to the player frame when the breakdown is off. Its
--- size is its own (20261230-Phase31.md D16).
+-- size is its own (20261230-Phase31.md D16). Grouped, the other combat windows stand on it while it shows
+-- (20270101-Patch09.md section 7).
 --
 -- THE SAMPLE (Phase 31 section 8.2). In the preview the box shows a sample, in turns with the breakdown and the
 -- threat panel. Box and texts serve both, so no flight writes them while the preview is on, and what was measured
@@ -179,12 +180,13 @@ local function writeHeading(text)
 end
 
 -- Where the box goes: its bottom left corner on a corner of this frame, that many pixels above it.
--- post: on the breakdown's own corner while the breakdown is on, whether it shows or not. With the breakdown off,
---       where that would be by default, above the player frame; with no player frame, the centre of the screen
+-- post: on the corner the combat windows begin at while they are grouped, and else on the breakdown's own while the
+--       breakdown is on, whether it shows or not. With the breakdown off, where that would be by default, above the player
+--       frame; with no player frame, the centre of the screen
 local function resolvePlace()
-    local breakdown = ns.DamageBreakdown.Place()
-    if breakdown then
-        return { frame = breakdown, corner = "BOTTOMLEFT", up = 0, scale = state.settings.scale }
+    local corner = ns.RestPlace.CornerFor(FEATURE_ID) or ns.DamageBreakdown.Place()
+    if corner then
+        return { frame = corner, corner = "BOTTOMLEFT", up = 0, scale = state.settings.scale }
     end
     local player = _G.PlayerFrame
     return {
@@ -221,6 +223,7 @@ local function setVisible(visible)
     else
         state.chrome.frame:Hide()
     end
+    ns.RestPlace.BottomShown(FEATURE_ID, visible)
 end
 
 -- The flight is let go: the box goes, unless a sample is on it, and the breakdown is let back. Safe before the box is
@@ -341,6 +344,11 @@ local function enable(config)
     state.counters = ns.Diagnostics.CountersFor(FEATURE_ID)
     readSettings(config)
     buildBox()
+    placeBox()
+    ns.RestPlace.JoinBottom({
+        featureId = FEATURE_ID, order = ns.GROUP_BOTTOM_ORDER.flightCountdown, frame = state.chrome.frame,
+        regrouped = placeBox,
+    })
     local following, reason = ns.Flight.Follow(FEATURE_ID, { tookOff = onTookOff, ticked = onTicked, landed = onLanded })
     if following and not ns.Flight.CanReadPicks() then
         following, reason = nil, "this client's flight map cannot be read"
@@ -367,6 +375,7 @@ local function disable()
     ns.Preview.Unregister(PANEL_ID)
     ns.Flight.Release(FEATURE_ID)
     clear()
+    ns.RestPlace.LeaveBottom(FEATURE_ID)
 end
 
 local function onConfigChanged(config)

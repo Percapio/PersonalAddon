@@ -57,12 +57,13 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 
 | Settings window | Boxes beside the bags |
 | :---: | :---: |
-| <img src="Images/settings_window.png" alt="The settings window: the features in a list with on/off boxes, and the page of the one that is open" width="560" /> | ![Options button, skills window, threat role switch, trinket box and auction scan box beside the bags](Images/menu_bar.png) |
-| *The features on the left, with their on/off boxes, and the page of the one that is open. This Size is not the default, so it has a "reset" at the end of its row.* | *From the top: Options, skills, role switch, auction scan. The trinket box, still in this picture, stands with the posture gauge since version 1.23.* |
+| <img src="Images/settings_window.png" alt="The settings window: the features in a list with on/off boxes, and the page of the one that is open" width="560" /> | ![Options button, skills window, threat role switch and auction scan box beside the bags](Images/menu_bar.png) |
+| *The features on the left, with their on/off boxes, and the page of the one that is open. This Size is not the default, so it has a "reset" at the end of its row.* | *From the top: Options, skills, role switch, auction scan.* |
 
 - **One Window for Every Setting ([`Features/SettingsWindow.lua`](Features/SettingsWindow.lua)):**
   Open your bags and click **Options**, the slim box at the top of the group beside them: above the skills window, or in its place when that is off. `/pa options` opens and closes it too. The list on the left has every feature under its group: General, Flights, Combat, Nameplates, Bags & loot, Consumables, Quests, and Auction & professions. A feature's box turns it on or off, and its name opens its page: what it does, and its settings. The name of a feature that is off is dim, and its page says so, or says why a feature that is on cannot run. A change applies at once, as `/pa set` does, and `/pa set` typed while the window is open moves its control.
   - **Colours:** click a colour's swatch for red, green and blue sliders from 0 to 255 and a hex box, which takes `ff4040` or `#FF4040`. Enter applies the hex; Esc puts the stored colour back.
+  - **Places:** a slider that says where a window stands has **−** and **+** at its ends. A click on one moves the window by one pixel of your screen, and holding it goes on moving it. The slider itself moves in whole units, which are more or less than a pixel as your UI scale has it.
   - **Preview:** *Show all windows for adjusting*, at the bottom of every page, shows every window with sample contents. While it is on, adjusting a window's setting shows that window. A fight turns it off.
   - **Defaults, three ways:** a setting that is not at its default has a small *reset* at the end of its row. **Reset this page**, at the bottom, puts back the page's settings and leaves the feature on or off as it is. **Reset everything**, on the Appearance page, puts back every setting in the window, and turns each feature on or off as a fresh install has it. Both buttons ask for a second click within four seconds. Recorded prices, recipes, flight times and fights stay, and so do the macros' names, the threat role and the window's place.
   - **Position:** drag the title bar, and the window opens where you left it, on the page you left. `/pa options reset` centres it again, on the Appearance page.
@@ -82,6 +83,11 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | ![The threat panel above the player frame: three mobs, each with its level, a green health bar and 100% threat](Images/threat_panel.png) | <img src="Images/threat_nameplates.jpg" alt="Three mobs around a tank, the health bars on their nameplates green" width="420" /> |
 | *Each row is a mob: its level, its health and your threat. The white mark is your target.* | *The nameplates use the panel's colours. For a tank, green means you hold the mob securely.* |
 
+| Out of combat, where the posture gauge stands in a fight |
+| :---: |
+| ![The trinket box with two trinkets, the lower one ready, and the Fight log button under it](Images/trinket_box_fight_log.png) |
+| *Your two trinkets. The upper one has no Use, so it shows no timer. The button under them opens the fight log.* |
+
 - **Five-Second Rule ([`Features/FiveSecondRule.lua`](Features/FiveSecondRule.lua)):**
   For mana users, a calibrated indicator sweeps across the player mana bar displaying the elapsed time until spirit-based mana regeneration resumes. A cast that spends mana restarts the sweep; a cast that costs no mana — a wand shot, Auto Shot, a potion — leaves the sweep alone. After the window, a gold line keeps WoW Classic's two-second regen rhythm until your next mana-costing cast or the end of the fight. It is a rhythm for the Classic habit, not the game's own ticks: mana stays masked from addons. Its own switch turns it off.
 - **Threat Panel HUD ([`Features/ThreatPanel.lua`](Features/ThreatPanel.lua)):**
@@ -89,12 +95,12 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - Unit health bar rendered in threat-priority color palette.
   - Current threat percentage relative to lead target.
   - Active target identification, level badge, and elite classification.
-  - Automatically hides outside combat. Width, scale, and offset configurable in settings.
+  - Automatically hides outside combat. Width, scale, and offset configurable in settings. Grouped with the other combat windows, it stands where the damage breakdown does (see *Combat Posture Gauge*).
 
   > [!TIP]
   > **Turn on Options → Nameplates → Offscreen Nameplates.** The panel lists mobs that have a nameplate. Without this option, a mob whose nameplate leaves the screen — behind you, say — drops off the panel while it is still fighting you; with it, the client keeps the plate of anything in combat with you or your group.
 - **Damage Breakdown HUD ([`Features/DamageBreakdown.lua`](Features/DamageBreakdown.lua)):**
-  Your damage by spell after each fight: a header with the fight's length and DPS, then icon, DPS, and share. The shares always add up to 100%: a spell that hit several enemies counts once, and spells past the row limit are summed in a final "+N more" row. Directly reads Blizzard's internal damage meter engine to maintain numerical parity. By default hides in combat to yield screen position to the Threat Panel. On a flight, the landing countdown has its place until you land ([Flights](#flights)).
+  Your damage by spell after each fight: a header with the fight's length and DPS, then icon, DPS, and share. The shares always add up to 100%: a spell that hit several enemies counts once, and spells past the row limit are summed in a final "+N more" row. Directly reads Blizzard's internal damage meter engine to maintain numerical parity. By default hides in combat to yield screen position to the Threat Panel. On a flight, the landing countdown has its place until you land ([Flights](#flights)). Grouped with the other combat windows, its place is the whole group's (see *Combat Posture Gauge*).
 - **Upkeep ([`Features/Upkeep.lua`](Features/Upkeep.lua)):**
   A small row of icons, out of combat only, showing what you maintain between pulls:
   - **Buffs about to run out:** any buff on you with 30 seconds or less left, soonest first. Buffs that last a minute or less are ignored, judged by the duration the game itself reports, so short procs and heals-over-time never crowd it.
@@ -122,34 +128,47 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Dim bars:** six of ATK and mana enough. Nothing calls for care.
   - **Never your mana:** the game hides that from addons. *Low* means you cannot afford your costliest Holy Light, and it lasts until you have been able to for eight seconds.
   - **Placement:** drag it with the mouse while *Show all windows for adjusting* is on, or use its settings. In a fight it takes no clicks. Out of combat the trinket box and the Fight log button stand in its place, at its size.
+  - **One group:** *Group the combat windows*, off at first, stands all of them in one stack, each with its left edge on that of the one under it:
+
+    | | In a fight | Out of one | On a flight |
+    |---|---|---|---|
+    | Top | | Trinket box | Trinket box |
+    | Middle | Posture gauge | Fight log button | Fight log button |
+    | Bottom | Threat panel | Damage breakdown | Flight countdown |
+
+    What you do not have is left out: another class has its trinkets right on the breakdown. The group stands where the damage breakdown is, and that page's offsets move all of it. The gauge's place and the threat panel's offsets do nothing meanwhile, and the gauge cannot be dragged. Before your first fight, the upper windows stand over an empty space.
   - **Instances:** it rests in every kind of them.
 
   > [!TIP]
   > The gauge counts mobs by their nameplates, as the threat panel does. Keep enemy nameplates on, and turn on **Options → Nameplates → Offscreen Nameplates**: without it, a mob behind the camera is not counted.
 - **Trinket Box ([`Features/TrinketBox.lua`](Features/TrinketBox.lua)):**
   Out of combat, where the posture gauge stands in a fight: your two trinkets, each with the time left on its cooldown, or "Ready". A trinket with no Use shows no timer. The box is there only while you have a trinket, worn or in your bags. For every class.
-  - **Swap one:** click a slot, and a list opens beside the box with the trinkets in your bags that fit, each in its quality's colour with its own timer. Click one, and it goes into that slot. The list closes once the swap lands.
+  - **Swap one:** click a slot, and a list opens beside the box with the trinkets in your bags that fit, each in its quality's colour with its own timer. Click one, and it goes into that slot. The list closes once the swap lands, or half a second after the mouse has left both it and the box.
   - **Tooltips:** put the mouse on a trinket, in the box or in the list, and its tooltip shows beside it, with a cooldown that counts down. It goes when the mouse has rested for 15 seconds. Lines that other addons add to the game's tooltips are not in it.
   - **Gone in a fight:** the game locks trinkets in one. Nothing is queued for after it.
-  - **Placement:** *Size* and *Place* on the *Posture gauge* page move the box too, whatever your class. A window of the game's that opens there covers it.
+  - **Placement:** *Size* and *Place* on the *Posture gauge* page move the box too, whatever your class. With the combat windows grouped, it is on top of them. Its list and its tooltips open on the side that has room. A window of the game's that opens there covers the box.
   - **Not listed:** a trinket the game says you cannot use, one in the bank, and a second copy of one you wear.
   - Clicked with the mouse: the controller cannot reach it, by design. With the pad, the character pane does the same: select the slot and press A.
 - **Fight Log ([`Features/FightLog.lua`](Features/FightLog.lua)):**
-  A paladin's last fifty outdoor fights of ten seconds or more, newest first. **Fight log**, the button under your trinkets while you are out of combat, opens and closes it, and so does `/pa fights`. Beside the button it closes as a fight starts. Opened by the command in a fight, it stands in the middle of the screen and stays. The mouse wheel scrolls it.
+  A paladin's last 200 outdoor fights of ten seconds or more, newest first: the 150 newest, and of the older ones those that cost you the most. **Fight log**, the button under your trinkets while you are out of combat, opens and closes it, and so does `/pa fights`. Beside the button it opens on the side that has room, and closes as a fight starts. Opened by the command in a fight, it stands in the middle of the screen and stays. The mouse wheel scrolls it.
 
   | Column | What it says |
   |---|---|
   | Began | The time today, the date before today |
   | Length | Minutes and seconds. A fight you died in says "died", and its line is red |
   | On you | The most mobs on you at once |
+  | Casters | How many of all the mobs that were on you cast: those with mana. A dash for a fight from before version 1.23.1 |
   | Adds | The mobs that joined uninvited |
   | Ran, away | The mobs that ran, and how many of those got more than 10 yards away |
-  | Score | The most points on you at once, as the gauge counts them, and RUN when it said so. `??` stands for a mob beyond any number, and a dash for a fight from before version 1.23 |
   | Attacks · heals · hammers | What your mana went on. Hammers are Hammer of Justice and Hammer of Wrath |
   | Low | The seconds you were low on mana |
-  | Taken | The damage you took, from the game's own meter, or a dash when it has none |
+  | Expected | What the fight was expected to cost, of what you can take with everything ready, and RUN when the gauge said so. `>100%` is more than you can take. A dash for a fight from before version 1.23.1 |
+  | Taken | The damage you took, from the game's own meter, and what that is of what you can take. A dash when the meter has none |
 
-  `/pa fights last` adds how long DEF had each number of bars. The log keeps no mob's name. All your paladins share it. The mana of the pull itself is in no column, and a fight cut by a `/reload` is left out.
+  - **Where Expected comes from:** your own fights. From the fifty newest that you fought alone and won, the log takes what a point of the gauge's costs you and how long one takes to kill, and reckons the fight from the mobs that came and when they came. A kind of mob that cost you twice what its rank says, alone on you, is remembered, and so is one that killed you, until you beat it alone. The gauge does not go by it yet.
+  - **`/pa fights learned`** says what your fights have taught, whether casters cost you more than other mobs, and how near Expected came.
+
+  `/pa fights last` adds the highest score, how long DEF had each number of bars, and what you spent. The log keeps each kind of mob by the game's number for it, and no name. All your paladins share it. The mana of the pull itself is in no column, and a fight cut by a `/reload` is left out.
 
 ### Nameplates
 
@@ -256,7 +275,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
   - **Setup, once:** disable Forever Quest Log if you have it. Type `/console autoQuestWatch 0`, so accepted quests are not tracked. In the quest log, open each header's menu and choose *Untrack All*. Blizzard's tracker is then empty, and hides itself. Track a quest when you want its gamepad actions, binding its quest item to the gamepad bar for instance, and untrack it after. Focusing a quest from its map pin tracks it too.
 - **Quest Sharing ([`Features/QuestShare.lua`](Features/QuestShare.lua)):**
   Offers the quests of a quest log zone to your party, one at a time, and says who took which. While you are in a party, a small box hangs under the auction scan box beside your open bags.
-  - **Share** lists your quest log's zones, the one you are in first, each with how many of its quests can be shared, then *All zones*. Click one, and its quests go out, at least a second apart. A zone you pick during a run joins it.
+  - **Share** lists your quest log's zones, the one you are in first, each with how many of its quests can be shared, then *All zones*. Click one, and its quests go out, at least a second apart. A zone you pick during a run joins it. The list closes half a second after the mouse has left it and the box.
   - **Stop** ends the run. It does not take back an offer already open on someone's screen.
   - **While it runs,** the box reads "3 of 8", and "at most 1:45" while someone has an offer open: the longest the rest can take if nobody answers, not an estimate.
   - **Nobody holds it up.** A quest nobody can take passes in about a second. An offer waits 20 seconds (a setting) for an answer, and then the next quest goes out. At the end, a quest someone was too busy, too far away, dead or slow for is offered once more, unless somebody declined it: every offer goes to the whole party.
@@ -346,7 +365,7 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 | `/pa gold`, `/pa gold status` | Shows or hides the most profitable crafts; `status` reports the ranking, what it is based on and what was left out |
 | `/pa dps`, `/pa threat`, `/pa plates`, `/pa fsr` | Dumps state of the damage meter (entries merged per spell, the shares' sum), threat monitor, nameplates (guild names, NPC roles and whether they can be read, name alignment and its capability, player name colours and why each name was left alone, and the draw distance), and FSR tracker (casts that spent mana, cost nothing, or could not be priced, and the regen ticks: started, skipped and stopped, by reason) |
 | `/pa gauge`, `/pa gauge run` | Whether the posture gauge and the runner markers are on, or why not; the fight under way: how long, the mobs on you, those uninvited and the runs, the score, what you can take and the bars, each mob's rank and level and whether it is a caster, and what you have left, with the escape RUN would name; the spells it goes by, with their mana; how many kinds beside humanoids are known to run; and the counters. `run` shows RUN for five seconds, out of combat |
-| `/pa fights`, `/pa fights last`, `/pa fights clear`, `/pa fights forget` | Opens or closes the fight log; `last` prints the newest fight, with its highest score, how long RUN showed and how long DEF had each number of bars, and the counters; `clear` forgets the fights, and `forget` the kinds of mob that have run from you |
+| `/pa fights`, `/pa fights last`, `/pa fights learned`, `/pa fights clear`, `/pa fights forget` | Opens or closes the fight log; `last` prints the newest fight, with its highest score, how long RUN showed, how long DEF had each number of bars, its mobs and casters, what it was expected to cost and did, and what you spent, and the counters; `learned`, what your fights have taught; `clear` forgets the fights, and with them what they taught, and `forget` the kinds of mob that have run from you |
 | `/pa preview [on\|off\|threat\|dps\|flight]` | Manages visual adjustment preview mode and picks which window shows in the HUD's place |
 | `/pa blocked`, `/pa blocked stack <n>`, `/pa blocked clear`, `/pa blocked selftest` | Lists the refusals the client blamed on PersonalAddon, with their paths; `stack` prints one record's saved stack, `clear` empties the saved log, `selftest` checks the recorder against fixed samples |
 | `/pa taint`, `/pa taint <name>` | Asks the client whether the Blizzard variables past refusals named are tainted, and by whom; with a name, checks that one |
@@ -518,7 +537,17 @@ Settings live in PersonalAddon's own window ([Settings Window](#settings-window)
 ### RUN Comes Too Soon, or Too Late
 
 - **Mechanism:** RUN shows when the mobs on you count for more than you can take: five melee elites of your level with everything ready, and less as your mana and your tools go. How much each of those counts is a choice, and some mobs are stronger than their rank and level say.
-- **Fix:** Move *Melee elites you can take* on the *Posture gauge* page: up when RUN comes too soon, down when it comes too late. `/pa gauge` in a fight says what is on you and what you have left, and `/pa fights` keeps each fight's highest score.
+- **Fix:** Move *Melee elites you can take* on the *Posture gauge* page: up when RUN comes too soon, down when it comes too late. `/pa gauge` in a fight says what is on you and what you have left, and the fight log has what each fight was expected to cost beside what it did.
+
+### The Gauge's Place Does Nothing
+
+- **Mechanism:** With *Group the combat windows* on, the gauge, the trinket box and the Fight log button stand on the threat panel, the damage breakdown or the flight countdown, and the group stands where the damage breakdown is.
+- **Fix:** Move the group with the offsets on the *Damage breakdown* page, or turn the grouping off on the *Posture gauge* page.
+
+### Expected Is Far from Taken
+
+- **Mechanism:** The log reckons a fight from your own earlier ones. A kind of mob that is tougher than its rank is not foreseen the first time, a fight in a group or one helped by somebody else costs less than it would alone, and with fewer than ten fights that teach it goes by numbers it starts with.
+- **Fix:** `/pa fights learned` says from how many fights it reckons, and how near it has come.
 
 ### LOW on a Mob That Never Ran
 
@@ -651,7 +680,7 @@ The World of Warcraft client evaluates code trust per execution thread. When Bli
 - [`Core/Log.lua`](Core/Log.lua) falls back to native `print()` only when chat frames are uninitialized.
 - Chat output routes through `AddMessage`, which enters Blizzard's message history and `FADEFRAMES` list.
 - The NPC quest tooltip block, the item tooltip lines and the craft panel's zone line execute inside Blizzard's tooltip construction callback to ensure correct frame measurement before display ([`Features/NPCQuests.lua`](Features/NPCQuests.lua), [`Features/ItemAdvice.lua`](Features/ItemAdvice.lua), [`Features/CraftPanel.lua`](Features/CraftPanel.lua)).
-- The role switch's three buttons, the trinket box's two rows and its list, the auction scan button, the share box's two buttons and its zone list, the Options button, the Fight log button and the settings window's controls are PersonalAddon's only clickable frames. The posture gauge takes the mouse as well, to be dragged, while the windows show for adjusting and at no other time. They stay out of the pad's navigation and carry no enter or leave scripts: the trinkets' tooltip comes by asking, five times a second, which row is under the mouse ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5, [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §6.7, [`Architecture/20270101-Phase32.md`](Architecture/20270101-Phase32.md) §7.3, §9.3, [`Architecture/20270101-Phase33.md`](Architecture/20270101-Phase33.md) §11.2).
+- The role switch's three buttons, the trinket box's two rows and its list, the auction scan button, the share box's two buttons and its zone list, the Options button, the Fight log button and the settings window's controls, **−** and **+** among them, are PersonalAddon's only clickable frames. The posture gauge takes the mouse as well, to be dragged, while the windows show for adjusting and at no other time. They stay out of the pad's navigation and carry no enter or leave scripts: the trinkets' tooltip comes by asking, five times a second, which row is under the mouse, and the trinket list and the zone list go by asking whether it has left them ([`Architecture/20261122-Patch03.md`](Architecture/20261122-Patch03.md) §6.3, [`Architecture/20261205-Phase23.md`](Architecture/20261205-Phase23.md) §4.3, [`Architecture/20261205-Phase24.md`](Architecture/20261205-Phase24.md) §5.4, [`Architecture/20261225-Phase28.md`](Architecture/20261225-Phase28.md) §6.5, [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §6.7, [`Architecture/20270101-Phase32.md`](Architecture/20270101-Phase32.md) §7.3, §9.3, [`Architecture/20270101-Phase33.md`](Architecture/20270101-Phase33.md) §11.2).
 - The trinket list's rows are Blizzard's `InsecureActionButtonTemplate`. A click runs Blizzard's `/equipslot` in Blizzard's name, reading attributes our code wrote, out of combat ([`Features/TrinketBox.lua`](Features/TrinketBox.lua), [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §3.2).
 - The mailbox's Open All button is shown by one call of ours, while the inbox is off screen, and hidden by one when the option goes off ([`Features/OpenAllMail.lua`](Features/OpenAllMail.lua), [`Architecture/20261225-Phase29.md`](Architecture/20261225-Phase29.md) §5.2).
 - Nameplate restyling post-hooks execute inside Blizzard's draw call to prevent single-frame color flickers; the bar height, the name's left alignment and the player name colour are re-asserted on the same hooks, and the name colour also on `CompactUnitFrame_UpdateName` ([`Features/Nameplates.lua`](Features/Nameplates.lua)).

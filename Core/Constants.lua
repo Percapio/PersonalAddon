@@ -5,7 +5,7 @@
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME
-ns.VERSION = "1.23.0-phase33"
+ns.VERSION = "1.23.1-patch09"
 
 ns.SAVED_VARIABLE = "PersonalAddonDB"
 ns.QUARANTINE_KEY = "quarantinedStore"
@@ -983,7 +983,7 @@ ns.FLIGHT_SAMPLE_TIME = "4:32"
 
 -- PersonalAddonFights: its format, the fights it keeps, and the kinds of creature that have run (section 4.3).
 ns.FIGHTS_FORMAT_VERSION = 1
-ns.FIGHT_LOG_CAPACITY = 50
+ns.FIGHT_LOG_CAPACITY = 200
 ns.RUNNER_KIND_CAPACITY = 200
 
 -- The fight watch: four looks a second, in a fight only, and what it holds of one at most (section 6).
@@ -1098,3 +1098,36 @@ ns.TIP_WIDTH = 260
 ns.TIP_LINES = 30
 ns.TIP_REFRESH_SECONDS = 1
 ns.TIP_IDLE_SECONDS = 15
+
+-- Patch 09: what a fight is expected to cost, lists that close, and places by the pixel (Architecture/20270101-Patch09.md
+-- section 8.1) ---
+
+-- What a point of the gauge's costs the player, of a full health a second, and the seconds it takes to kill, until the
+-- log has fights enough to tell: the middle ones of the user's fights of 2027-01-01. And how much of the work on the mob
+-- that is being killed each one beside it gets. Choices, as the score's (PROJECT.md S30).
+ns.POINT_DAMAGE = 0.0178
+ns.POINT_SECONDS = 89
+ns.BESIDE_SHARE = 0.4
+-- So many of the newest fights teach, and fewer than the second of these teach nothing (section 3.2). A kind of mob is
+-- tougher than its rank from so many times its cost on (D5), and casters are compared from so many fights on.
+ns.TEACHING_FIGHTS = 50
+ns.TEACHING_LEAST = 10
+ns.KIND_TOUGH_FROM = 2
+ns.CASTERS_LEAST = 3
+
+-- So many of the newest fights stay whatever they cost (D8), and a fight keeps so many of its mobs (section 4.1).
+ns.FIGHT_LOG_RECENT = 150
+ns.FIGHT_LOG_MOBS = 12
+
+-- The panels at the bottom of the combat windows' group, when more than one shows: the others stand on the first of them
+-- (section 7.2).
+ns.GROUP_BOTTOM_ORDER = { threatPanel = 1, flightCountdown = 2, damageBreakdown = 3 }
+
+-- A list beside a box closes once the mouse has been off both for so long. It is looked at so often where the box itself
+-- looks too seldom (section 5).
+ns.LIST_LEAVE_SECONDS = 0.4
+ns.LIST_LEAVE_LOOK_SECONDS = 0.2
+
+-- A button for one pixel that is held goes on after the first of these, once every second of them (section 6.4).
+ns.NUDGE_DELAY_SECONDS = 0.4
+ns.NUDGE_REPEAT_SECONDS = 0.05

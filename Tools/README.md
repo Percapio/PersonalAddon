@@ -6,7 +6,7 @@ the files `PersonalAddon.toc` lists. The design is
 
 | Folder | What it does |
 |---|---|
-| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: seventy-two sessions, 4,016 checks after Phase 33. After the lint it runs G1, which checks that `glyphs/` reproduces `Media/NewQuestMark.tga` |
+| `harness/` | Loads the addon into a real Lua 5.1 over stubbed client APIs and runs the checks of every phase and patch since Phase 7, one fresh runtime per session: seventy-five sessions, 4,226 checks after Patch 09. After the lint it runs G1, which checks that `glyphs/` reproduces `Media/NewQuestMark.tga` |
 | `lint/` | The secret-read lint (README rule 10): fails any read of a value the client may make secret that bypasses `ClientRead`. Thirteen lines are allowlisted, each with its reason, in `secret_lint_allow.txt` |
 | `patchcheck/` | The patch check (README rule 11): after a client patch, tests every fact our designs rely on about Blizzard's code against the new UI export |
 | `glyphs/` | Draws the quest list's new-in-Forever mark, `Media/NewQuestMark.tga`: a white lemniscate, 32 by 32, the same bytes on every run (Architecture/20261210-Phase27.md section 7.2) |

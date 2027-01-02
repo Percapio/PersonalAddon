@@ -1632,7 +1632,7 @@ check = { kind = "Pattern", file = "Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
 id = "SCREEN-PIXEL-UNIT"
 statement = "A UI unit is a pixel at a scale of 768 over the screen's height in pixels"
 source = "Phase 31 section 3.2"
-consequence = "Our windows' borders are no longer one pixel thick. Re-read section 3.2, and run section 2.2's test 3 again (Core/PanelChrome.lua)"
+consequence = "Our windows' borders are no longer one pixel thick, and the buttons for one pixel move a place by another step (Patch 09 section 6.3). Re-read section 3.2, and run section 2.2's test 3 again (Core/PanelChrome.lua)"
 check = { kind = "Pattern", file = "Blizzard_SharedXML/PixelUtil.lua", regex = 'function PixelUtil\.GetPixelToUIUnitFactor\(\)\s*\n\s*local physicalWidth, physicalHeight = GetPhysicalScreenSize\(\);\s*\n\s*return 768\.0 / physicalHeight;', expect = "Present" }
 
 [[premise]]
@@ -1718,7 +1718,7 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocum
 id = "METER-DAMAGE-TAKEN"
 statement = "The damage meter has a type DamageTaken"
 source = "Phase 32 section 9.1"
-consequence = "The fight log's last column is empty. Re-read section 9.1 (Features/FightLog.lua)"
+consequence = "The fight log's last column is empty, no fight has a share of what the player can take, and nothing teaches what the next one costs. Re-read section 9.1, and Patch 09 sections 3.2 and 4.1 (Features/FightLog.lua, Core/FightCost.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterConstantsDocumentation.lua", regex = 'Name = "DamageMeterType",[\s\S]{0,900}?\{ Name = "DamageTaken", Type = "DamageMeterType", EnumValue = \d+ \}', expect = "Present" }
 
 [[premise]]
@@ -1788,14 +1788,14 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InstanceD
 id = "METER-CURRENT-SESSION"
 statement = "The damage meter has a session type Current"
 source = "Phase 32 section 9.1"
-consequence = "As METER-DAMAGE-TAKEN (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
+consequence = "As METER-DAMAGE-TAKEN, and the damage done is missing as well (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterConstantsDocumentation.lua", regex = '\{ Name = "Current", Type = "DamageMeterSessionType", EnumValue = \d+ \}', expect = "Present" }
 
 [[premise]]
 id = "METER-SOURCE-TOTAL"
 statement = "A source of the damage meter carries its total"
 source = "Phase 32 section 9.1"
-consequence = "As METER-DAMAGE-TAKEN (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
+consequence = "As METER-DAMAGE-TAKEN, and the damage done is missing as well (Features/FightLog.lua). Features/DamageBreakdown.lua reads it too"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterDocumentation.lua", regex = 'Name = "DamageMeterCombatSessionSource",[\s\S]{0,500}?\{ Name = "totalAmount", Type = "number", Nilable = false, Default = 0 \}', expect = "Present" }
 
 # Phase 33: ATK, DEF and RUN, the EXECUTE tag and the trinkets' tooltip (Architecture/20270101-Phase33.md section 12) ---
@@ -1804,7 +1804,7 @@ check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMet
 id = "UNIT-POWER-TYPE-ORDER"
 statement = "UnitPowerType answers the number of a unit's kind of power first"
 source = "Phase 33 section 3.2"
-consequence = "No mob counts as a caster, or every one. Re-read section 3.2 (Core/FightWatch.lua). Features/ConsumableMacros.lua reads the same answer of the player"
+consequence = "No mob counts as a caster, or every one, in the gauge and in the fight log's column. Re-read section 3.2 (Core/FightWatch.lua, Features/FightLog.lua). Features/ConsumableMacros.lua reads the same answer of the player"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/UnitDocumentation.lua", regex = 'Name = "UnitPowerType",[\s\S]{0,500}?Returns =\s*\n\s*\{\s*\n\s*\{ Name = "powerType", Type = "PowerType", Nilable = false \}', expect = "Present" }
 
 [[premise]]
@@ -1897,3 +1897,40 @@ statement = "GetMouseFoci answers a list of the regions under the mouse"
 source = "Phase 33 section 11.2"
 consequence = "A trinket's tooltip shows through a window that covers the box, or not at all. Re-read section 11.2 (Features/TrinketBox.lua)"
 check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/InputDocumentation.lua", regex = 'Name = "GetMouseFoci",\s*\n\s*Type = "Function",\s*\n\s*Returns =\s*\n\s*\{\s*\n\s*\{ Name = "region", Type = "table", InnerType = "ScriptRegion", Nilable = false \}', expect = "Present" }
+
+# Patch 09: what a fight is expected to cost, and places by the pixel (Architecture/20270101-Patch09.md section 9) ---
+
+[[premise]]
+id = "METER-DAMAGE-DONE"
+statement = "The damage meter has a type DamageDone"
+source = "Patch 09 section 4.1"
+consequence = "A fight's damage done is missing from the log, counted as doneUnread or absent. Re-read section 4.1 (Features/FightLog.lua). Features/DamageBreakdown.lua reads the same type"
+check = { kind = "Pattern", file = "Blizzard_APIDocumentationGenerated/DamageMeterConstantsDocumentation.lua", regex = '\{ Name = "DamageDone", Type = "DamageMeterType", EnumValue = \d+ \}', expect = "Present" }
+
+[[premise]]
+id = "CLICK-ON-PRESS"
+statement = "A button registered for LeftButtonDown runs its click as the mouse goes down"
+source = "Patch 09 section 6.4"
+consequence = "The buttons for one pixel move a place as the mouse goes up, and do not repeat. Re-read section 6.4 (Features/SettingsWindow.lua)"
+check = { kind = "Pattern", file = "Blizzard_DamageMeter/DamageMeterSessionWindow.lua", regex = 'frame:RegisterForClicks\("LeftButtonDown", "RightButtonDown"\);', expect = "Present" }
+
+[[premise]]
+id = "MOUSE-BUTTON-HELD"
+statement = "IsMouseButtonDown tells by the word LeftButton whether the left button is held, as Blizzard's own scroll buttons ask while they repeat"
+source = "Patch 09 section 6.4"
+consequence = "A button for one pixel that is held does not repeat. Re-read section 6.4 (Features/SettingsWindow.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/HybridScrollFrame.lua", regex = 'if \( not IsMouseButtonDown\("LeftButton"\) \) then', expect = "Present" }
+
+[[premise]]
+id = "PIXEL-BY-LAYOUT-SCALE"
+statement = "A pixel is 768 over the screen's height, over a frame's effective scale, in that frame's units"
+source = "Patch 09 section 6.3"
+consequence = "A click on a button for one pixel moves a place by more or less than one. Re-read section 6.3 (Core/PanelChrome.lua)"
+check = { kind = "Pattern", file = "Blizzard_SharedXML/PixelUtil.lua", regex = 'local uiUnitFactor = PixelUtil\.GetPixelToUIUnitFactor\(\);\s*\n\s*local numPixels = Round\(\(uiUnitSize \* layoutScale\) / uiUnitFactor\);', expect = "Present" }
+
+[[premise]]
+id = "SCALED-FRAME-SIDES"
+statement = "A scaled frame gives its sides in its own units: Blizzard multiplies them by the frame's scale"
+source = "Patch 09 section 7.3"
+consequence = "The trinket list, the fight log or a tooltip opens on the side of its box that has no room. Re-read section 7.3 (Core/PanelChrome.lua)"
+check = { kind = "Pattern", file = "Blizzard_EditMode/Shared/EditModeSystemTemplates.lua", regex = 'function EditModeSystemMixin:GetScaledSelectionSides\(\)\s*\n\s*local left, bottom, width, height = self\.Selection:GetRect\(\);\s*\n\s*local scale = self:GetScale\(\);\s*\n\s*return left \* scale,', expect = "Present" }

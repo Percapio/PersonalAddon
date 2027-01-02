@@ -710,12 +710,12 @@ ns.Registry.Register(FEATURE_ID, {
         offsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Horizontal offset", order = 4,
             description = "From the auction house's right edge.",
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -400, maximum = 400, step = 1,
         },
         offsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Vertical offset", order = 5,
-            unit = ns.ConfigSchema.UNIT.PIXELS,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true,
             minimum = -400, maximum = 400, step = 1,
         },
     },

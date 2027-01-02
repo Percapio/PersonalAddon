@@ -266,11 +266,12 @@ local function theStore()
     check("S1 a fresh store, silently", outcome == "Fresh" and #store.Fights() == 0 and chatSince(mark) == ""
         and PersonalAddonFights == store.Inspect().store, outcome)
 
-    for index = 1, 51 do
+    for index = 1, 201 do
         store.Add(copyWith(SAVED_FIGHT, { at = index }))
     end
     local fights = store.Fights()
-    check("S2 fifty fights, newest first, and the first gone", #fights == 50 and fights[1].at == 51 and fights[50].at == 2, #fights)
+    check("S2 two hundred fights, newest first, and of equals the first gone", #fights == 200 and fights[1].at == 201
+        and fights[200].at == 2, #fights)
 
     local short = copyWith(SAVED_FIGHT)
     short.low = nil
@@ -292,12 +293,12 @@ local function theStore()
     check("S3 the rest stands, with its own fields and no other", #fights == 2 and fights[1].at == 8 and fights[1].taken == nil
         and fights[2].taken == 7 and fights[2].died == true and fights[2].note == nil and fights[2].rows.Pulled == 42)
     check("S3 and no read counts it again", counted("fightStore", "malformed", function() store.Fights() end) == 0)
-    local sixty = {}
-    for index = 1, 60 do
-        sixty[index] = copyWith(SAVED_FIGHT, { at = index })
+    local many = {}
+    for index = 1, 260 do
+        many[index] = copyWith(SAVED_FIGHT, { at = index })
     end
-    fights = storeFrom(savedWith(sixty)).Fights()
-    check("S3 of sixty the newest fifty", #fights == 50 and fights[1].at == 60 and fights[50].at == 11, #fights)
+    fights = storeFrom(savedWith(many)).Fights()
+    check("S3 of 260 equals the newest two hundred", #fights == 200 and fights[1].at == 260 and fights[200].at == 61, #fights)
 
     store = storeFrom(savedWith({ copyWith(SAVED_FIGHT), copyWith(SAVED_FIGHT) }, { [3244] = true }))
     check("S4 clear forgets the fights and not the kinds", store.Clear() == 2 and #store.Fights() == 0 and store.IsRunnerKind(3244))
@@ -1430,7 +1431,7 @@ local function theWindow()
         and window.frame.points[1][2] == button.frame and window.frame.points[1][3] == "TOPLEFT" and window.frame.points[1][4] == -8
         and window.frame.strata == "HIGH" and window.frame.clamped)
     check("B7 no fights: it says so", window.nothing.text == "No fights yet. One of ten seconds or more is kept when it ends."
-        and window.count.text == "0 of 50" and windowLine(1) == "||||||||", window.nothing.text)
+        and window.count.text == "0 of 200" and windowLine(1) == "|||||||||", window.nothing.text)
     HARNESS.click(button.click)
     check("B2 a second click closes it", not window.frame.shown and logView().place == PLACE.HIDDEN)
     HARNESS.mob("nameplate1")
@@ -1439,7 +1440,7 @@ local function theWindow()
     slash("fights")
     seconds(10)
     finish()
-    check("B6 a fight that is kept while it is open shows at once", window.count.text == "1 of 50" and window.nothing.text == ""
+    check("B6 a fight that is kept while it is open shows at once", window.count.text == "1 of 200" and window.nothing.text == ""
         and firstLength() == "0:10", firstLength())
     clean()
     slash("fights")
@@ -1474,9 +1475,9 @@ local function theWindow()
     }))
     HARNESS.click(button.click)
     local now, before = os.date("!%H:%M", HARNESS.epoch), os.date("!%d %b", HARNESS.epoch - 3 * 86400)
-    check("B4 a fight of today", windowLine(1) == now .. "|1:32|2|0|2, 2|\226\128\148|3,276 · 496 · 522|23 s|5,021", windowLine(1))
-    check("B4 an older one, and a dash for a damage that is not known", windowLine(2) == before .. "|12:34 died|3|2|0, 0|\226\128\148|0 · 0 · 0|0 s|\226\128\148",
-        windowLine(2))
+    check("B4 a fight of today", windowLine(1) == now .. "|1:32|2|\226\128\148|0|2, 2|3,276 · 496 · 522|23 s|\226\128\148|5,021", windowLine(1))
+    check("B4 an older one, and a dash for a damage that is not known", windowLine(2) == before
+        .. "|12:34 died|3|\226\128\148|2|0, 0|0 · 0 · 0|0 s|\226\128\148|\226\128\148", windowLine(2))
     local white, red = window.lines[1][1].textColor, window.lines[2][1].textColor
     check("B8 a death in red", white[2] == 1 and red[1] == 1 and red[2] < 0.5 and window.lines[2][9].textColor[2] < 0.5, red[2])
     HARNESS.realDates = false
@@ -1504,7 +1505,7 @@ local function theWindow()
     end
     check("B5 three fights, or fifteen, do not scroll", seen[1] == ("0:03 "):rep(6) .. "0:03" and seen[2] == ("0:15 "):rep(6) .. "0:15",
         seen[1] .. " / " .. seen[2])
-    check("B5 fifty do, three lines a notch, and stop at both ends", seen[3] == "0:50 0:50 0:47 0:44 0:15 0:18 0:50", seen[3])
+    check("B5 fifty do, five lines a notch, and stop at both ends", seen[3] == "0:50 0:50 0:45 0:40 0:15 0:20 0:50", seen[3])
     check("B4 newest first", firstLength() == "0:50" and window.lines[15][2].text == "0:36", window.lines[15][2].text)
 
     check("B10 the button has a click and no other script", button.click.scripts.OnClick ~= nil and button.click.scripts.OnEnter == nil
@@ -1576,20 +1577,20 @@ local function theCommands()
 
     slash("fights")
     local window = logView().window
-    check("D3 (an open log)", window.count.text == "1 of 50", window.count.text)
+    check("D3 (an open log)", window.count.text == "1 of 200", window.count.text)
     report = said("fights clear")
-    check("D3 clear forgets the fights, and an open log says so", has(report, "cleared 1 fight") and window.count.text == "0 of 50"
+    check("D3 clear forgets the fights, and an open log says so", has(report, "cleared 1 fight") and window.count.text == "0 of 200"
         and window.nothing.text ~= "" and ns.FightStore.RunnerKindCount() == 1, report)
     report = said("fights forget")
     check("D3 forget forgets the kinds", has(report, "forgot 1 kind that run") and ns.FightStore.RunnerKindCount() == 0, report)
-    check("D2 another word gets the usage", has(said("fights yesterday"), "/pa fights [last | clear | forget]"))
+    check("D2 another word gets the usage", has(said("fights yesterday"), "/pa fights [last | learned | clear | forget]"))
     before = counter(LOG, "opens")
     slash("fights")
     slash("fights")
     check("D4 opening it is counted", counter(LOG, "opens") == before + 1, counter(LOG, "opens") - before)
     slash("fights")
     local help = said("help")
-    check("D5 both are in the help", has(help, "/pa gauge [run]") and has(help, "/pa fights [last|clear|forget]"))
+    check("D5 both are in the help", has(help, "/pa gauge [run]") and has(help, "/pa fights [last|learned|clear|forget]"))
     ns.Registry.SetEnabled(GAUGE, false)
     ns.Registry.SetEnabled(LOG, false)
     check("D1 turned off", has(said("gauge"), "posture gauge: off") and has(said("fights"), "the fight log is off"))

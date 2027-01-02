@@ -1,6 +1,6 @@
 # PersonalAddon — project facts
 
-Revised 2027-01-01 (4).
+Revised 2027-01-01 (6).
 
 Claude reads this file through an import in `CLAUDE.md`; the auditor (`.github/copilot-instructions.md`)
 reads it before every audit. Plans and audits quote the Revised line near their top, so a missed read
@@ -200,6 +200,13 @@ README rules 1–11 give the detail.
   `COOLDOWN-ACTIVE-NEVER-SECRET`, defined in Phase 32 §10; Phase 32 §3.3).
 - `UnitPowerMax` and `UnitHealthMax` read plain for the player. A mob's `GetUnitSpeed`, and `GetManaRegen`, are secret in
   combat (the user's run, 2027-01-01; Phase 32, Appendix A.2).
+- Only casters show a mana bar on Forever (the user, 2027-01-01). The target frame makes the bar for every mob but a
+  `minus` one and fills it up to `UnitPowerMax`. In combat a mob's `UnitPowerMax` is hidden, for 4 of 4 mobs of the
+  mana kind, and `UnitPowerType` read plain for every mob. So there the kind of power tells a caster alone (the user's
+  fights, 2027-01-01; Phase 33 §25; Patch 09 §2.1).
+- An addon can tell that the left mouse button is held: `IsMouseButtonDown("LeftButton")` reads plain (the user's run,
+  2027-01-01; premise `MOUSE-BUTTON-HELD`, defined in Patch 09 §9; Patch 09 §2.3). A frame of ours that stands on the
+  player frame says plainly where it is and whether the mouse is on it (the same day, out of combat; Patch 09 §2.3).
 - `C_Spell.IsSpellInRange` and `C_Item.IsItemInRange` read plain on a hostile nameplate in combat (the user's run,
   2027-01-01; Phase 32, Appendix A.2).
 - The player's own hidden health lights a frame of ours through `UnitHealthPercent` and a curve, as a mob's does (the
@@ -245,6 +252,7 @@ README rules 1–11 give the detail.
 - `PersonalAddonBlockLog` keeps at most 16 records (`BLOCK_LOG_CAPACITY`, `Core/BlockWatch.lua`);
   `PersonalAddonDiagnostics` keeps the last five sessions (`ns.DIAGNOSTICS_SESSION_CAPACITY`,
   `Core/Constants.lua`).
+- The fight log: 200 fights (`FIGHT_LOG_CAPACITY`, `Core/Constants.lua`), about 110 KB.
 - The auction house: 63,463 listings, 5,714 items (2026-12-05). A full scan's answer comes about 9 s after the
   request, and reading it costs about 0.5 s of frame time in all (Phase 23 §3.6).
 
@@ -300,7 +308,10 @@ S-numbers are never reused: a retired entry stays, struck through, with the reas
 | S26 | Fact | 300 is the highest a profession's skill goes on Forever, by the user's word. Patch 08's `maximumPastHighest` counter, in the recipe index, re-checks it | Patch 08, D2 (user, 2026-12-31) |
 | S27 | Decision | The posture gauge's pips show the style a fight calls for and never mana. Being low on mana moves them, once | Phase 32, D2, D5 (user, 2027-01-01) |
 | ~~S28~~ | ~~Decision~~ | ~~The posture table's cells, the LOW marker's 25%, and the seconds of a low, an add and a run are choices, to be changed by what the fight log shows. A review must not "correct" them to game data~~. Retired: Phase 33 has no such table, and the rest is in S30 | ~~Phase 32, D4 to D6, D8, D11 (user, 2027-01-01)~~ |
-| S29 | Declined | Rumble or sound for runners and adds; a monster database | Phase 32, D14, D23 (user, 2027-01-01) |
-| S30 | Decision | The weights of the gauge's score, the shares of its limit, the health that asks for a bar, RUN's seconds, the LOW marker's 25%, and the seconds of a low, an add and a run are choices, to be changed by what the fight log shows. A review must not "correct" them to game data | Phase 33, D6, D7, D9, D12, D14, D15 (user, 2027-01-01) |
-| S31 | Decision | The gauge's limit is five melee elites of the player's level with everything ready, by the user's word. The slider moves it; a review must not "correct" it to what the log shows | Phase 33, D4 (user, 2027-01-01) |
+| S29 | Declined | Rumble or sound for runners and adds; a monster database, but for what S33 allows | Phase 32, D14, D23 (user, 2027-01-01) |
+| S30 | Decision | The weights of the gauge's score, the shares of its limit, the health that asks for a bar, RUN's seconds, the LOW marker's 25%, and the seconds of a low, an add and a run are choices, to be changed by what the fight log shows, and so are the numbers the expected cost starts from, and twice the cost as what makes a kind tougher (Patch 09, D2, D5). A review must not "correct" them to game data | Phase 33, D6, D7, D9, D12, D14, D15 (user, 2027-01-01) |
+| S31 | Decision | The gauge's limit is five melee elites of the player's level with everything ready, by the user's word. The slider moves it; a review must not "correct" it to what the log shows. The five were elites of 47 to 50 at level 55, 2.2 to 3.0 points. The user keeps 5 until the gauge goes by the expected cost (the user, 2027-01-01; Patch 09, D15) | Phase 33, D4 (user, 2027-01-01) |
 | S32 | Decision | RUN is advice to leave, in one step that stays still: no flash, blink, fade or sound | Phase 33, D3 (user, 2027-01-01) |
+| S33 | Decision | What a fight is expected to cost is told by the player's own fights in the log, and how tough a kind of mob is by those in which it was alone. Creature ids, no names, and no other monster data. The gauge follows it only by a phase of its own | Patch 09, D1, D2, D5 (user, 2027-01-01) |
+| S34 | Decision | − and + move a place by one pixel of the screen, and the slider by whole units | Patch 09, D13 (user, 2027-01-01) |
+| S35 | Decision | The combat windows' group, from the top: the trinkets; the gauge in a fight and the Fight log button out of one; the threat panel, the damage breakdown or the flight countdown. Each has its left edge on that of the one under it | Patch 09, D16 (user, 2027-01-01) |

@@ -2,7 +2,7 @@
 ## Title: PersonalAddon
 ## Notes: Cherry-picked quality-of-life features, controller-first.
 ## Author: perceptum
-## Version: 1.23.0
+## Version: 1.23.1
 ## IconTexture: Interface\AddOns\PersonalAddon\Images\logo.png
 ## SavedVariables: PersonalAddonDB, PersonalAddonBlockLog, PersonalAddonDiagnostics, PersonalAddonPrices, PersonalAddonRecipes, PersonalAddonFlights, PersonalAddonFights
 # PersonalAddonBlockLog holds the refusals BlockWatch records, with their
@@ -16,9 +16,10 @@
 # PersonalAddonFlights holds the times of the last ten flights over each route, for every
 # character, and a log of the last twenty flights (Architecture/20261226-Patch07.md section
 # 4.3); /pa flight clear empties it.
-# PersonalAddonFights holds the last fifty fights and the ids of up to 200 kinds of creature that
-# have run from the player, for every character (Architecture/20270101-Phase32.md section 4.3);
-# /pa fights clear and /pa fights forget empty them.
+# PersonalAddonFights holds the last 200 fights, each with the numbers of its mobs, and the ids of
+# up to 200 kinds of creature that have run from the player, for every character
+# (Architecture/20270101-Phase32.md section 4.3; 20270101-Patch09.md section 4.2); /pa fights clear
+# and /pa fights forget empty them.
 ## X-License: Artistic License 2.0
 ## X-Phase: 33
 
@@ -74,10 +75,12 @@ Core\FlightTimes.lua
 Core\Flight.lua
 Core\FightStore.lua
 Core\FightScore.lua
+Core\FightCost.lua
 Core\HealingPotions.lua
 Core\PaladinKit.lua
 Core\FightWatch.lua
 Core\RestPlace.lua
+Core\LeaveWatch.lua
 Core\ItemTip.lua
 Core\Debug.lua
 

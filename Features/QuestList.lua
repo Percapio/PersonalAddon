@@ -1780,11 +1780,11 @@ ns.Registry.Register(FEATURE_ID, {
             minimum = 120, maximum = 1200, step = 10,
         },
         offsetX = {
-            kind = NUMBER, label = "From the screen's right edge", order = 19, unit = UNIT.PIXELS,
+            kind = NUMBER, label = "From the screen's right edge", order = 19, unit = UNIT.PIXELS, place = true,
             minimum = -2400, maximum = 0, step = 1,
         },
         offsetY = {
-            kind = NUMBER, label = "From the screen's top", order = 20, unit = UNIT.PIXELS,
+            kind = NUMBER, label = "From the screen's top", order = 20, unit = UNIT.PIXELS, place = true,
             minimum = -1200, maximum = 0, step = 1,
         },
         padding = {

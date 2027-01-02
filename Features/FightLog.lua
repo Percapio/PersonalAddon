@@ -1,20 +1,23 @@
 -- Features/FightLog.lua
--- The last fifty outdoor fights of a paladin, in a window that a button under the trinkets opens and closes
--- (Architecture/20270101-Phase32.md section 9; 20270101-Phase33.md section 9).
+-- The last two hundred outdoor fights of a paladin, in a window that the Fight log button opens and closes
+-- (Architecture/20270101-Phase32.md section 9; 20270101-Phase33.md section 9; 20270101-Patch09.md section 4).
 --
--- WHAT A LINE SAYS. When, how long, how many mobs at once and how many came uninvited, who ran and who got away, the
--- gauge's highest score and whether it said RUN, what the mana went on, how long the player was low on it, and the damage
--- taken. No mob's name (D16). Core/FightWatch.lua says what happened, Core/PaladinKit.lua what a cast was for,
--- Core/FightStore.lua keeps it.
+-- WHAT A LINE SAYS. When, how long, how many mobs at once, how many of all that came cast and how many came uninvited, who
+-- ran and who got away, what the mana went on, how long the player was low on it, what the fight was expected to cost and
+-- whether the gauge said RUN, and the damage taken with what that is of what the player can take. No mob's name (D16).
+-- Core/FightWatch.lua says what happened, Core/PaladinKit.lua what a cast was for, Core/FightStore.lua keeps it.
+--
+-- EXPECTED IS TOLD BY THE FIGHTS BEFORE IT, never by the fight itself, so that the two figures of a line can be held
+-- against each other (Core/FightCost.lua). The gauge does not go by it (Patch 09, D1).
 --
 -- THE BUTTON stands where the gauge does, out of combat and under the trinket box (Core/RestPlace.lua). A window beside
--- it goes as it does.
+-- it goes as it does, and opens on the side that has room.
 --
 -- HALF A FIGHT IS NO FIGHT. One that was under way when the watch or this log came on is left out: its mana and its
 -- mobs would be those of its second half.
 --
--- THE DAMAGE COMES LATE. The game hides its meter's figures in a fight, so they are asked for after it, twice, as the
--- damage breakdown does. The record is the saved one, so a late answer is saved too.
+-- THE DAMAGE COMES LATE, what was taken and what was done. The game hides its meter's figures in a fight, so they are asked
+-- for after it, twice, as the damage breakdown does. The record is the saved one, so a late answer is saved too.
 --
 -- THE MOUSE'S, NEVER THE PAD'S. Button and window are ours, under UIParent, where the pad's cursor never walks, and
 -- neither carries an enter or leave script (Architecture/20261205-Phase24.md section 5.4).
@@ -23,16 +26,20 @@ local ADDON_NAME, ns = ...
 
 local FEATURE_ID = "fightLog"
 
-local type, ipairs, tostring, format, concat = type, ipairs, tostring, string.format, table.concat
-local floor, max, min, sub, gsub, reverse = math.floor, math.max, math.min, string.sub, string.gsub, string.reverse
+local type, pairs, ipairs, next, tostring, format = type, pairs, ipairs, next, tostring, string.format
+local concat, sort = table.concat, table.sort
+local floor, max, min, huge = math.floor, math.max, math.min, math.huge
+local sub, gsub, reverse = string.sub, string.gsub, string.reverse
 
 local ClientRead = ns.ClientRead
 local PLAIN, ABSENT, WITHHELD = ClientRead.PLAIN, ClientRead.ABSENT, ClientRead.WITHHELD
 local FightWatch, FightStore, PaladinKit, RestPlace, Look = ns.FightWatch, ns.FightStore, ns.PaladinKit, ns.RestPlace, ns.Look
-local PRICE, USE = ns.CastCost.PRICE, PaladinKit.USE
+local FightScore, FightCost, PanelChrome = ns.FightScore, ns.FightCost, ns.PanelChrome
+local PRICE, USE, TOOL = ns.CastCost.PRICE, PaladinKit.USE, FightScore.TOOL
 
 local COUNTER_NAMES = {
-    "recorded", "halfSeen", "tooShort", "noMobs", "castsUnread", "castsUnpriced", "takenUnread", "opens",
+    "recorded", "halfSeen", "tooShort", "noMobs", "castsUnread", "castsUnpriced", "takenUnread", "doneUnread",
+    "healthUnread", "partyUnread", "opens", "measureUnread",
 }
 
 -- Where the window is, and what may move it (section 9.2).
@@ -42,17 +49,25 @@ local SIGNAL = { CLICK = "Click", COMMAND = "Command", BUTTON_GONE = "ButtonGone
 -- The button's turn from the top, at the gauge's place: under the trinket box.
 local PLACE_ORDER = 2
 
--- Layout (section 9.2): 616 by 270.
+-- Layout (20270101-Patch09.md section 4.3): 706 by 270.
 local FONT = "GameFontHighlightSmall"
 local TITLE_HEIGHT, HEADER_HEIGHT, LINE_HEIGHT, PADDING = 26, 18, 14, 8
-local WIDTH, HEIGHT = 616, TITLE_HEIGHT + HEADER_HEIGHT + ns.FIGHT_LOG_ROWS * LINE_HEIGHT + PADDING * 2
-local LINES_A_NOTCH = 3
+local WIDTH, HEIGHT = 706, TITLE_HEIGHT + HEADER_HEIGHT + ns.FIGHT_LOG_ROWS * LINE_HEIGHT + PADDING * 2
+local LINES_A_NOTCH = 5
 
 local WHITE, DEATH_INK = { 1, 1, 1 }, { 1, 0.4, 0.4 }
 local DASH = "\226\128\148"
 local NOTHING_YET = "No fights yet. One of ten seconds or more is kept when it ends."
 -- In place of a number, as the game writes a level that it hides.
 local BEYOND_SCORE = "??"
+-- In place of a share, for a fight that no share was enough for.
+local TOO_MUCH_SHARE = ">100%"
+-- The limit's tools as /pa fights last names them.
+local TOOL_WORDS = {
+    [TOOL.LAY_ON_HANDS] = "Lay on Hands", [TOOL.SHIELD] = "a shield", [TOOL.POTION] = "a potion", [TOOL.STUN] = "a stun",
+}
+-- The kinds of mob that /pa fights learned names as tougher than their rank.
+local KINDS_NAMED = 5
 
 local state = {
     enabled = false,
@@ -77,17 +92,44 @@ local function bump(name)
     ns.Diagnostics.Bump(state.counters, name)
 end
 
--- What it keeps (section 9.1) ------------------------------------------------------------------------------------
+-- What it keeps (section 9.1; 20270101-Patch09.md section 4.1) ---------------------------------------------------
 
--- post: the seconds since the last look go to the number of bars DEF has now, to RUN while it shows, and to low while the
---       player is; the score is the highest so far, the first look's included. A fight's first look starts the tally and
---       adds no seconds; a damage still asked for, and a shock noted, were the last fight's
+-- Whether the player is in a group. One that does not read counts as one: a fight that may have been shared teaches
+-- nothing.
+local function isGrouped()
+    local kind, grouped = ClientRead.Call(_G.IsInGroup, "boolean")
+    if kind ~= PLAIN then
+        bump("partyUnread")
+        return true
+    end
+    return grouped
+end
+
+-- The player's full health, or nil.
+local function readFullHealth()
+    local kind, health = ClientRead.Call(_G.UnitHealthMax, "number", "player")
+    if kind ~= PLAIN then
+        bump("healthUnread")
+        return nil
+    end
+    return health
+end
+
+-- post: the seconds since the last look go to the number of bars DEF has now, to RUN while it shows, to low while the
+--       player is, and to every mob that is on the player; the score is the highest so far, the first look's included. The
+--       player's level is the last that the watch could read. A fight's first look starts the tally and adds no seconds; a
+--       damage still asked for, and a shock noted, were the last fight's
 local function tallyLook(fight, now)
     local tally = state.tally
     if not tally then
         tally = {
             [USE.OFFENCE] = 0, [USE.HEAL] = 0, [USE.HAMMER] = 0, low = 0, score = 0, beyond = false, run = 0, bars = {},
             lastLook = now,
+            -- By mob, as the watch has it: the seconds it was on the player. One that the watch forgets stays here.
+            stayed = {},
+            grouped = isGrouped(),
+            health = readFullHealth(),
+            level = nil,
         }
         for index = 1, ns.DEFENCE_BARS + 1 do
             tally.bars[index] = 0
@@ -106,6 +148,12 @@ local function tallyLook(fight, now)
     if fight.mana == PaladinKit.MANA.LOW then
         tally.low = tally.low + seconds
     end
+    for _, attacker in pairs(fight.mobs) do
+        if attacker.onPlayer then
+            tally.stayed[attacker] = (tally.stayed[attacker] or 0) + seconds
+        end
+    end
+    tally.level = fight.ownLevel or tally.level
 end
 
 -- Whether a text is the player's whole name, in one of the ways the client may write one: the first name, both names, or
@@ -157,13 +205,14 @@ local function onCastSucceeded(unit, _, spellId)
     end
 end
 
--- The damage the player took in the fight that ended last, or nil and whether that is a failure. A meter that is off, or
--- has nothing for the fight, is none (premises METER-DAMAGE-TAKEN, METER-CURRENT-SESSION and METER-SOURCE-TOTAL).
-local function readDamageTaken()
+-- What the game's meter has of the player in the fight that ended last, "DamageTaken" or "DamageDone", or nil and whether
+-- that is a failure. A meter that is off, or has nothing for the fight, is none (premises METER-DAMAGE-TAKEN,
+-- METER-DAMAGE-DONE, METER-CURRENT-SESSION and METER-SOURCE-TOTAL).
+local function readMeter(typeName)
     local meter, enum = _G.C_DamageMeter, type(_G.Enum) == "table" and _G.Enum or {}
-    local taken = type(enum.DamageMeterType) == "table" and enum.DamageMeterType.DamageTaken
+    local meterType = type(enum.DamageMeterType) == "table" and enum.DamageMeterType[typeName]
     local current = type(enum.DamageMeterSessionType) == "table" and enum.DamageMeterSessionType.Current
-    if type(meter) ~= "table" or not taken or not current then
+    if type(meter) ~= "table" or not meterType or not current then
         return nil, false
     end
     local availableKind, available = ClientRead.Call(meter.IsDamageMeterAvailable, "boolean")
@@ -174,7 +223,7 @@ local function readDamageTaken()
     if guidKind ~= PLAIN then
         return nil, true
     end
-    local sourceKind, source = ClientRead.Call(meter.GetCombatSessionSourceFromType, "table", current, taken, guid)
+    local sourceKind, source = ClientRead.Call(meter.GetCombatSessionSourceFromType, "table", current, meterType, guid)
     if sourceKind ~= PLAIN then
         return nil, sourceKind ~= ABSENT
     end
@@ -187,7 +236,13 @@ end
 
 local redraw
 
--- Asks for the damage after the fight, each time again, because the meter goes on settling for a moment.
+-- What a fight has of the meter's: the field it goes to, the meter's word, and what counts one that failed.
+local DAMAGES = {
+    { field = "taken", typeName = "DamageTaken", unread = "takenUnread" },
+    { field = "done", typeName = "DamageDone", unread = "doneUnread" },
+}
+
+-- Asks for the damages after the fight, each time again, because the meter goes on settling for a moment.
 local function askForDamage(record)
     local generation = state.meterGeneration
     for _, seconds in ipairs(ns.FIGHT_METER_SECONDS) do
@@ -196,19 +251,87 @@ local function askForDamage(record)
                 return
             end
             local ok, err = ns.Isolation.Call(function()
-                local total, failed = readDamageTaken()
-                if total then
-                    record.taken = total
-                    redraw()
-                elseif failed then
-                    bump("takenUnread")
+                for _, damage in ipairs(DAMAGES) do
+                    local total, failed = readMeter(damage.typeName)
+                    if total then
+                        record[damage.field] = total
+                    elseif failed then
+                        bump(damage.unread)
+                    end
                 end
+                redraw()
             end)
             if not ok then
-                ns.Registry.Fault(FEATURE_ID, "raised asking for the damage taken", err)
+                ns.Registry.Fault(FEATURE_ID, "raised asking for a fight's damage", err)
             end
         end)
     end
+end
+
+-- The fight's mobs as the log keeps them: every one that was on the player at a look, in the order they came, and of
+-- those that came together the one with the fewest points first and one without any last.
+-- post: { points?, caster?, kind?, came, stayed, died? } each. A mob that the watch knew by its plate alone is not known to
+--       have died: the watch marks it dead as its plate goes, to end its run
+local function loggedMobs(fight, tally)
+    local mobs = {}
+    for attacker, stayed in pairs(tally.stayed) do
+        local points = FightScore.PlainPoints(attacker.strength, tally.level)
+        mobs[#mobs + 1] = {
+            points = points ~= FightScore.BEYOND and points or nil,
+            caster = attacker.strength.caster or nil,
+            kind = attacker.npcId,
+            came = attacker.joinedAt - fight.startedAt,
+            stayed = stayed,
+            died = attacker.dead and not attacker.knownByToken or nil,
+        }
+    end
+    sort(mobs, function(first, second)
+        if first.came ~= second.came then
+            return first.came < second.came
+        elseif first.points ~= second.points then
+            return (first.points or huge) < (second.points or huge)
+        end
+        return (first.kind or 0) < (second.kind or 0)
+    end)
+    return mobs
+end
+
+-- What a fight with these mobs is expected to cost, by what the log's fights teach.
+local function expectedCost(mobs)
+    local fights = FightStore.Fights()
+    local teaching = FightCost.Teach(fights)
+    return FightCost.Expected(mobs, teaching, function(kind)
+        return FightCost.ToughnessOf(kind, fights, teaching)
+    end)
+end
+
+-- The limit's tools that were spent in the fight, as a set; nil without one.
+local function spentTools(fight)
+    local tools = PaladinKit.SpentSince(fight.startedAt)
+    tools[TOOL.POTION] = ns.HealingPotions.Drunk() or nil
+    return next(tools) ~= nil and tools or nil
+end
+
+-- Writes what the log keeps of a fight's mobs, and of how it was fought, into its record.
+-- pre:  the record is not in the store yet: what it was expected to cost is told by the fights before it
+local function addMobs(record, fight, tally)
+    local mobs, kept = loggedMobs(fight, tally), {}
+    local casters, pointSeconds, won = 0, 0, not fight.died
+    for index, mob in ipairs(mobs) do
+        casters = casters + (mob.caster and 1 or 0)
+        pointSeconds = pointSeconds + (mob.points or 0) * mob.stayed
+        won = won and mob.died == true
+        if index <= ns.FIGHT_LOG_MOBS then
+            kept[index] = mob
+        end
+    end
+    local expected = expectedCost(mobs)
+    record.mobs, record.more = kept, #mobs > #kept and #mobs - #kept or nil
+    record.casters, record.pointSeconds, record.won = casters, pointSeconds, won
+    record.shared = tally.grouped or isGrouped() or nil
+    record.level, record.health, record.tools = tally.level, tally.health, spentTools(fight)
+    record.tooMuch = expected == FightCost.TOO_MUCH or nil
+    record.expected = not record.tooMuch and expected or nil
 end
 
 -- Keeps a fight that is over, unless it was half seen, short, or without a mob on the player.
@@ -247,6 +370,7 @@ local function keepFight(fight)
         bars = tally.bars,
         died = fight.died or nil,
     }
+    addMobs(record, fight, tally)
     FightStore.Add(record)
     bump("recorded")
     redraw()
@@ -272,14 +396,28 @@ local function thousands(value)
     return (gsub(grouped, "^,", ""))
 end
 
--- "2.4", "6.1 RUN" when the gauge said so, "?? RUN" with a mob that was beyond every score, and a dash for a fight of
--- 1.22, which has none.
-local function scoreText(fight)
-    if not fight.bars then
+-- "12%".
+local function percent(share)
+    return format("%d%%", floor(share * 100 + 0.5))
+end
+
+-- "12%" of what the player can take, or more than all of it, with RUN when the gauge said so; a dash for a fight of
+-- before 1.23.1, of which nobody asked it.
+local function expectedText(fight)
+    local share = fight.tooMuch and TOO_MUCH_SHARE or fight.expected and percent(fight.expected)
+    if not share then
         return DASH
     end
-    local score = fight.beyond and BEYOND_SCORE or format("%.1f", fight.score)
-    return fight.run > 0 and score .. " RUN" or score
+    return fight.run > 0 and share .. " RUN" or share
+end
+
+-- "2,702 · 10%": the damage taken, and what that is of what the player can take; the damage alone without a full health.
+local function takenText(fight)
+    if not fight.taken then
+        return DASH
+    end
+    local cost = FightCost.CostOf(fight)
+    return cost and format("%s · %s", thousands(fight.taken), percent(cost)) or thousands(fight.taken)
 end
 
 -- The columns, left to right: where each begins, how wide it is, and what it says of a fight.
@@ -288,18 +426,19 @@ local COLUMNS = {
     { heading = "Length", left = 68, width = 72, justify = "LEFT",
         text = function(fight) return clockText(fight.seconds) .. (fight.died and " died" or "") end },
     { heading = "On you", left = 140, width = 46, justify = "CENTER", text = function(fight) return tostring(fight.most) end },
-    { heading = "Adds", left = 186, width = 38, justify = "CENTER", text = function(fight) return tostring(fight.adds) end },
-    { heading = "Ran, away", left = 224, width = 64, justify = "CENTER",
+    { heading = "Casters", left = 186, width = 46, justify = "CENTER",
+        text = function(fight) return fight.casters and tostring(fight.casters) or DASH end },
+    { heading = "Adds", left = 232, width = 38, justify = "CENTER", text = function(fight) return tostring(fight.adds) end },
+    { heading = "Ran, away", left = 270, width = 64, justify = "CENTER",
         text = function(fight) return format("%d, %d", fight.runners, fight.gotAway) end },
-    { heading = "Score", left = 288, width = 56, justify = "CENTER", text = scoreText },
-    { heading = "Attacks · heals · hammers", left = 344, width = 168, justify = "CENTER",
+    { heading = "Attacks · heals · hammers", left = 334, width = 168, justify = "CENTER",
         text = function(fight)
             return format("%s · %s · %s", thousands(fight.offence), thousands(fight.heals), thousands(fight.hammers))
         end },
-    { heading = "Low", left = 512, width = 44, justify = "RIGHT",
+    { heading = "Low", left = 502, width = 44, justify = "RIGHT",
         text = function(fight) return format("%d s", floor(fight.low + 0.5)) end },
-    { heading = "Taken", left = 556, width = 52, justify = "RIGHT",
-        text = function(fight) return fight.taken and thousands(fight.taken) or DASH end },
+    { heading = "Expected", left = 546, width = 68, justify = "RIGHT", text = expectedText },
+    { heading = "Taken", left = 614, width = 84, justify = "RIGHT", text = takenText },
 }
 
 -- The window -------------------------------------------------------------------------------------------------------------
@@ -344,7 +483,7 @@ function redraw()
     end
 end
 
--- One notch of the wheel is three lines; redraw stops it at both ends.
+-- One notch of the wheel is five lines; redraw stops it at both ends.
 local function onWheel(_, delta)
     state.scrolled = state.scrolled - delta * LINES_A_NOTCH
     redraw()
@@ -397,6 +536,14 @@ local function nextPlace(place, signal, buttonShown)
     return (signal == SIGNAL.CLICK or buttonShown) and PLACE.BESIDE_BUTTON or PLACE.CENTRE
 end
 
+-- Stands the window beside the button: to its left, or to its right when the screen has no room there, and upwards while the
+-- button stands on other windows (20270101-Patch09.md section 7.3).
+local function standBesideButton()
+    local button, size = state.button.frame, RestPlace.Where()
+    local side = PanelChrome.SideWithRoom(button, size, WIDTH, PanelChrome.SIDE.LEFT, state.counters)
+    PanelChrome.PlaceBeside(state.window.frame, button, side, RestPlace.IsGrouped())
+end
+
 local function moveWindow(signal)
     local place = nextPlace(state.place, signal, RestPlace.Shows(FEATURE_ID))
     if place == state.place then
@@ -408,10 +555,10 @@ local function moveWindow(signal)
         frame:Hide()
         return
     end
-    frame:ClearAllPoints()
     if place == PLACE.BESIDE_BUTTON then
-        frame:SetPoint("TOPRIGHT", state.button.frame, "TOPLEFT", -ns.WINDOW_GAP, 0)
+        standBesideButton()
     else
+        frame:ClearAllPoints()
         frame:SetPoint("CENTER", _G.UIParent, "CENTER", 0, 0)
     end
     if opening then
@@ -433,6 +580,13 @@ end
 local function onPlaceChanged(resting)
     if not resting then
         moveWindow(SIGNAL.BUTTON_GONE)
+    end
+end
+
+-- The combat windows became one group, or no longer are, and the button is where it will be.
+local function onRegrouped()
+    if state.place == PLACE.BESIDE_BUTTON then
+        standBesideButton()
     end
 end
 
@@ -501,6 +655,7 @@ local function enable(config)
     local joined
     joined, refusal = RestPlace.Join({
         featureId = FEATURE_ID, order = PLACE_ORDER, frame = state.button.frame, isDue = buttonDue, changed = onPlaceChanged,
+        regrouped = onRegrouped,
     })
     if not joined then
         return unavailable(refusal)
@@ -536,7 +691,7 @@ ns.Registry.Register(FEATURE_ID, {
     enabledByDefault = true,
     label = "Fight log",
     shortLabel = "Fight log",
-    description = "Your last fifty fights of ten seconds or more: mobs, score, runners, mana and damage taken. A button under the trinkets opens and closes it, and so does /pa fights. For paladins, outdoors.",
+    description = "Your last 200 fights of ten seconds or more: mobs, casters, runners and mana, and what each was expected to cost beside what it did. A button under the trinkets opens and closes it, and so does /pa fights. For paladins, outdoors.",
     settingsPage = ns.SETTINGS_PAGE.COMBAT,
     settingsOrder = 60,
     settings = {
@@ -577,6 +732,78 @@ local function secondsText(fight)
     return "rows: " .. (#parts > 0 and concat(parts, ", ") or "none")
 end
 
+local function countOf(count, noun)
+    return format("%d %s%s", count, noun, count == 1 and "" or "s")
+end
+
+-- The mobs of a fight, what it was expected to cost and did, what was spent on it, and whether it was fought alone; nil for
+-- one of before 1.23.1.
+local function costText(fight)
+    if not fight.mobs then
+        return nil
+    end
+    local expected = fight.tooMuch and "more than you can take"
+        or fight.expected and percent(fight.expected) .. " of what you can take" or "not known"
+    local cost = FightCost.CostOf(fight)
+    local parts = {
+        format("%s, %s", countOf(#fight.mobs + (fight.more or 0), "mob"), countOf(fight.casters, "caster")),
+        format("expected %s, cost %s", expected, cost and percent(cost) or "not known"),
+    }
+    local spent = {}
+    for _, tool in ipairs(fight.tools and FightScore.TOOLS or {}) do
+        spent[#spent + 1] = fight.tools[tool] and TOOL_WORDS[tool] or nil
+    end
+    if #spent > 0 then
+        parts[#parts + 1] = "spent: " .. concat(spent, ", ")
+    end
+    if fight.shared then
+        parts[#parts + 1] = "in a group"
+    end
+    return concat(parts, "; ")
+end
+
+-- /pa fights learned (20270101-Patch09.md section 4.5) ---------------------------------------------------------------
+
+-- How many fights one of the two numbers comes from, or that it is still the one it starts with.
+local function sourceText(fights)
+    if fights < ns.TEACHING_LEAST then
+        return format("from the numbers it starts with: %s so far, %d are needed", countOf(fights, "fight"), ns.TEACHING_LEAST)
+    end
+    return countOf(fights, "fight")
+end
+
+local function castersText(comparison)
+    if comparison.ratio then
+        return format("casters, alone on you: %s, %.1f times what another mob of the same rank and level cost",
+            countOf(comparison.casters, "fight"), comparison.ratio)
+    elseif comparison.casters < ns.CASTERS_LEAST then
+        return format("casters: %s so far, %d are needed", countOf(comparison.casters, "fight"), ns.CASTERS_LEAST)
+    end
+    return format("casters: %s, and %d with other mobs so far, %d are needed", countOf(comparison.casters, "fight"),
+        comparison.others, ns.TEACHING_LEAST)
+end
+
+local function hindsightText(hindsight)
+    if not hindsight.ratio then
+        return "expected beside taken: no fight yet"
+    end
+    return format("expected beside taken: %s, %d of them within a half; the middle one was %.1f times what it cost",
+        countOf(hindsight.fights, "fight"), hindsight.near, hindsight.ratio)
+end
+
+-- A kind is named by its number: the client has no name for one that is not there, and the log keeps none.
+local function kindsText(marked)
+    local tougher, killers = {}, {}
+    for index = 1, min(KINDS_NAMED, #marked.tougher) do
+        tougher[index] = format("creature %d, %.1f times", marked.tougher[index].kind, marked.tougher[index].times)
+    end
+    for index, kind in ipairs(marked.killers) do
+        killers[index] = format("creature %d", kind)
+    end
+    return format("tougher than their rank: %s; killed you: %s", #tougher > 0 and concat(tougher, ", ") or "none",
+        #killers > 0 and concat(killers, ", ") or "none")
+end
+
 ns.FightLog = {
     COUNTER_NAMES = COUNTER_NAMES,
     PLACE = PLACE,
@@ -606,7 +833,7 @@ ns.FightLog = {
         if not fight then
             return nil
         end
-        return {
+        local lines = {
             format("began %s, %s long%s: %d on you at most, %d uninvited, %d ran, %d got away", beganText(fight.at),
                 clockText(fight.seconds), fight.died and ", you died" or "", fight.most, fight.adds, fight.runners,
                 fight.gotAway),
@@ -614,6 +841,22 @@ ns.FightLog = {
                 thousands(fight.offence), thousands(fight.heals), thousands(fight.hammers), floor(fight.low + 0.5),
                 fight.taken and thousands(fight.taken) or "not known"),
             secondsText(fight),
+        }
+        lines[#lines + 1] = costText(fight)
+        return lines
+    end,
+
+    -- What the fights have taught, a line a part. It asks the client nothing, and moves no counter.
+    DescribeLearned = function()
+        local fights = FightStore.Fights()
+        local teaching = FightCost.Teach(fights)
+        return {
+            format("a point of the gauge costs %.1f%% of your full health a second (%s), and takes %d s to kill (%s)",
+                teaching.damageRate * 100, sourceText(teaching.damageFights), floor(teaching.killSeconds + 0.5),
+                sourceText(teaching.killFights)),
+            castersText(FightCost.CasterCost(fights)),
+            hindsightText(FightCost.Hindsight(fights)),
+            kindsText(FightCost.MarkedKinds(fights, teaching)),
         }
     end,
 

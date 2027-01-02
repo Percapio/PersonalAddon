@@ -353,12 +353,12 @@ ns.Registry.Register(FEATURE_ID, {
     schema = {
         markerOffsetX = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Marker offset, left and right", order = 1,
-            unit = ns.ConfigSchema.UNIT.PIXELS, minimum = -100, maximum = 100, step = 1,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true, minimum = -100, maximum = 100, step = 1,
             description = "From the middle of the nameplate.",
         },
         markerOffsetY = {
             kind = ns.ConfigSchema.KIND.NUMBER, label = "Marker offset, up and down", order = 2,
-            unit = ns.ConfigSchema.UNIT.PIXELS, minimum = -100, maximum = 100, step = 1,
+            unit = ns.ConfigSchema.UNIT.PIXELS, place = true, minimum = -100, maximum = 100, step = 1,
             description = "From the top of the nameplate.",
         },
         markerScale = {

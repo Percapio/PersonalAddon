@@ -23,9 +23,6 @@ local ceil, max, min = math.ceil, math.max, math.min
 local ClientRead = ns.ClientRead
 local PLAIN, ABSENT, WITHHELD = ClientRead.PLAIN, ClientRead.ABSENT, ClientRead.WITHHELD
 
-local SIDE = { LEFT = "Left", RIGHT = "Right" }
-ItemTip.SIDE = SIDE
-
 local FONT = "GameFontHighlightSmall"
 local PADDING, LINE_GAP, TEXT_GAP = 8, 2, 12
 local INNER_WIDTH = ns.TIP_WIDTH - PADDING * 2
@@ -179,9 +176,9 @@ end
 
 -- Draws an item's lines beside a frame.
 -- pre:  Build has run; lines is ItemTip.Read's. counters is the caller's own, as with every read for somebody else
--- post: a window as tall as its lines, of which TIP_LINES at most are drawn, WINDOW_GAP from the frame on that side and
---       top to top, clamped to the screen
-function ItemTip.Show(lines, beside, side, counters)
+-- post: a window as tall as its lines, of which TIP_LINES at most are drawn, beside the frame on that side as
+--       PanelChrome.PlaceBeside has it, clamped to the screen
+function ItemTip.Show(lines, beside, side, upwards, counters)
     local top, count = PADDING, min(#lines, ns.TIP_LINES)
     for index, drawn in ipairs(tip.lines) do
         if index <= count then
@@ -194,12 +191,7 @@ function ItemTip.Show(lines, beside, side, counters)
     local frame = tip.frame
     -- The gap is between lines: the last has none after it.
     frame:SetHeight(top - LINE_GAP + PADDING)
-    frame:ClearAllPoints()
-    if side == SIDE.LEFT then
-        frame:SetPoint("TOPRIGHT", beside, "TOPLEFT", -ns.WINDOW_GAP, 0)
-    else
-        frame:SetPoint("TOPLEFT", beside, "TOPRIGHT", ns.WINDOW_GAP, 0)
-    end
+    ns.PanelChrome.PlaceBeside(frame, beside, side, upwards)
     frame:Show()
 end
 

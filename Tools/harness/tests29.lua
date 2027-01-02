@@ -1188,6 +1188,8 @@ local function freshTrinkets()
         slash("on trinketBox")
     end
     HARNESS.resetPhase29()
+    -- Since Patch 09 the list closes when the mouse leaves, so it stays on the box here, beside its rows.
+    HARNESS.onFrame(box().box.frame)
     trinket(ORB, "Orb of Testing", { use = "Speed" })
     trinket(CHARM, "Charm of Testing")
     trinket(IDOL, "Idol of Testing", { use = "Haste", quality = 3 })

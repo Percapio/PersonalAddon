@@ -1,7 +1,8 @@
 -- Features/TrinketBox.lua
 -- Out of combat, where the posture gauge stands in a fight: the two worn trinkets and their cooldowns, a list of the
 -- trinkets in the bags, to swap one in with a click, and the tooltip of the one under the mouse
--- (Architecture/20261225-Phase29.md section 6; 20270101-Phase33.md sections 10.2 and 11).
+-- (Architecture/20261225-Phase29.md section 6; 20270101-Phase33.md sections 10.2 and 11; 20270101-Patch09.md sections 5
+-- and 7.3).
 --
 -- WE NEVER EQUIP ANYTHING (D15). An open bag listens for the item locks an equip raises, so an equip of
 -- ours would run Blizzard's bag code in our name (premise BAGS-LISTEN-FOR-LOCKS). Each row of the list is
@@ -21,7 +22,7 @@
 --
 -- THE MOUSE'S, NEVER THE PAD'S (section 6.7): both panels are ours, under UIParent, where the pad's
 -- cursor never walks, and a row carries no enter or leave script. So the tooltip comes by asking, at each look,
--- which row is under the mouse.
+-- which row is under the mouse, and the list goes by asking whether the mouse has left both panels.
 
 local ADDON_NAME, ns = ...
 
@@ -33,7 +34,8 @@ local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
 
 local ClientRead = ns.ClientRead
 local PLAIN, WITHHELD = ClientRead.PLAIN, ClientRead.WITHHELD
-local RestPlace, ItemTip = ns.RestPlace, ns.ItemTip
+local RestPlace, ItemTip, LeaveWatch, PanelChrome = ns.RestPlace, ns.ItemTip, ns.LeaveWatch, ns.PanelChrome
+local SIDE = PanelChrome.SIDE
 
 local ACTION_TEMPLATE = "InsecureActionButtonTemplate"
 local FONT = "GameFontHighlightSmall"
@@ -67,8 +69,8 @@ local POINTER_SELECTION = { 1, "number", 2, "number" }
 local FOCI_READ = 10
 
 local COUNTER_NAMES = {
-    "listsOpened", "swapsSeen", "listUnread", "trinketsUnread", "wornUnread", "cooldownsUnread", "tipsShown", "tipUnread",
-    "measureUnread",
+    "listsOpened", "listsLeft", "swapsSeen", "listUnread", "trinketsUnread", "wornUnread", "cooldownsUnread", "tipsShown",
+    "tipUnread", "measureUnread",
 }
 
 -- What each latch counts (section 9). One a source, so a read that succeeds does not reopen the count for
@@ -100,7 +102,8 @@ local state = {
     builds = 0,
     -- Why the list's rows could not be made; kept, so an enable does not try again before /reload.
     rowsRefused = nil,
-    -- The open list: { index, slot, wornAtOpen?, filled }. index is the slot's place in the box.
+    -- The open list: { index, slot, wornAtOpen?, filled, side, leaving }. index is the slot's place in the box; side is the
+    -- one of the box that the list stands on; leaving says since when the mouse is off both (Core/LeaveWatch.lua).
     open = nil,
     -- The row whose tooltip shows, or would if its lines read, and when they were last asked for; nil without one.
     hovered = nil,
@@ -450,7 +453,7 @@ local function newListPanel(box)
     })
     local list = { chrome = chrome, frame = chrome.frame, rows = {}, notes = {}, count = 0, more = nil, arranged = nil }
     list.frame:SetClampedToScreen(true)
-    list.frame:SetPoint("TOPRIGHT", box.frame, "TOPLEFT", -ns.WINDOW_GAP, 0)
+    PanelChrome.PlaceBeside(list.frame, box.frame, SIDE.LEFT, false)
     for index = 1, ns.TRINKET_LIST_ROWS do
         local row = newListRow(list.frame, index)
         if not row then
@@ -655,20 +658,17 @@ local function rowUnderMouse()
     return nil
 end
 
--- Which side of its panel a row's tooltip stands on: the box's to the right, where the list is not, and the list's to
--- the left, each on the other side when the screen has no room there.
-local function tipSide(inList)
-    local near, far = inList and ItemTip.SIDE.LEFT or ItemTip.SIDE.RIGHT, inList and ItemTip.SIDE.RIGHT or ItemTip.SIDE.LEFT
-    local screen = _G.UIParent
-    local kind, width = ClientRead.Call(screen.GetWidth, "number", screen)
-    if kind ~= PLAIN then
-        bump("measureUnread")
-        return near
+-- The panel a row's tooltip stands beside, and the side: the box's right, or its left while the list is open on the right;
+-- and the list's side away from the box. Each on the other side when the screen has no room there.
+local function tipPlace(inList)
+    local open = state.open
+    if inList then
+        local list = state.list.frame
+        return list, PanelChrome.SideWithRoom(list, 1, ns.TIP_WIDTH, open.side, state.counters)
     end
-    local scale, offsetX = RestPlace.Where()
-    local middle, half = width / 2 + offsetX, ns.TRINKET_BOX_WIDTH / 2 * scale
-    local room = inList and middle - half - ns.WINDOW_GAP - ns.TRINKET_LIST_WIDTH or width - middle - half
-    return room >= ns.TIP_WIDTH + ns.WINDOW_GAP and near or far
+    local box, near = state.box.frame, open and open.side == SIDE.RIGHT and SIDE.LEFT or SIDE.RIGHT
+    local size = RestPlace.Where()
+    return box, PanelChrome.SideWithRoom(box, size, ns.TIP_WIDTH, near, state.counters)
 end
 
 -- Shows the tooltip of the trinket under the mouse, or hides it.
@@ -695,10 +695,19 @@ local function followPointer(now, look)
         ItemTip.Hide()
         return
     end
-    ItemTip.Show(lines, inList and state.list.frame or state.box.frame, tipSide(inList), state.counters)
+    local beside, side = tipPlace(inList)
+    ItemTip.Show(lines, beside, side, RestPlace.IsGrouped(), state.counters)
     if isNew then
         bump("tipsShown")
     end
+end
+
+-- Stands the open list beside the box: to its left, or to its right when the screen has no room there, and upwards while
+-- the box stands on other windows.
+local function placeList()
+    local size = RestPlace.Where()
+    state.open.side = PanelChrome.SideWithRoom(state.box.frame, size, ns.TRINKET_LIST_WIDTH, SIDE.LEFT, state.counters)
+    PanelChrome.PlaceBeside(state.list.frame, state.box.frame, state.open.side, RestPlace.IsGrouped())
 end
 
 local function closeList()
@@ -751,6 +760,9 @@ local function refresh()
     if open and state.worn[open.index].itemId ~= open.wornAtOpen then
         bump("swapsSeen")
         closeList()
+    elseif open and LeaveWatch.HasLeft(open.leaving, { state.box.frame, state.list.frame }, now) then
+        bump("listsLeft")
+        closeList()
     end
     drawBox()
     if state.open then
@@ -777,15 +789,29 @@ local function onSlotClicked(row)
     end
     local now, look = GetTime(), startLook()
     readOwned(now, look)
-    local worn = state.worn[row.index]
-    state.open = { index = row.index, slot = worn.slot, wornAtOpen = worn.itemId, filled = false }
+    local worn, switched = state.worn[row.index], state.open
+    state.open = {
+        index = row.index, slot = worn.slot, wornAtOpen = worn.itemId, filled = false,
+        side = switched and switched.side or nil, leaving = LeaveWatch.New(),
+    }
     bump("listsOpened")
     drawBox()
     if state.open then
         drawList(now, look)
+        -- Switched to the other slot, the list stays where it stands.
+        if not switched then
+            placeList()
+        end
         state.list.frame:Show()
     end
     settleLook(look)
+end
+
+-- The combat windows became one group, or no longer are, and the box is where it will be.
+local function onRegrouped()
+    if state.open then
+        placeList()
+    end
 end
 
 -- The engine's dispatch of a click to our own button, isolated like a handler.
@@ -885,6 +911,7 @@ local function enable()
     state.generation = state.generation + 1
     local joined, refusal = RestPlace.Join({
         featureId = FEATURE_ID, order = PLACE_ORDER, frame = state.box.frame, isDue = boxDue, changed = onPlaceChanged,
+        regrouped = onRegrouped,
     })
     if not joined then
         state.enabled = false
